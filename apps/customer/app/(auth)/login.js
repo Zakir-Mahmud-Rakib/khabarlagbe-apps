@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { api } from '../../src/api';
+import { useAuth } from '../../src/store';
+import { AuthCard, AuthHeader, Button, ErrorText, Input, PasswordInput } from '../../src/ui';
+import SocialButtons from '../../src/SocialButtons';
+import { colors } from '../../src/theme';
+
+export default function Login() {
+  const setAuth = useAuth((s) => s.setAuth);
+  const router = useRouter();
+  const { next } = useLocalSearchParams();
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const submit = async () => {
+    setError('');
+    if (!phone.trim() || !password) return setError('Enter your phone and password');
+    setLoading(true);
+    try {
+      const { token, user } = await api.post('/auth/login', { phone: phone.trim(), password });
+      await setAuth(token, user);
+      router.replace(next || '/home');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <AuthHeader
+          title="Hungry? Order in minutes"
+          subtitle="Feni · Dagonbhuiyan · Basurhat · Senbag"
+          logo={
+            <View style={{ alignSelf: 'center', width: 120, height: 120, borderRadius: 34, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+              <Image source={require('../../assets/logo.png')} style={{ width: 98, height: 82 }} resizeMode="contain" />
+            </View>
+          }
+        />
+        <AuthCard>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Welcome back</Text>
+          <Text style={{ color: colors.muted, marginBottom: 16 }}>
+            {next === '/checkout' ? 'Log in to place your order. Your cart is saved.' : 'Log in to order your favourite food'}
+          </Text>
+          <Input label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="01XXXXXXXXX" autoCapitalize="none" />
+          <PasswordInput label="Password" value={password} onChangeText={setPassword} placeholder="Your password" />
+          <ErrorText>{error}</ErrorText>
+          <Button title="Log in" onPress={submit} loading={loading} />
+          <SocialButtons next={next} onError={setError} />
+        </AuthCard>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 20 }}>
+          <Text style={{ color: colors.muted }}>New here? </Text>
+          <Link href={{ pathname: '/register', params: next ? { next } : {} }} style={{ color: colors.primary, fontWeight: '800' }}>
+            Create account
+          </Link>
+        </View>
+        <View style={{ marginHorizontal: 20, marginTop: 16 }}>
+          <Button title="Browse as guest" variant="outline" onPress={() => router.replace('/home')} />
+          <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 11, marginTop: 10 }}>You only need an account when you place an order.</Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

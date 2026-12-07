@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Khabar Lagbe",
+    "slug": "khabarlagbe",
+    "scheme": "fooddelivery",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "We use your location to find restaurants near you and deliver to you."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#BF5600",
+          "sounds": [
+            "./assets/sounds/chime.wav",
+            "./assets/sounds/new_order.wav"
+          ]
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.khabarlagbe.customer"
+    },
+    "android": {
+      "package": "com.khabarlagbe.customer",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#A40935"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "googleServicesFile": "./google-services.json"
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F9FAF4"
+    }
+  }
+}

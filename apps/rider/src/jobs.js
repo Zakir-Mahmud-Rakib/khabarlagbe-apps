@@ -1,0 +1,44 @@
+import { create } from 'zustand';
+import { api } from './api';
+import { getSocket } from './socket';
+
+// The rider's orders (mine) and the job board (available = ready orders nobody has claimed yet).
+export const useJobs = create((set, get) => ({
+  online: false,
+  mine: null,
+  available: [],
+  declined: {},
+  error: '',
+  setOnline: (v) => {
+    set({ online: v });
+    getSocket()?.emit('rider:online', v);
+    get().load();
+  },
+  decline: (id) => set((s) => ({ declined: { ...s.declined, [id]: true } })),
+  load: async () => {
+    try {
+      const { orders } = await api.get('/orders/my');
+      let available = [];
+      if (get().online) available = (await api.get('/orders/available')).orders;
+      set({ mine: orders, available, error: '' });
+    } catch (e) {
+      set({ error: e.message });
+    }
+  },
+  claim: async (id) => {
+    const { order } = await api.post(`/orders/${id}/claim`);
+    await get().load();
+    return order;
+  },
+}));
+
+export const activeJob = (mine) => (mine || []).find((o) => o.status === 'ready' || o.status === 'picked_up');
+export const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+export const todayStats = (mine) => {
+  const done = (mine || []).filter((o) => o.status === 'delivered' && new Date(o.deliveredAt || o.updatedAt) >= startOfToday());
+  return { trips: done.length, earned: done.reduce((a, o) => a + (o.deliveryFee || 0), 0) };
+};

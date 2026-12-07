@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { Ionicons } from '@expo/vector-icons';
+import { api } from '../src/api';
+import { getLocation, addressFor } from '../src/location';
+import { useAuth, useCart } from '../src/store';
+import { PAYMENT_RETURN } from '../src/config';
+import { Button, ErrorText, Input } from '../src/ui';
+import MapPin from '../src/MapPin';
+import { Chip } from '../src/AddressForm';
+import { colors, radius, shadow, taka } from '../src/theme';
+
+const METHODS = [
+  { id: 'cod', title: 'Cash on delivery', sub: 'Pay the rider when food arrives', icon: 'cash-outline' },
+  { id: 'eps', title: 'Pay online (EPS)', sub: 'Card, mobile banking, net banking', icon: 'card-outline' },
+];
+
+export default function Checkout() {
+  const router = useRouter();
+  const user = useAuth((s) => s.user);
+  const token = useAuth((s) => s.token);
+  const ready = useAuth((s) => s.ready);
+  const { items, restaurant, clear } = useCart();
+  const subtotal = items.reduce((s, x) => s + x.unitPrice * x.quantity, 0);
+
+  const [loc, setLoc] = useState(null);
+  const [line, setLine] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [note, setNote] = useState('');
+  const [method, setMethod] = useState('cod');
+  const [quote, setQuote] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState([]);
+  const [pickedId, setPickedId] = useState(null);
+  const [details, setDetails] = useState('');
+  const [saveLabel, setSaveLabel] = useState('');
+  const [edited, setEdited] = useState(false);
+
+  useEffect(() => {
+    if (ready && !token) router.replace({ pathname: '/login', params: { next: '/checkout' } });
+  }, [ready, token]);
+
+  const useSaved = (a) => {
+    setPickedId(a._id);
+    setLoc({ lat: a.location.coordinates[1], lng: a.location.coordinates[0] });
+    setLine(a.line);
+    setDetails(a.details || '');
+    if (a.receiverPhone) setPhone(a.receiverPhone);
+    setEdited(true);
+    setSaveLabel('');
+  };
+
+  const useGps = async () => {
+    const l = await getLocation();
+    setLoc({ lat: l.lat, lng: l.lng });
+    setLine(await addressFor(l));
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    api
+      .get('/auth/addresses')
+      .then(({ addresses }) => {
+        setSaved(addresses);
+        const d = addresses.find((a) => a.isDefault) || addresses[0];
+        if (d) useSaved(d);
+        else useGps();
+      })
+      .catch(useGps);
+  }, [token]);
+
+  const onPick = async (p) => {
+    // the map may report its starting position once on mount; ignore tiny moves so a saved address stays selected
+    if (loc && Math.abs(p.lat - loc.lat) < 0.00004 && Math.abs(p.lng - loc.lng) < 0.00004) return;
+    setLoc(p);
+    setPickedId(null);
+    if (!edited) setLine((await addressFor(p)) || '');
+  };
+
+  useEffect(() => {
+    if (!loc || !restaurant) return;
+    setQuote(null);
+    api
+      .post('/orders/quote', { restaurantId: restaurant._id, lat: loc.lat, lng: loc.lng })
+      .then(setQuote)
+      .catch((e) => setError(e.message));
+  }, [loc, restaurant?._id]);
+
+  if (!items.length) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.muted }}>Your cart is empty</Text>
+        <Button title="Go back" onPress={() => router.replace('/home')} style={{ marginTop: 16 }} />
+      </View>
+    );
+  }
+
+  const total = subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0);
+
+  const place = async () => {
+    setError('');
+    if (!line.trim()) return setError('Enter your delivery address');
+    if (!loc) return setError('Waiting for your location');
+    setBusy(true);
+    let orderId = null;
+    try {
+      const { order } = await api.post('/orders', {
+        restaurantId: restaurant._id,
+        items: items.map((x) => ({
+          foodId: x.foodId,
+          quantity: x.quantity,
+          options: x.options.map((o) => ({ group: o.group, name: o.name })),
+        })),
+        address: { line: (details.trim() ? details.trim() + ', ' : '') + line.trim(), lat: loc.lat, lng: loc.lng, phone },
+        paymentMethod: method,
+        note: note.trim() || undefined,
+      });
+      orderId = order._id;
+      if (saveLabel && !pickedId) {
+        api.post('/auth/addresses', { label: saveLabel, line: line.trim(), details: details.trim(), lat: loc.lat, lng: loc.lng }).catch(() => {});
+      }
+      clear();
+
+      if (method === 'eps') {
+        try {
+          const { redirectUrl } = await api.post('/payments/eps/init', { orderId });
+          await WebBrowser.openAuthSessionAsync(redirectUrl, PAYMENT_RETURN);
+        } catch (e) {
+          Alert.alert('Payment not completed', e.message + '\n\nYou can retry from the order screen.');
+        }
+      }
+      router.replace(`/order/${orderId}`);
+    } catch (e) {
+      setError(e.message);
+      if (orderId) router.replace(`/order/${orderId}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const Row = ({ a, b, bold }) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+      <Text style={{ color: bold ? colors.text : colors.muted, fontWeight: bold ? '800' : '400', fontSize: bold ? 17 : 15 }}>{a}</Text>
+      <Text style={{ fontWeight: bold ? '800' : '600', fontSize: bold ? 17 : 15, color: colors.text }}>{b}</Text>
+    </View>
+  );
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 56, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+          <Pressable onPress={() => router.back()} accessibilityLabel="Back" style={[{ marginRight: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, shadow]}>
+            <Ionicons name="chevron-back" size={24} color={colors.text} />
+          </Pressable>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>Checkout</Text>
+        </View>
+
+        <Text style={{ fontWeight: '800', marginBottom: 8, color: colors.text }}>Delivery address</Text>
+        {saved.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+            {saved.map((a) => (
+              <Chip key={a._id} title={a.label} on={pickedId === a._id} onPress={() => useSaved(a)} />
+            ))}
+          </ScrollView>
+        )}
+        {loc ? (
+          <View style={{ marginBottom: 14 }}>
+            <MapPin key={pickedId || 'free'} value={loc} onChange={onPick} height={180} />
+          </View>
+        ) : null}
+        <Input value={line} onChangeText={(t) => { setLine(t); setEdited(true); }} placeholder="Road, area" multiline style={{ height: 70, paddingTop: 14 }} />
+        <Input value={details} onChangeText={setDetails} placeholder="House / floor / landmark (optional)" />
+        {!pickedId && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
+            <Text style={{ color: colors.muted, marginRight: 8 }}>Save as:</Text>
+            {['Home', 'Work', 'Other'].map((l) => (
+              <Chip key={l} title={l} on={saveLabel === l} onPress={() => setSaveLabel(saveLabel === l ? '' : l)} />
+            ))}
+          </View>
+        )}
+        <Input value={phone} onChangeText={setPhone} placeholder="Contact phone" keyboardType="phone-pad" />
+        <Input value={note} onChangeText={setNote} placeholder="Note for restaurant or rider (optional)" />
+
+        <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>Payment</Text>
+        {METHODS.map((m) => {
+          const on = method === m.id;
+          return (
+            <Pressable
+              key={m.id}
+              onPress={() => setMethod(m.id)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: on ? colors.primarySoft : '#fff',
+                borderRadius: radius.md,
+                padding: 14,
+                marginBottom: 10,
+                borderWidth: 1.5,
+                borderColor: on ? colors.primary : colors.border,
+              }}
+            >
+              <Ionicons name={m.icon} size={24} color={on ? colors.primary : colors.muted} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{m.title}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{m.sub}</Text>
+              </View>
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.primary : colors.muted} />
+            </Pressable>
+          );
+        })}
+
+        <View style={[{ backgroundColor: '#fff', borderRadius: radius.md, padding: 16, marginTop: 10 }, shadow]}>
+          <Text style={{ fontWeight: '800', marginBottom: 10, color: colors.text }}>{restaurant?.name}</Text>
+          {items.map((x) => (
+            <Row key={x.key} a={`${x.quantity} × ${x.name}`} b={taka(x.unitPrice * x.quantity)} />
+          ))}
+          <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
+          <Row a="Subtotal" b={taka(subtotal)} />
+          <Row a={quote ? `Delivery (${quote.distanceKm} km)` : 'Delivery'} b={quote ? taka(quote.deliveryFee) : '…'} />
+          {quote ? <Row a="Estimated time" b={`${quote.etaMinutes} min`} /> : null}
+          {quote?.platformFee > 0 && <Row a="Platform fee" b={taka(quote.platformFee)} />}
+          <Row a="Total" b={taka(total)} bold />
+        </View>
+
+        <View style={{ marginTop: 16 }}>
+          <ErrorText>{error}</ErrorText>
+          <Button title={`Place order · ${taka(total)}`} onPress={place} loading={busy} disabled={!quote} />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

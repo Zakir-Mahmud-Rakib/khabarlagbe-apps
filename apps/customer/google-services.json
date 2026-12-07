@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "499298569181",
+    "firebase_url": "https://khabarlagbe-d691c-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "khabarlagbe-d691c",
+    "storage_bucket": "khabarlagbe-d691c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:499298569181:android:785eb25eb1e7efebac4434",
+        "android_client_info": {
+          "package_name": "com.khabarlagbe.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2iR1v2rOR3e0_FsGfB59FUie5ma5LdD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:499298569181:android:bbd8fb740185877aac4434",
+        "android_client_info": {
+          "package_name": "com.khabarlagbe.restaurant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2iR1v2rOR3e0_FsGfB59FUie5ma5LdD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:499298569181:android:6ecea2443ef5294eac4434",
+        "android_client_info": {
+          "package_name": "com.khabarlagbe.rider"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2iR1v2rOR3e0_FsGfB59FUie5ma5LdD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { api } from '../../src/api';
+import { colors, taka } from '../../src/theme';
+import { Card, ErrorText, Pill } from '../../src/ui';
+import SlideButton from '../../src/SlideButton';
+import { useJobs } from '../../src/jobs';
+
+const mapsTo = (c) => c && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=driving`);
+const call = (p) => p && Linking.openURL(`tel:${p}`);
+
+function Action({ icon, label, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Text style={{ color: colors.primary, fontWeight: '800' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function Job() {
+  const { id } = useLocalSearchParams();
+  const router = useRouter();
+  const { mine, load } = useJobs();
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const o = (mine || []).find((x) => x._id === id);
+    if (o) setOrder(o);
+    else if (mine) load();
+  }, [mine, id]);
+
+  if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
+
+  const pickup = order.status === 'ready';
+  const delivered = order.status === 'delivered';
+  const cod = order.paymentMethod === 'cod';
+  const rc = order.restaurant?.location?.coordinates;
+  const cc = order.deliveryAddress?.location?.coordinates;
+
+  const advance = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api.patch(`/orders/${order._id}/status`, { status: pickup ? 'picked_up' : 'delivered' });
+      await load();
+      if (!pickup) router.replace({ pathname: '/done', params: { id: order._id } });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const Step = ({ on, label }) => (
+    <View style={{ flex: 1, gap: 6 }}>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: on ? colors.primary : '#D9D0C7' }} />
+      <Text style={{ fontSize: 11, fontWeight: on ? '800' : '500', color: on ? colors.text : colors.muted }}>{label}</Text>
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 120 }}>
+        <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 6 }}><Step on label="Pickup" /><Step on={!pickup} label="Deliver" /></View>
+        <Text style={{ fontSize: 26, fontWeight: '800', marginTop: 16 }}>{pickup ? `Go to ${order.restaurant?.name}` : delivered ? 'Delivered' : `Deliver to ${order.customer?.name || 'customer'}`}</Text>
+        <Text style={{ color: colors.muted, marginTop: 4 }}>{pickup ? order.restaurant?.address : order.deliveryAddress?.line}</Text>
+        {order.distanceKm ? <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}><Pill text={`Trip ${order.distanceKm} km`} /><Pill text={`You earn ${taka(order.deliveryFee)}`} color="#2F7D16" bg="#F1F9EC" /></View> : null}
+        {!!order.note && !pickup && <Card style={{ marginTop: 12, backgroundColor: '#fff' }}><Text><Text style={{ fontWeight: '800' }}>Note: </Text>{order.note}</Text></Card>}
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
+          <Action icon="call" label={pickup ? 'Call restaurant' : 'Call customer'} onPress={() => call(pickup ? order.restaurant?.phone : order.deliveryAddress?.phone || order.customer?.phone)} />
+        </View>
+
+        {!pickup && (
+          <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', color: colors.primary }}>{cod ? 'Collect cash' : 'Already paid online'}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>Food {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
+            </View>
+            <Text style={{ fontSize: 30, fontWeight: '800' }}>{cod ? taka(order.total) : taka(0)}</Text>
+          </View>
+        )}
+
+        <Card style={{ marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontWeight: '800' }}>Order #{order.orderNo}</Text><Text style={{ color: colors.muted, fontWeight: '700' }}>{order.items.length} item{order.items.length > 1 ? 's' : ''}</Text></View>
+          <View style={{ marginTop: 6 }}>{order.items.map((it, i) => <Text key={i} style={{ color: colors.muted, lineHeight: 22 }}>{it.quantity} × {it.name}</Text>)}</View>
+        </Card>
+        <ErrorText>{error}</ErrorText>
+      </ScrollView>
+      {!delivered && (
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28 }}>
+          <SlideButton label={pickup ? 'Slide when picked up' : 'Slide when delivered'} onComplete={advance} loading={busy} />
+        </View>
+      )}
+    </View>
+  );
+}
