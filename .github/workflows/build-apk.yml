@@ -38,7 +38,7 @@ jobs:
         run: npm install --no-audit --no-fund && npm install expo-font@~13.0.4 --no-audit --no-fund
 
       - name: Make the Android project
-        run: npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --no-install && printf '\nandroid.kotlinVersion=1.9.25\n' >> android/gradle.properties
 
       - name: Build APK
         working-directory: apps/${{ matrix.app }}/android
