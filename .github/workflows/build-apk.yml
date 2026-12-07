@@ -18,8 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         app: [customer, restaurant, rider]
-    # build only the chosen app (or all three)
-    if: ${{ github.event.inputs.app == 'all' || github.event.inputs.app == matrix.app }}
+
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
