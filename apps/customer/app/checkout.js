@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../src/api';
 import { getLocation, addressFor } from '../src/location';
@@ -40,6 +41,10 @@ export default function Checkout() {
   const [details, setDetails] = useState('');
   const [saveLabel, setSaveLabel] = useState('');
   const [edited, setEdited] = useState(false);
+  const [mapKey, setMapKey] = useState(0);
+  const [text, setText] = useState('');
+  const [results, setResults] = useState([]);
+  const [finding, setFinding] = useState(false);
   const [tip, setTip] = useState(0);
   const [custom, setCustom] = useState(false);
 
@@ -75,6 +80,45 @@ export default function Checkout() {
       })
       .catch(useGps);
   }, [token]);
+
+  useEffect(() => {
+    if (text.trim().length < 3) return setResults([]);
+    const t = setTimeout(async () => {
+      try {
+        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
+        const withLabel = await Promise.all(
+          found.slice(0, 4).map(async (f) => {
+            const p = { lat: f.latitude, lng: f.longitude };
+            return { ...p, label: (await addressFor(p)) || text.trim() };
+          })
+        );
+        setResults(withLabel);
+      } catch {
+        setResults([]);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  const jump = (p, label) => {
+    setLoc({ lat: p.lat, lng: p.lng });
+    setLine(label || '');
+    setEdited(false);
+    setPickedId(null);
+    setMapKey((k) => k + 1);
+    setText('');
+    setResults([]);
+  };
+  const findMe = async () => {
+    setFinding(true);
+    const l = await getLocation();
+    if (l.denied) {
+      setFinding(false);
+      return Alert.alert('Location is off', 'Allow location for this app (Settings) to use your current location.');
+    }
+    jump(l, await addressFor(l));
+    setFinding(false);
+  };
 
   const onPick = async (p) => {
     // the map may report its starting position once on mount; ignore tiny moves so a saved address stays selected
@@ -171,9 +215,23 @@ export default function Checkout() {
             ))}
           </ScrollView>
         )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, height: 48, marginBottom: 4 }}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput value={text} onChangeText={setText} placeholder="Search area, e.g. Gulshan, Dhaka" placeholderTextColor={colors.muted} style={{ flex: 1, marginLeft: 8, fontSize: 15, color: colors.text }} />
+        </View>
+        {results.map((r, i) => (
+          <Pressable key={i} onPress={() => jump(r, r.label)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Ionicons name="location-outline" size={18} color={colors.primary} />
+            <Text style={{ flex: 1, marginLeft: 10, color: colors.text }} numberOfLines={2}>{r.label}</Text>
+          </Pressable>
+        ))}
+        <Pressable onPress={findMe} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
+          {finding ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={20} color={colors.primary} />}
+          <Text style={{ marginLeft: 10, fontWeight: '800', color: colors.primary }}>{finding ? 'Finding you…' : 'Use my current location'}</Text>
+        </Pressable>
         {loc ? (
           <View style={{ marginBottom: 14 }}>
-            <MapPin key={pickedId || 'free'} value={loc} onChange={onPick} height={180} />
+            <MapPin key={`${pickedId || "free"}-${mapKey}`} value={loc} onChange={onPick} height={180} />
           </View>
         ) : null}
         <Input value={line} onChangeText={(t) => { setLine(t); setEdited(true); }} placeholder="Road, area" multiline style={{ height: 70, paddingTop: 14 }} />
