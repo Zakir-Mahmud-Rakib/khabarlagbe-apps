@@ -17,7 +17,7 @@ async function makeChannels() {
     sound: 'chime.wav',
     vibrationPattern: [0, 250, 150, 250],
   });
-  await Notifications.setNotificationChannelAsync('new_order_v2', {
+  await Notifications.setNotificationChannelAsync('new_order_v3', {
     name: 'New orders (loud ring)',
     importance: Notifications.AndroidImportance.MAX,
     sound: 'new_order.wav',
