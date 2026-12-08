@@ -13,7 +13,7 @@ export default function Cart() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: 22 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: 52 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>Your cart</Text>
           {restaurant ? <Text style={{ color: colors.muted }}>{restaurant.name}</Text> : null}
@@ -36,6 +36,7 @@ export default function Cart() {
           <View style={{ alignItems: 'center', marginTop: 80 }}>
             <Ionicons name="bag-outline" size={56} color={colors.muted} />
             <Text style={{ color: colors.muted, marginTop: 10 }}>Your cart is empty</Text>
+          <Text style={{ color: colors.muted, marginTop: 4, textAlign: 'center' }}>Add dishes from a restaurant to get started</Text><Pressable onPress={() => router.back()} style={{ marginTop: 18, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>Browse restaurants</Text></Pressable>
           </View>
         }
         renderItem={({ item }) => (
