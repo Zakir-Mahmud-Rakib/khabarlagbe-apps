@@ -224,6 +224,7 @@ export default function OrderScreen() {
           <Line a="Subtotal" b={taka(order.subtotal)} />
           <Line a="Delivery" b={taka(order.deliveryFee)} />
           {order.platformFee > 0 && <Line a="Platform fee" b={taka(order.platformFee)} />}
+          {order.tip > 0 && <Line a="Rider tip" b={taka(order.tip)} />}
           <Line a="Total" b={taka(order.total)} bold />
           <Text style={{ color: colors.muted, marginTop: 8, fontSize: 12 }}>
             {order.paymentMethod === 'cod' ? 'Cash on delivery' : `Online payment · ${order.paymentStatus}`}
