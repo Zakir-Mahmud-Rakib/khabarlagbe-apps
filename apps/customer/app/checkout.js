@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +16,8 @@ const METHODS = [
   { id: 'cod', title: 'Cash on delivery', sub: 'Pay the rider when food arrives', icon: 'cash-outline' },
   { id: 'eps', title: 'Pay online (EPS)', sub: 'Card, mobile banking, net banking', icon: 'card-outline' },
 ];
+
+const TIPS = [10, 20, 30, 50, 100];
 
 export default function Checkout() {
   const router = useRouter();
@@ -38,6 +40,8 @@ export default function Checkout() {
   const [details, setDetails] = useState('');
   const [saveLabel, setSaveLabel] = useState('');
   const [edited, setEdited] = useState(false);
+  const [tip, setTip] = useState(0);
+  const [custom, setCustom] = useState(false);
 
   useEffect(() => {
     if (ready && !token) router.replace({ pathname: '/login', params: { next: '/checkout' } });
@@ -98,7 +102,7 @@ export default function Checkout() {
     );
   }
 
-  const total = subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0);
+  const total = subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0) + tip;
 
   const place = async () => {
     setError('');
@@ -116,6 +120,7 @@ export default function Checkout() {
         })),
         address: { line: (details.trim() ? details.trim() + ', ' : '') + line.trim(), lat: loc.lat, lng: loc.lng, phone },
         paymentMethod: method,
+        tip,
         note: note.trim() || undefined,
       });
       orderId = order._id;
@@ -212,6 +217,26 @@ export default function Checkout() {
           );
         })}
 
+        <Text style={{ fontWeight: '800', marginTop: 8, color: colors.text }}>Tip your rider</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>Optional. 100% goes to your rider.</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+          {[0, ...TIPS].map((v) => (
+            <Chip key={v} title={v ? `৳${v}` : 'No tip'} on={!custom && tip === v} onPress={() => { setCustom(false); setTip(v); }} />
+          ))}
+          <Chip title="Other" on={custom} onPress={() => { setCustom(true); setTip(0); }} />
+        </View>
+        {custom && (
+          <TextInput
+            value={tip ? String(tip) : ''}
+            onChangeText={(t) => setTip(Math.min(1000, parseInt(t.replace(/[^0-9]/g, ''), 10) || 0))}
+            placeholder="Enter tip amount (৳)"
+            placeholderTextColor={colors.muted}
+            keyboardType="number-pad"
+            maxLength={4}
+            style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: 16, color: colors.text, marginBottom: 6 }}
+          />
+        )}
+
         <View style={[{ backgroundColor: '#fff', borderRadius: radius.md, padding: 16, marginTop: 10 }, shadow]}>
           <Text style={{ fontWeight: '800', marginBottom: 10, color: colors.text }}>{restaurant?.name}</Text>
           {items.map((x) => (
@@ -222,6 +247,7 @@ export default function Checkout() {
           <Row a={quote ? `Delivery (${quote.distanceKm} km)` : 'Delivery'} b={quote ? taka(quote.deliveryFee) : '…'} />
           {quote ? <Row a="Estimated time" b={`${quote.etaMinutes} min`} /> : null}
           {quote?.platformFee > 0 && <Row a="Platform fee" b={taka(quote.platformFee)} />}
+          {tip > 0 && <Row a="Rider tip" b={taka(tip)} />}
           <Row a="Total" b={taka(total)} bold />
         </View>
 
