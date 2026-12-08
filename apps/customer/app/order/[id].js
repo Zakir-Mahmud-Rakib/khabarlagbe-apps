@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import MapView, { Marker } from 'react-native-maps';
+import OsmMap from '../../src/OsmMap';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import { getSocket } from '../../src/socket';
@@ -11,7 +11,7 @@ import { STATUS_COLOR, STATUS_LABEL, STEPS, isActive } from '../../src/status';
 import { Button } from '../../src/ui';
 import { colors, radius, taka } from '../../src/theme';
 
-const toLatLng = (p) => (p?.coordinates ? { latitude: p.coordinates[1], longitude: p.coordinates[0] } : null);
+const toLatLng = (p) => (p?.coordinates ? { lat: p.coordinates[1], lng: p.coordinates[0] } : null);
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams();
@@ -43,7 +43,7 @@ export default function OrderScreen() {
       const { order } = await api.get(`/orders/${id}`);
       setOrder(order);
       const rp = toLatLng(order.rider?.rider?.location);
-      if (rp && (rp.latitude || rp.longitude)) setRiderPos((p) => p || rp);
+      if (rp && (rp.lat || rp.lng)) setRiderPos((p) => p || rp);
     } catch (e) {
       setError(e.message);
     }
@@ -60,7 +60,7 @@ export default function OrderScreen() {
     const watch = () => socket.emit('order:watch', id);
     const onStatus = (p) => p.orderId === id && load();
     const onRider = (p) => p.orderId === id && load();
-    const onLoc = (p) => p.orderId === id && setRiderPos({ latitude: p.lat, longitude: p.lng });
+    const onLoc = (p) => p.orderId === id && setRiderPos({ lat: p.lat, lng: p.lng });
     const onPaid = (p) => p.orderId === id && load();
     watch();
     socket.on('connect', watch);
@@ -82,6 +82,7 @@ export default function OrderScreen() {
 
   const dest = toLatLng(order.deliveryAddress.location);
   const rest = toLatLng(order.restaurant?.location);
+  const dKm = order.distanceKm || (dest && rest ? (6371 * 2 * Math.asin(Math.sqrt(Math.sin(((dest.lat - rest.lat) * Math.PI) / 360) ** 2 + Math.cos((rest.lat * Math.PI) / 180) * Math.cos((dest.lat * Math.PI) / 180) * Math.sin(((dest.lng - rest.lng) * Math.PI) / 360) ** 2))).toFixed(1) : null);
   const active = isActive(order.status);
   const stepIdx = STEPS.indexOf(order.status);
   const needsPayment = order.paymentMethod === 'eps' && order.paymentStatus !== 'paid' && active;
@@ -135,16 +136,18 @@ export default function OrderScreen() {
 
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {dest && (
-          <MapView
-            ref={mapRef}
-            style={{ height: 240 }}
-            initialRegion={{ ...dest, latitudeDelta: 0.05, longitudeDelta: 0.05 }}
-            onMapReady={fit}
-          >
-            {rest && <Marker coordinate={rest} title={order.restaurant?.name} pinColor="orange" />}
-            <Marker coordinate={dest} title="Delivery address" pinColor="red" />
-            {riderPos && <Marker coordinate={riderPos} title="Rider" pinColor="blue" />}
-          </MapView>
+          <View style={{ height: 240 }}>
+            <OsmMap
+              center={dest}
+              fit
+              markers={[
+                ...(rest ? [{ id: 'r', ...rest, color: '#F0801A', label: 'Restaurant', line: true }] : []),
+                { id: 'd', ...dest, color: '#C93A3F', label: 'You', line: true },
+                ...(riderPos ? [{ id: 'rider', ...riderPos, color: '#2563EB', label: 'Rider' }] : []),
+              ]}
+            />
+            {dKm ? <View style={{ position: 'absolute', left: 10, bottom: 22, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}><Text style={{ fontWeight: '800', color: colors.text }}>Restaurant to you: {dKm} km</Text></View> : null}
+          </View>
         )}
 
         {/* progress */}
