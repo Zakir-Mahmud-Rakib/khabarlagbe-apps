@@ -40,5 +40,5 @@ export const startOfToday = () => {
 };
 export const todayStats = (mine) => {
   const done = (mine || []).filter((o) => o.status === 'delivered' && new Date(o.deliveredAt || o.updatedAt) >= startOfToday());
-  return { trips: done.length, earned: done.reduce((a, o) => a + (o.deliveryFee || 0), 0) };
+  return { trips: done.length, earned: done.reduce((a, o) => a + (o.deliveryFee || 0) + (o.tip || 0), 0) };
 };

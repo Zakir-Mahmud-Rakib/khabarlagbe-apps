@@ -73,7 +73,7 @@ export default function NewJobAlert() {
           </View>
           <View style={{ backgroundColor: '#2D2621', borderRadius: 24, padding: 20, marginTop: 22, gap: 14 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <View><Text style={{ color: '#D9CFC6', fontSize: 13, fontWeight: '700' }}>You earn</Text><Text style={{ color: colors.accent, fontSize: 42, fontWeight: '800' }}>{taka(order.deliveryFee)}</Text></View>
+              <View><Text style={{ color: '#D9CFC6', fontSize: 13, fontWeight: '700' }}>You earn</Text><Text style={{ color: colors.accent, fontSize: 42, fontWeight: '800' }}>{taka((order.deliveryFee || 0) + (order.tip || 0))}</Text></View>
               {!!order.distanceKm && <Text style={{ color: '#D9CFC6', textAlign: 'right' }}>Trip{'\n'}<Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{order.distanceKm} km</Text></Text>}
             </View>
             <View style={{ height: 1, backgroundColor: '#4A3D33' }} />

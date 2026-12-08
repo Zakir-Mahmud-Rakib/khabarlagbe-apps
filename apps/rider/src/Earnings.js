@@ -49,6 +49,7 @@ export default function Earnings({ role }) {
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{names[p.period]}</Text>
                 <Text style={{ fontWeight: '800', fontSize: 18, color: colors.text, marginTop: 4 }}>{taka(p.net)}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{p.orders} orders</Text>
+                {role === 'rider' && <Text style={{ color: colors.success, fontSize: 12, marginTop: 2, fontWeight: '700' }}>Earned {taka((p.fees || 0) + (p.tips || 0))}</Text>}
               </Card>
             ))}
           </View>
@@ -69,6 +70,7 @@ export default function Earnings({ role }) {
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>
                 {when(e.createdAt)}
                 {e.note ? ` · ${e.note}` : ''}
+                {role === 'rider' && e.type === 'order' ? ` · Delivery ${taka(e.deliveryFee || 0)}${e.tip ? ` + Tip ${taka(e.tip)}` : ''}` : ''}
               </Text>
             </Card>
           ))}
