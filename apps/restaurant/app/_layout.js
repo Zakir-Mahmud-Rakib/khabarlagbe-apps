@@ -3,7 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../src/store';
 import { closeSocket } from '../src/socket';
-import { setupNotifications, unregisterPush } from '../src/push';
+import { registerPush, setupNotifications, unregisterPush } from '../src/push';
 
 setupNotifications();
 
@@ -21,6 +21,7 @@ export default function Root() {
     const onLogin = segments[0] === 'login';
     if (!token && !onLogin) router.replace('/login');
     else if (token && onLogin) router.replace('/');
+    if (token) registerPush();
     if (!token) {
       unregisterPush();
       closeSocket();
