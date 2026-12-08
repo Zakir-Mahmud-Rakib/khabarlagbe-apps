@@ -10,7 +10,7 @@ import Guest from '../../src/Guest';
 import { colors, radius } from '../../src/theme';
 
 export default function Profile() {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, setAuth } = useAuth();
   const router = useRouter();
   const clearCart = useCart((s) => s.clear);
   const [cur, setCur] = useState('');
@@ -18,6 +18,22 @@ export default function Profile() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bm, setBm] = useState(user?.birthday?.month ? String(user.birthday.month) : '');
+  const [bd, setBd] = useState(user?.birthday?.day ? String(user.birthday.day) : '');
+  const [bmsg, setBmsg] = useState('');
+  const saveBirthday = async () => {
+    setBmsg('');
+    const m = Number(bm), d = Number(bd);
+    const clear = bm === '' && bd === '';
+    if (!clear && !(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return setBmsg('Enter a valid month (1-12) and day (1-31)');
+    try {
+      const r = await api.put('/auth/me', { birthday: clear ? null : { month: m, day: d } });
+      await setAuth(token, r.user);
+      setBmsg(clear ? 'Birthday removed' : 'Birthday saved');
+    } catch (e) {
+      setBmsg(e.message);
+    }
+  };
 
   if (!token) return <Guest title="Welcome" text="Log in or create an account to order, track deliveries and manage your profile." />;
 
@@ -62,22 +78,36 @@ export default function Profile() {
 
       <View style={{ backgroundColor: '#fff', borderRadius: radius.lg, paddingHorizontal: 16, marginBottom: 16 }}>
         {[
-          ['location-outline', 'Saved addresses', '/addresses'],
-          ['receipt-outline', 'Order history', '/orders'],
+          ['📍', 'Saved addresses', '/addresses'],
+          ['🧾', 'Order history', '/orders'],
+          ['📄', 'Terms of service', 'https://khabarlagbe.com/terms'],
+          ['🔒', 'Privacy policy', 'https://khabarlagbe.com/privacy'],
+          ['🗑️', 'Delete account', 'delete'],
         ].map(([icon, label, href], i) => (
           <Pressable
             key={label}
-            onPress={() => router.push(href)}
-            style={{ flexDirection: 'row', alignItems: 'center', height: 64, borderBottomWidth: i === 0 ? 1 : 0, borderBottomColor: colors.border }}
+            onPress={() => (href === 'delete' ? deleteAccount() : href.startsWith('http') ? Linking.openURL(href) : router.push(href))}
+            style={{ flexDirection: 'row', alignItems: 'center', height: 64, borderBottomWidth: i < 4 ? 1 : 0, borderBottomColor: colors.border }}
           >
             <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={icon} size={20} color={colors.primary} />
+              <Text style={{ fontSize: 20 }}>{icon}</Text>
             </View>
             <Text style={{ flex: 1, marginLeft: 16, fontWeight: '700', color: colors.text }}>{label}</Text>
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </Pressable>
         ))}
       </View>
+
+          <View style={{ backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, marginBottom: 16 }}>
+          <Text style={{ fontWeight: '800', color: colors.text }}>Birthday</Text>
+          <Text style={{ color: colors.muted, marginVertical: 6 }}>We will send you a birthday wish.</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Input value={bm} onChangeText={(v) => setBm(v.replace(/[^0-9]/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="Month (1-12)" /></View>
+          <View style={{ flex: 1 }}><Input value={bd} onChangeText={(v) => setBd(v.replace(/[^0-9]/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="Day (1-31)" /></View>
+          </View>
+{bmsg ? <Text style={{ color: colors.muted, marginBottom: 10 }}>{bmsg}</Text> : null}
+  <Button title="Save birthday" variant="outline" onPress={saveBirthday} />
+  </View>
 
       <View style={{ backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, marginBottom: 18 }}>
         <Text style={{ fontWeight: '800', marginBottom: 12, color: colors.text }}>Change password</Text>
@@ -88,7 +118,7 @@ export default function Profile() {
         <Button title="Update password" variant="outline" onPress={changePassword} loading={busy} />
       </View>
 
-      <Button title="Privacy policy" variant="outline" onPress={() => Linking.openURL('https://khabarlagbe.com/privacy')} style={{ marginBottom: 12 }} />
+
       <Button
         title="Log out"
         onPress={() =>
@@ -105,7 +135,7 @@ export default function Profile() {
           ])
         }
       />
-      <Button title="Delete account" variant="danger" onPress={deleteAccount} style={{ marginTop: 12 }} />
+      
     </ScrollView>
   );
 }
