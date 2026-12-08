@@ -74,7 +74,7 @@ export default function Job() {
         <View style={{ flexDirection: 'row', gap: 6 }}><Step on label="Pickup" /><Step on={!pickup} label="Deliver" /></View>
         <Text style={{ fontSize: 26, fontWeight: '800', marginTop: 16 }}>{pickup ? `Go to ${order.restaurant?.name}` : delivered ? 'Delivered' : `Deliver to ${order.customer?.name || 'customer'}`}</Text>
         <Text style={{ color: colors.muted, marginTop: 4 }}>{pickup ? order.restaurant?.address : order.deliveryAddress?.line}</Text>
-        {order.distanceKm ? <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}><Pill text={`Trip ${order.distanceKm} km`} /><Pill text={`You earn ${taka(order.deliveryFee)}`} color="#2F7D16" bg="#F1F9EC" /></View> : null}
+        {order.distanceKm ? <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}><Pill text={`Trip ${order.distanceKm} km`} /><Pill text={`You earn ${taka((order.deliveryFee || 0) + (order.tip || 0))}`} color="#2F7D16" bg="#F1F9EC" /></View> : null}
         {!!order.note && !pickup && <Card style={{ marginTop: 12, backgroundColor: '#fff' }}><Text><Text style={{ fontWeight: '800' }}>Note: </Text>{order.note}</Text></Card>}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
@@ -94,7 +94,7 @@ export default function Job() {
           <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.primary }}>{cod ? 'Collect cash' : 'Already paid online'}</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>Food {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>Food {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.tip ? ` · Tip ${taka(order.tip)}` : ''}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
             </View>
             <Text style={{ fontSize: 30, fontWeight: '800' }}>{cod ? taka(order.total) : taka(0)}</Text>
           </View>
