@@ -6,8 +6,8 @@ import { api } from '../../src/api';
 import { colors, taka } from '../../src/theme';
 import { Card, ErrorText, Pill } from '../../src/ui';
 import SlideButton from '../../src/SlideButton';
-import { useJobs } from '../../src/jobs';
 import JobMap from '../../src/JobMap';
+import { useJobs } from '../../src/jobs';
 
 const mapsTo = (c) => c && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=driving`);
 const call = (p) => p && Linking.openURL(`tel:${p}`);
@@ -37,7 +37,8 @@ export default function Job() {
 
   if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
 
-  const pickup = order.status === 'ready';
+  const cooking = order.status === 'preparing';
+  const pickup = order.status === 'ready' || cooking;
   const delivered = order.status === 'delivered';
   const cod = order.paymentMethod === 'cod';
   const rc = order.restaurant?.location?.coordinates;
@@ -79,7 +80,15 @@ export default function Job() {
           <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
           <Action icon="call" label={pickup ? 'Call restaurant' : 'Call customer'} onPress={() => call(pickup ? order.restaurant?.phone : order.deliveryAddress?.phone || order.customer?.phone)} />
         </View>
-<JobMap rc={rc} cc={cc} pickup={pickup} />
+
+        <JobMap rc={rc} cc={cc} pickup={pickup} />
+
+        {cooking && (
+          <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
+            <Text style={{ fontWeight: '800', color: colors.primary }}>Food is being cooked</Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>Head to the restaurant now. You get a ring the moment the food is ready, then slide to confirm pickup.</Text>
+          </Card>
+        )}
 
         {!pickup && (
           <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -97,7 +106,7 @@ export default function Job() {
         </Card>
         <ErrorText>{error}</ErrorText>
       </ScrollView>
-      {!delivered && (
+      {!delivered && !cooking && (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28 }}>
           <SlideButton label={pickup ? 'Slide when picked up' : 'Slide when delivered'} onComplete={advance} loading={busy} />
         </View>
