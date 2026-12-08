@@ -1,8 +1,8 @@
+import { useCallback, useState } from 'react';
 import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
-import { Alert, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { api, uploadImage } from '../../src/api';
-import { api } from '../../src/api';
 import { colors, taka } from '../../src/theme';
 import { Button, Card, Empty, ErrorText, Input } from '../../src/ui';
 
@@ -50,8 +50,8 @@ export default function Menu() {
         {foods && shown.length === 0 && <Empty icon="🍔" text="No dishes yet. Tap Add dish." />}
         {shown.map((f) => (
           <Card key={f._id} style={{ padding: 12, opacity: f.isAvailable ? 1 : 0.65 }}>
-{f.image ? <Image source={{ uri: f.image }} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: colors.field }} /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+{f.image ? <Image source={{ uri: f.image }} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: colors.field }} /> : null}
               <Pressable onPress={() => setEdit(f)} style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{f.name}</Text>
                 <Text style={{ color: colors.muted, marginTop: 2 }}>{f.category} · {taka(f.discountPrice ?? f.price)}{f.discountPrice != null && f.discountPrice < f.price ? `  (was ${taka(f.price)})` : ''}</Text>
