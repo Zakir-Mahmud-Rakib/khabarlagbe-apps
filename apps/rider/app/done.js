@@ -27,7 +27,7 @@ export default function Done() {
       </View>
       {o && (
         <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.muted }}>You earned</Text><Text style={{ fontSize: 32, fontWeight: '800', color: colors.primary }}>{taka(o.deliveryFee)}</Text></View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.muted }}>You earned</Text><Text style={{ fontSize: 32, fontWeight: '800', color: colors.primary }}>{taka((o.deliveryFee || 0) + (o.tip || 0))}</Text></View>
           <View style={{ height: 1, backgroundColor: colors.border }} />
           {row('Cash collected', taka(o.paymentMethod === 'cod' ? o.total : 0))}
           {row('Today so far', `${st.trips} trips · ${taka(st.earned)}`)}
