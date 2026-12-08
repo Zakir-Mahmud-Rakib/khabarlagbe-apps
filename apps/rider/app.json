@@ -10,6 +10,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      ["expo-image-picker", {"photosPermission": "Allow Khabar Lagbe to choose photos", "cameraPermission": "Allow Khabar Lagbe to take photos"}],
       [
         "expo-notifications",
         {
