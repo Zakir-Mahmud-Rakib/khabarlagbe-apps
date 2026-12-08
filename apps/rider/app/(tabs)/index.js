@@ -47,8 +47,8 @@ export default function Home() {
 
       {job && (
         <Card style={{ backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
-          <Pill text={job.status === 'ready' ? 'Go pick up' : 'Out for delivery'} />
-          <Text style={{ fontWeight: '800', fontSize: 20, marginTop: 8 }}>{job.status === 'ready' ? `Go to ${job.restaurant?.name}` : `Deliver to ${job.customer?.name || 'customer'}`}</Text>
+          <Pill text={job.status === 'preparing' ? 'Food is being cooked' : job.status === 'ready' ? 'Go pick up' : 'Out for delivery'} />
+          <Text style={{ fontWeight: '800', fontSize: 20, marginTop: 8 }}>{job.status === 'ready' || job.status === 'preparing' ? `Go to ${job.restaurant?.name}` : `Deliver to ${job.customer?.name || 'customer'}`}</Text>
           <Text style={{ color: colors.muted, marginTop: 2 }}>#{job.orderNo} · You earn {taka(job.deliveryFee)}</Text>
           <Button title="Open this job" onPress={() => router.push(`/job/${job._id}`)} style={{ marginTop: 12 }} />
         </Card>
@@ -81,7 +81,7 @@ export default function Home() {
       {online && !job && (
         <>
           <Text style={{ fontWeight: '800', fontSize: 16, marginVertical: 8 }}>Orders waiting for a rider</Text>
-          {available.length === 0 && <Empty icon="🛵" text="No orders yet. They show here the moment a restaurant marks food ready." />}
+          {available.length === 0 && <Empty icon="🛵" text="No orders yet. They show here the moment a restaurant starts cooking." />}
           {available.map((o) => (
             <Card key={o._id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
