@@ -1,4 +1,5 @@
 import { Audio } from 'expo-av';
+import { Vibration } from 'react-native';
 
 // chime = soft two-note ding (customer updates). new_order = loud ring (restaurant / rider).
 const FILES = {
@@ -7,19 +8,30 @@ const FILES = {
 };
 const players = {};
 let ready = false;
+export let lastSoundError = '';
 
 async function init() {
   if (ready) return;
-  ready = true;
   try {
-    await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: true, shouldDuckAndroid: false });
-  } catch {}
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: true,
+      shouldDuckAndroid: false,
+      playThroughEarpieceAndroid: false,
+      allowsRecordingIOS: false,
+      interruptionModeAndroid: 1, // do not mix: take the audio focus
+      interruptionModeIOS: 1,
+    });
+    ready = true;
+  } catch (e) {
+    lastSoundError = String(e.message || e);
+  }
 }
 
 async function player(name) {
   await init();
   if (!players[name]) {
-    const { sound } = await Audio.Sound.createAsync(FILES[name]);
+    const { sound } = await Audio.Sound.createAsync(FILES[name], { volume: 1.0, shouldPlay: false });
     players[name] = sound;
   }
   return players[name];
@@ -34,25 +46,37 @@ export async function play(name = 'chime') {
   lastPlayed[name] = now;
   try {
     const s = await player(name);
+    await s.setVolumeAsync(1.0);
     await s.setIsLoopingAsync(false);
     await s.setPositionAsync(0);
     await s.playAsync();
-  } catch {}
+  } catch (e) {
+    lastSoundError = String(e.message || e);
+  }
 }
 
 // Ring again and again until stopRing() (used while an order waits for the restaurant / a rider).
+// Returns '' when it started, or the error text, so a test button can show why it is silent.
 export async function startRing(name = 'new_order') {
   try {
     const s = await player(name);
     const st = await s.getStatusAsync();
-    if (st.isLoaded && st.isPlaying && st.isLooping) return;
+    if (st.isLoaded && st.isPlaying && st.isLooping) return '';
+    await s.setVolumeAsync(1.0);
     await s.setIsLoopingAsync(true);
     await s.setPositionAsync(0);
     await s.playAsync();
-  } catch {}
+    Vibration.vibrate([0, 600, 300, 600], true);
+    return '';
+  } catch (e) {
+    lastSoundError = String(e.message || e);
+    Vibration.vibrate([0, 600, 300, 600], true);
+    return lastSoundError;
+  }
 }
 
 export async function stopRing(name = 'new_order') {
+  Vibration.cancel();
   try {
     const s = players[name];
     if (s) {
