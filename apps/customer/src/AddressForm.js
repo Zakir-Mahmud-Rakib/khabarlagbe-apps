@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+import * as Location from 'expo-location';
+import { Ionicons } from '@expo/vector-icons';
 import { getLocation, addressFor } from './location';
 import MapPin from './MapPin';
 import { Button, ErrorText, Input } from './ui';
@@ -28,6 +30,50 @@ export default function AddressForm({ initial, onSave, onCancel, busy, error }) 
   const [receiverPhone, setReceiverPhone] = useState(initial?.receiverPhone || '');
   const [isDefault, setIsDefault] = useState(!!initial?.isDefault);
   const [edited, setEdited] = useState(!!initial);
+  const [mapKey, setMapKey] = useState(0);
+  const [text, setText] = useState('');
+  const [results, setResults] = useState([]);
+  const [finding, setFinding] = useState(false);
+
+  // search an area by name (same as the location sheet)
+  useEffect(() => {
+    if (text.trim().length < 3) return setResults([]);
+    const t = setTimeout(async () => {
+      try {
+        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
+        const withLabel = await Promise.all(
+          found.slice(0, 4).map(async (f) => {
+            const p = { lat: f.latitude, lng: f.longitude };
+            return { ...p, label: (await addressFor(p)) || text.trim() };
+          })
+        );
+        setResults(withLabel);
+      } catch {
+        setResults([]);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  // move the pin (and the address line) to a searched / GPS place
+  const jump = (p, label) => {
+    setPos({ lat: p.lat, lng: p.lng });
+    setLine(label || '');
+    setEdited(false);
+    setMapKey((k) => k + 1); // re-centre the map on the new spot
+    setText('');
+    setResults([]);
+  };
+  const useGps = async () => {
+    setFinding(true);
+    const l = await getLocation();
+    if (l.denied) {
+      setFinding(false);
+      return Alert.alert('Location is off', 'Allow location for this app (Settings) to use your current location.');
+    }
+    jump(l, await addressFor(l));
+    setFinding(false);
+  };
 
   useEffect(() => {
     if (pos) return;
@@ -50,8 +96,28 @@ export default function AddressForm({ initial, onSave, onCancel, busy, error }) 
           <Chip key={l} title={l} on={label === l} onPress={() => setLabel(l)} />
         ))}
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, height: 48, marginBottom: 4 }}>
+        <Ionicons name="search" size={18} color={colors.muted} />
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Search area, e.g. Gulshan, Dhaka"
+          placeholderTextColor={colors.muted}
+          style={{ flex: 1, marginLeft: 8, fontSize: 15, color: colors.text }}
+        />
+      </View>
+      {results.map((r, i) => (
+        <Pressable key={i} onPress={() => jump(r, r.label)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <Ionicons name="location-outline" size={18} color={colors.primary} />
+          <Text style={{ flex: 1, marginLeft: 10, color: colors.text }} numberOfLines={2}>{r.label}</Text>
+        </Pressable>
+      ))}
+      <Pressable onPress={useGps} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
+        {finding ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={20} color={colors.primary} />}
+        <Text style={{ marginLeft: 10, fontWeight: '800', color: colors.primary }}>{finding ? 'Finding you…' : 'Use my current location'}</Text>
+      </Pressable>
       <Text style={{ color: colors.muted, marginBottom: 8 }}>Move the map so the pin sits on your exact spot.</Text>
-      {pos ? <MapPin value={pos} onChange={onPick} /> : <View style={{ height: 220, backgroundColor: '#eee', borderRadius: 16 }} />}
+      {pos ? <MapPin key={mapKey} value={pos} onChange={onPick} /> : <View style={{ height: 220, backgroundColor: '#eee', borderRadius: 16 }} />}
       <View style={{ height: 14 }} />
       <Input value={line} onChangeText={(t) => { setLine(t); setEdited(true); }} placeholder="Road, area" multiline style={{ height: 70, paddingTop: 14 }} />
       <Input value={details} onChangeText={setDetails} placeholder="House / floor / landmark" />
