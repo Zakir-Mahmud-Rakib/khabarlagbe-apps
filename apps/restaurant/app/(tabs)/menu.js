@@ -81,6 +81,11 @@ function DishForm({ food, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
+  const [avail, setAvail] = useState(food.isAvailable !== false);
+  const [popular, setPopular] = useState(!!food.isPopular);
+  const [groups, setGroups] = useState((food.addonGroups || []).map((g) => ({ title: g.title || '', required: !!g.required, multiple: !!g.multiple, options: (g.options || []).map((o) => ({ name: o.name || '', price: String(o.price || 0) })) })));
+  const upG = (i, patch) => setGroups((gs) => gs.map((g, k) => (k === i ? { ...g, ...patch } : g)));
+  const upO = (i, j, patch) => upG(i, { options: groups[i].options.map((o, k) => (k === j ? { ...o, ...patch } : o)) });
   const pick = async (camera) => {
     setError('');
     try {
@@ -106,6 +111,7 @@ function DishForm({ food, onClose, onSaved }) {
     setBusy(true);
     try {
       const body = { name: f.name.trim(), category: f.category.trim() || 'General', price: Number(f.price), description: f.description.trim() };
+      body.isAvailable = avail; body.isPopular = popular; body.addonGroups = groups.filter((g) => g.title.trim()).map((g) => ({ title: g.title.trim(), required: g.required, multiple: g.multiple, options: g.options.filter((o) => o.name.trim()).map((o) => ({ name: o.name.trim(), price: Number(o.price) || 0 })) }));
       if (image) body.image = image;
       else if (food._id) body.image = null;
       if (f.discountPrice !== '') body.discountPrice = Number(f.discountPrice);
@@ -138,6 +144,10 @@ function DishForm({ food, onClose, onSaved }) {
         <Input label="Price (৳)" value={f.price} onChangeText={(v) => set('price')(num(v))} keyboardType="number-pad" />
         <Input label="Offer price (৳, optional)" value={f.discountPrice} onChangeText={(v) => set('discountPrice')(num(v))} keyboardType="number-pad" />
         <Input label="Description (optional)" value={f.description} onChangeText={set('description')} multiline style={{ height: 90, paddingTop: 14 }} />
+                                                                                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Switch value={avail} onValueChange={setAvail} /><Text style={{ marginLeft: 8, fontWeight: '700', flex: 1 }}>Available</Text><Switch value={popular} onValueChange={setPopular} /><Text style={{ marginLeft: 8, fontWeight: '700', flex: 1 }}>Popular</Text></View>
+  <Text style={{ fontSize: 18, fontWeight: '800', marginBottom: 8 }}>Options (size, extras)</Text>
+{groups.map((g, i) => (<View key={i} style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginBottom: 10 }}><Input label="Group name (e.g. Size)" value={g.title} onChangeText={(v) => upG(i, { title: v })} /><View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}><Switch value={g.required} onValueChange={(v) => upG(i, { required: v })} /><Text style={{ marginLeft: 6, flex: 1 }}>Required</Text><Switch value={g.multiple} onValueChange={(v) => upG(i, { multiple: v })} /><Text style={{ marginLeft: 6, flex: 1 }}>Multiple</Text></View>{g.options.map((o, j) => (<View key={j} style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 2 }}><Input label="Option" value={o.name} onChangeText={(v) => upO(i, j, { name: v })} /></View><View style={{ flex: 1 }}><Input label="+৳" value={o.price} onChangeText={(v) => upO(i, j, { price: num(v) })} keyboardType="number-pad" /></View></View>))}<Button title="+ Add option" variant="outline" small onPress={() => upG(i, { options: [...g.options, { name: '', price: '0' }] })} /><Button title="Remove group" variant="danger" small onPress={() => setGroups((gs) => gs.filter((_, k) => k !== i))} style={{ marginTop: 8 }} /></View>))}
+  <Button title="+ Add option group" variant="outline" onPress={() => setGroups((gs) => [...gs, { title: '', required: false, multiple: false, options: [{ name: '', price: '0' }] }])} style={{ marginBottom: 16 }} />
         <ErrorText>{error}</ErrorText>
         <Button title="Save dish" onPress={save} loading={busy} />
         <Button title="Cancel" variant="outline" onPress={onClose} style={{ marginTop: 12 }} />
