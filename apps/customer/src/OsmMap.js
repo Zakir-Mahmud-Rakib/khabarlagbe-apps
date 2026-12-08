@@ -21,9 +21,10 @@ window.setState=function(s){
   layer.clearLayers();
   var pts=[];
   (s.markers||[]).forEach(function(m){
-    var ic=L.divIcon({className:'',html:'<div class="pin" style="background:'+m.color+'"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+    var ic=L.divIcon({className:'',html:'<div style="display:flex;flex-direction:column;align-items:center"><div class="pin" style="background:'+m.color+'"></div>'+(m.label?'<div style="margin-top:2px;background:#fff;padding:1px 6px;border-radius:8px;font:700 11px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap">'+m.label+'</div>':'')+'</div>',iconSize:[70,36],iconAnchor:[35,9]});
     L.marker([m.lat,m.lng],{icon:ic}).addTo(layer);pts.push([m.lat,m.lng]);
   });
+  var ln=(s.markers||[]).filter(function(m){return m.line;}).map(function(m){return [m.lat,m.lng];});if(ln.length>1)L.polyline(ln,{color:'#BF5600',weight:3,dashArray:'6 8'}).addTo(layer);
   if(s.fit&&pts.length>1)map.fitBounds(pts,{padding:[50,50],maxZoom:17});
   else if(s.fit&&pts.length===1&&!window.__fit1){map.setView(pts[0],16);window.__fit1=1;}
 };
