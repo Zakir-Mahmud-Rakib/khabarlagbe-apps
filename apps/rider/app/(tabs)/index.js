@@ -49,7 +49,7 @@ export default function Home() {
         <Card style={{ backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
           <Pill text={job.status === 'preparing' ? 'Food is being cooked' : job.status === 'ready' ? 'Go pick up' : 'Out for delivery'} />
           <Text style={{ fontWeight: '800', fontSize: 20, marginTop: 8 }}>{job.status === 'ready' || job.status === 'preparing' ? `Go to ${job.restaurant?.name}` : `Deliver to ${job.customer?.name || 'customer'}`}</Text>
-          <Text style={{ color: colors.muted, marginTop: 2 }}>#{job.orderNo} · You earn {taka(job.deliveryFee)}</Text>
+          <Text style={{ color: colors.muted, marginTop: 2 }}>#{job.orderNo} · You earn {taka((job.deliveryFee || 0) + (job.tip || 0))}</Text>
           <Button title="Open this job" onPress={() => router.push(`/job/${job._id}`)} style={{ marginTop: 12 }} />
         </Card>
       )}
@@ -86,7 +86,7 @@ export default function Home() {
             <Card key={o._id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontWeight: '800', fontSize: 16 }}>{o.restaurant?.name}</Text>
-                <Text style={{ color: colors.primary, fontWeight: '800' }}>Earn {taka(o.deliveryFee)}</Text>
+                <Text style={{ color: colors.primary, fontWeight: '800' }}>Earn {taka((o.deliveryFee || 0) + (o.tip || 0))}</Text>
               </View>
               <Text style={{ color: colors.muted, marginTop: 2 }}>To: {o.deliveryAddress?.line}</Text>
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{o.distanceKm ? `${o.distanceKm} km · ` : ''}{o.paymentMethod === 'cod' ? `Collect ${taka(o.total)}` : 'Paid online'}</Text>

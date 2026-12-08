@@ -15,7 +15,7 @@ export default function History() {
         <Card key={o._id} style={{ padding: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ fontWeight: '800' }}>{o.restaurant?.name}</Text>
-            <Text style={{ fontWeight: '800', color: colors.primary }}>{o.status === 'delivered' ? `+${taka(o.deliveryFee)}` : ''}</Text>
+            <Text style={{ fontWeight: '800', color: colors.primary }}>{o.status === 'delivered' ? `+${taka((o.deliveryFee || 0) + (o.tip || 0))}` : ''}</Text>
           </View>
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>#{o.orderNo} · {when(o.deliveredAt || o.createdAt)}{o.distanceKm ? ` · ${o.distanceKm} km` : ''}</Text>
           <View style={{ marginTop: 6 }}><Pill text={o.status === 'delivered' ? 'Delivered' : 'Cancelled'} color={o.status === 'delivered' ? '#2F7D16' : colors.muted} bg={o.status === 'delivered' ? '#F1F9EC' : colors.field} /></View>
