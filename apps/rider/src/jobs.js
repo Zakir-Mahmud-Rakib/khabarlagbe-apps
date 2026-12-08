@@ -32,7 +32,7 @@ export const useJobs = create((set, get) => ({
   },
 }));
 
-export const activeJob = (mine) => (mine || []).find((o) => o.status === 'ready' || o.status === 'picked_up');
+export const activeJob = (mine) => (mine || []).find((o) => o.status === 'preparing' || o.status === 'ready' || o.status === 'picked_up');
 export const startOfToday = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
