@@ -5,6 +5,7 @@ import { useAuth, useLoc } from '../src/store';
 import { closeSocket } from '../src/socket';
 import useOrderAlerts from '../src/useOrderAlerts';
 import { unregisterPush } from '../src/push';
+import PopupAd from '../src/PopupAd';
 
 // Guests can browse. Login is only asked for at checkout (and for Orders / Profile).
 export default function Root() {
@@ -31,6 +32,7 @@ export default function Root() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="cart" options={{ presentation: 'modal' }} />
       </Stack>
+      <PopupAd />
     </>
   );
 }
