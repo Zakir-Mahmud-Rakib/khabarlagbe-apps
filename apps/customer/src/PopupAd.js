@@ -30,7 +30,7 @@ export default function PopupAd() {
         const off = Math.max(0, ...(d.foods || []).map((f) => f.percentOff || (f.discountPrice && f.price ? Math.round((1 - f.discountPrice / f.price) * 100) : 0)));
         const list = [];
         if (logos.length || off) list.push({ kind: 'brand', logos, off });
-        (d.banners || []).slice(0, 4).forEach((b) => list.push({ kind: 'banner', ...b }));
+        (d.popups || []).slice(0, 5).forEach((b) => list.push({ kind: 'banner', ...b }));
         if (!list.length) return;
         await Promise.all(
           list.flatMap((s) => (s.kind === 'banner' ? [s.image] : s.logos.map((r) => r.logo))).map((u) => Image.prefetch(u).catch(() => {}))
