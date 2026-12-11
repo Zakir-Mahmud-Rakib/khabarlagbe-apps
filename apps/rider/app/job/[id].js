@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
+import { getSocket } from '../../src/socket';
 import { colors, taka } from '../../src/theme';
 import { Card, ErrorText, Pill } from '../../src/ui';
 import SlideButton from '../../src/SlideButton';
@@ -12,11 +13,16 @@ import { useJobs } from '../../src/jobs';
 const mapsTo = (c) => c && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=driving`);
 const call = (p) => p && Linking.openURL(`tel:${p}`);
 
-function Action({ icon, label, onPress }) {
+function Action({ icon, label, onPress, badge }) {
   return (
     <Pressable onPress={onPress} style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       <Ionicons name={icon} size={18} color={colors.primary} />
       <Text style={{ color: colors.primary, fontWeight: '800' }}>{label}</Text>
+      {badge > 0 ? (
+        <View style={{ position: 'absolute', top: -6, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
+          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -28,12 +34,28 @@ export default function Job() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     const o = (mine || []).find((x) => x._id === id);
     if (o) setOrder(o);
     else if (mine) load();
   }, [mine, id]);
+
+  const loadUnread = useCallback(async () => {
+    try {
+      const d = await api.get(`/orders/${id}/messages/unread`);
+      setUnread(d.unread || 0);
+    } catch {}
+  }, [id]);
+  useFocusEffect(useCallback(() => { loadUnread(); }, [loadUnread]));
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const on = (p) => p.orderId === id && p.message?.senderRole === 'customer' && setUnread((n) => n + 1);
+    socket.on('chat:message', on);
+    return () => socket.off('chat:message', on);
+  }, [id]);
 
   if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
 
@@ -80,6 +102,11 @@ export default function Job() {
           <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
           <Action icon="call" label={pickup ? 'Call restaurant' : 'Call customer'} onPress={() => call(pickup ? order.restaurant?.phone : order.deliveryAddress?.phone || order.customer?.phone)} />
         </View>
+        {!delivered && (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            <Action icon="chatbubble-ellipses-outline" label="Message customer" badge={unread} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: order._id } })} />
+          </View>
+        )}
 
         <JobMap rc={rc} cc={cc} pickup={pickup} />
 
