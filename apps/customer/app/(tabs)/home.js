@@ -7,7 +7,6 @@ import useBrowseLoc from '../../src/useBrowseLoc';
 import LocationSheet from '../../src/LocationSheet';
 import { useAuth, useCart } from '../../src/store';
 import Banners from '../../src/Banners';
-import CartBar from '../../src/CartBar';
 import { Sponsored } from '../../src/ui';
 import { Chip } from '../../src/AddressForm';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -276,7 +275,6 @@ export default function Home() {
           }
         />
       )}
-      <CartBar />
       <LocationSheet visible={sheet} onClose={() => setSheet(false)} loc={loc} useGpsNow={useGpsNow} />
     </View>
   );
