@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/store';
 import { colors, taka } from '../../src/theme';
-import { Button, Card, Empty, ErrorText, Pill } from '../../src/ui';
+import { Button, Card, Empty, ErrorText } from '../../src/ui';
 import { activeJob, todayStats, useJobs } from '../../src/jobs';
 import { Ionicons } from '@expo/vector-icons';
+
+const soft = { shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
 
 export default function Home() {
   const router = useRouter();
@@ -30,62 +32,71 @@ export default function Home() {
     }
   };
 
+  const stage = job ? (job.status === 'preparing' ? 'Food is being cooked' : job.status === 'ready' ? 'Go pick up' : 'Out for delivery') : '';
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 30 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
+      <View style={[{ backgroundColor: '#fff', borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', marginBottom: 12 }, soft]}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontWeight: '800', fontSize: 18 }}>{(user?.name || 'R')[0]}</Text>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '800', fontSize: 16 }}>Hello, {user?.name}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>{online ? 'You can receive orders' : 'You are offline'}</Text>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Hello, {user?.name}</Text>
+          <Text style={{ color: online ? '#1E7A48' : colors.muted, fontSize: 12, fontWeight: '600' }}>{online ? 'Online, you can receive orders' : 'You are offline'}</Text>
         </View>
-        <Text style={{ color: online ? '#2F7D16' : colors.muted, fontWeight: '800' }}>{online ? 'Online' : 'Offline'}</Text>
         <Switch value={online} onValueChange={setOnline} trackColor={{ true: colors.primary, false: '#D9D0C7' }} thumbColor="#fff" />
-      </Card>
+      </View>
       <ErrorText>{error || err}</ErrorText>
 
       {job && (
-        <Card style={{ backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
-          <Pill text={job.status === 'preparing' ? 'Food is being cooked' : job.status === 'ready' ? 'Go pick up' : 'Out for delivery'} />
-          <Text style={{ fontWeight: '800', fontSize: 20, marginTop: 8 }}>{job.status === 'ready' || job.status === 'preparing' ? `Go to ${job.restaurant?.name}` : `Deliver to ${job.customer?.name || 'customer'}`}</Text>
-          <Text style={{ color: colors.muted, marginTop: 2 }}>#{job.orderNo} · You earn {taka((job.deliveryFee || 0) + (job.tip || 0))}</Text>
-          <Button title="Open this job" onPress={() => router.push(`/job/${job._id}`)} style={{ marginTop: 12 }} />
-        </Card>
-      )}
-
-      {!online && !job && (
-        <Card style={{ alignItems: 'center', paddingVertical: 30 }}>
-          <Ionicons name="bicycle" size={44} color={colors.muted} />
-          <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 10 }}>You are offline</Text>
-          <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>Switch on Online to start receiving delivery orders. A loud ring will tell you when one comes in.</Text>
-        </Card>
-      )}
-
-      {online && !job && (
-        <Card>
-          <Text style={{ fontWeight: '800', fontSize: 20 }}>You are online</Text>
-          <Text style={{ color: colors.muted, marginTop: 4, lineHeight: 20 }}>Waiting for the next order. Keep the app open to hear the new-order ring.</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-            <Ionicons name="volume-high" size={16} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>New-order ring is on</Text>
+        <View style={[{ backgroundColor: colors.brand, borderRadius: 24, padding: 18, marginBottom: 12, overflow: 'hidden' }, soft]}>
+          <View style={{ position: 'absolute', right: -30, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{stage}</Text>
+            </View>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>You earn {taka((job.deliveryFee || 0) + (job.tip || 0))}</Text>
           </View>
-        </Card>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 20, marginTop: 12 }}>{job.status === 'ready' || job.status === 'preparing' ? `Go to ${job.restaurant?.name}` : `Deliver to ${job.customer?.name || 'customer'}`}</Text>
+          <Text style={{ color: '#fff', opacity: 0.9, marginTop: 2 }}>#{job.orderNo}</Text>
+          <Pressable onPress={() => router.push(`/job/${job._id}`)} style={{ marginTop: 14, height: 52, borderRadius: 26, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.primary, fontWeight: '800', fontSize: 16 }}>Open this job</Text></Pressable>
+        </View>
       )}
 
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
-        <Card style={{ flex: 1, padding: 12, marginBottom: 0 }}><Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Trips today</Text><Text style={{ fontSize: 22, fontWeight: '800' }}>{st.trips}</Text></Card>
-        <Card style={{ flex: 1, padding: 12, marginBottom: 0 }}><Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Earned today</Text><Text style={{ fontSize: 22, fontWeight: '800' }}>{taka(st.earned)}</Text></Card>
+        <View style={[{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14 }, soft]}>
+          <View style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="bicycle" size={18} color={colors.primary} /></View>
+          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', marginTop: 8 }}>Trips today</Text>
+          <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{st.trips}</Text>
+        </View>
+        <View style={[{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14 }, soft]}>
+          <View style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cash" size={18} color={colors.primary} /></View>
+          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', marginTop: 8 }}>Earned today</Text>
+          <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{taka(st.earned)}</Text>
+        </View>
       </View>
+
+      {!online && !job && (
+        <Card style={{ alignItems: 'center', paddingVertical: 30 }}>
+          <Ionicons name="moon" size={40} color={colors.primary} />
+          <Text style={{ fontWeight: '800', fontSize: 17, marginTop: 10, color: colors.text }}>Go online to get new jobs</Text>
+          <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>Switch on Online. A loud ring tells you the moment an order is ready.</Text>
+        </Card>
+      )}
 
       {online && !job && (
         <>
-          <Text style={{ fontWeight: '800', fontSize: 16, marginVertical: 8 }}>Orders waiting for a rider</Text>
+          <View style={[{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', marginBottom: 12 }, soft]}>
+            <Ionicons name="volume-high" size={20} color={colors.primary} />
+            <Text style={{ marginLeft: 10, color: colors.text, fontWeight: '700', flex: 1 }}>Waiting for the next order</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>Ring is on</Text>
+          </View>
+          <Text style={{ fontWeight: '800', fontSize: 16, marginVertical: 8, color: colors.text }}>Orders waiting for a rider</Text>
           {available.length === 0 && <Empty icon="🛵" text="No orders yet. They show here the moment a restaurant starts cooking." />}
           {available.map((o) => (
             <Card key={o._id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontWeight: '800', fontSize: 16 }}>{o.restaurant?.name}</Text>
+                <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{o.restaurant?.name}</Text>
                 <Text style={{ color: colors.primary, fontWeight: '800' }}>Earn {taka((o.deliveryFee || 0) + (o.tip || 0))}</Text>
               </View>
               <Text style={{ color: colors.muted, marginTop: 2 }}>To: {o.deliveryAddress?.line}</Text>
