@@ -94,6 +94,14 @@ export default function PopupAd() {
       style={{ width: w, height: (w * 5) / 4, borderRadius: 28, overflow: 'hidden', backgroundColor: '#fff' }}
     >
       <Image source={{ uri: s.image }} style={{ width: w, height: (w * 5) / 4 }} resizeMode="cover" />
+      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 56, paddingBottom: 18, paddingHorizontal: 18, alignItems: 'center' }}>
+        {s.title ? <Text numberOfLines={2} style={{ color: '#fff', fontWeight: '800', fontSize: 22, lineHeight: 28, textAlign: 'center' }}>{s.title}</Text> : null}
+        {s.restaurantId ? (
+          <View style={{ marginTop: 12, backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 28, height: 44, justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Order now</Text>
+          </View>
+        ) : null}
+      </LinearGradient>
       <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(28,28,30,0.7)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
         <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Ad</Text>
       </View>
