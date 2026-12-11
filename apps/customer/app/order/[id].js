@@ -143,7 +143,7 @@ export default function OrderScreen() {
               markers={[
                 ...(rest ? [{ id: 'r', ...rest, color: '#F0801A', label: 'Restaurant', line: true }] : []),
                 { id: 'd', ...dest, color: '#C93A3F', label: 'You', line: true },
-                ...(riderPos ? [{ id: 'rider', ...riderPos, color: '#2563EB', label: 'Rider' }] : []),
+                ...(riderPos && active ? [{ id: 'rider', ...riderPos, color: '#2563EB', label: 'Rider' }] : []),
               ]}
             />
             {dKm ? <View style={{ position: 'absolute', left: 10, bottom: 22, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}><Text style={{ fontWeight: '800', color: colors.text }}>Restaurant to you: {dKm} km</Text></View> : null}
@@ -198,7 +198,7 @@ export default function OrderScreen() {
               <Text style={{ color: colors.muted, fontSize: 12 }}>Your rider</Text>
               <Text style={{ fontWeight: '800', color: colors.text }}>{order.rider.name}</Text>
             </View>
-            {order.rider.phone ? (
+            {order.rider.phone && active ? (
               <Pressable
                 onPress={() => Linking.openURL(`tel:${order.rider.phone}`)}
                 style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
