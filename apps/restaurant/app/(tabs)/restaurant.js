@@ -5,9 +5,9 @@ import { useFocusEffect } from 'expo-router';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/store';
 import { colors, radius } from '../../src/theme';
-import { Button, Card, Input } from '../../src/ui';
+import { Button, Input } from '../../src/ui';
 import { startRing, stopRing } from '../../src/sound';
-import { DocCard, Section, StatusPill, snapAndUpload } from '../../src/kit';
+import { DocCard, StatusPill, snapAndUpload } from '../../src/kit';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ORDER = [6, 0, 1, 2, 3, 4, 5]; // week starts on Saturday
@@ -37,11 +37,30 @@ function TimeStep({ value, onChange }) {
   );
 }
 
+const cardStyle = { backgroundColor: '#fff', borderRadius: radius.md, marginBottom: 12, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+
+function Row({ icon, label, sub, onPress, open, danger, last, right }) {
+  const c = danger ? colors.danger : colors.primary;
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingVertical: 8, paddingHorizontal: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: danger ? '#FDECEC' : colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={c} />
+      </View>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={{ fontWeight: '700', color: danger ? colors.danger : colors.text }}>{label}</Text>
+        {sub ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {right || (onPress ? <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={20} color={colors.muted} /> : null)}
+    </Pressable>
+  );
+}
+
 export default function RestaurantTab() {
   const { user, logout } = useAuth();
   const [r, setR] = useState(null);
   const [busy, setBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState('');
+  const [panel, setPanel] = useState('');
 
   useFocusEffect(useCallback(() => {
     api.get('/restaurants/me/profile').then((d) => {
@@ -61,6 +80,7 @@ export default function RestaurantTab() {
   const set = (k, v) => setR((p) => ({ ...p, [k]: v }));
   const setKyc = (k, v) => setR((p) => ({ ...p, kyc: { ...p.kyc, [k]: v } }));
   const setDay = (day, patch) => setR((p) => ({ ...p, hasHours: true, hours: p.hours.map((h) => (h.day === day ? { ...h, ...patch } : h)) }));
+  const toggle = (k) => setPanel((p) => (p === k ? '' : k));
 
   const pickImg = async (key, opts) => {
     try {
@@ -110,92 +130,148 @@ export default function RestaurantTab() {
 
   if (!r) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
   const status = r.kyc.status || 'none';
+  const docs = [r.kyc.tradeLicense, r.kyc.nid, r.kyc.tin].filter(Boolean).length;
+  const dayOn = r.hours.filter((h) => h.on).length;
+  const first = r.hours[ORDER[0]];
+  const hoursSub = dayOn === 0 ? 'Closed every day' : `${dayOn === 7 ? 'Every day' : `${dayOn} days`}, ${fmt(first.open)} to ${fmt(first.close)}`;
+
+  const SaveBtn = <Button title="Save changes" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} />;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Text style={{ fontSize: 30, fontWeight: '800', color: colors.text, marginBottom: 14 }}>Restaurant</Text>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {/* banner */}
+      <Pressable onPress={() => pickImg('cover', {})} style={{ height: 150, backgroundColor: '#E8C9A5', justifyContent: 'flex-end', alignItems: 'flex-end', padding: 12 }}>
+        {r.cover ? <Image source={{ uri: r.cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+        <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 18, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+          {imgBusy === 'cover' ? <ActivityIndicator color={colors.primary} /> : (<><Ionicons name="camera" size={14} color="#8A4300" /><Text style={{ fontWeight: '700', color: '#8A4300', fontSize: 13, marginLeft: 6 }}>Change banner</Text></>)}
+        </View>
+      </Pressable>
 
-      {/* banner + logo */}
-      <View style={{ marginBottom: 56 }}>
-        <Pressable onPress={() => pickImg('cover', {})} style={{ height: 150, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.primary, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 10 }}>
-          {r.cover ? <Image source={{ uri: r.cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : null}
-          <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 18, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-            {imgBusy === 'cover' ? <ActivityIndicator color={colors.primary} /> : <Text style={{ fontWeight: '700', color: '#8A4300', fontSize: 13 }}>Change banner</Text>}
+      <View style={{ paddingHorizontal: 16 }}>
+        {/* identity + open switch */}
+        <View style={[cardStyle, { marginTop: -30, padding: 14 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable onPress={() => pickImg('logo', { square: true, width: 600 })} style={{ width: 64, height: 64, marginTop: -34 }}>
+              <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: '#fff', borderWidth: 3, borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
+                {r.logo ? <Image source={{ uri: r.logo }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>{(r.name || '?').slice(0, 2).toUpperCase()}</Text>}
+              </View>
+              <View style={{ position: 'absolute', right: -4, bottom: -4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                {imgBusy === 'logo' ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera" size={11} color="#fff" />}
+              </View>
+            </Pressable>
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }} numberOfLines={1}>{r.name}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>{r.cuisines || 'Add cuisines'}</Text>
+            </View>
           </View>
-        </Pressable>
-        <Pressable onPress={() => pickImg('logo', { square: true, width: 600 })} style={{ position: 'absolute', left: 16, top: 106, width: 88, height: 88 }}>
-          <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: '#fff', borderWidth: 4, borderColor: colors.page, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            {r.logo ? <Image source={{ uri: r.logo }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 30, fontWeight: '800', color: colors.primary }}>{(r.name || '?').slice(0, 2).toUpperCase()}</Text>}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', color: r.isOpen ? '#1E7A48' : colors.muted }}>{r.isOpen ? 'Open now' : 'Closed now'}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>Opens and closes by your hours. Switch on the Orders tab.</Text>
+            </View>
           </View>
-          <View style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.page, alignItems: 'center', justifyContent: 'center' }}>
-            {imgBusy === 'logo' ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera" size={13} color="#fff" />}
+        </View>
+
+        {/* verification */}
+        {status !== 'approved' ? (
+          <View style={[cardStyle, { padding: 14, backgroundColor: '#FFF7EE', borderWidth: 1.5, borderColor: '#F0C9A0' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={{ fontWeight: '800', color: colors.text }}>Verify your restaurant</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of 3 documents added</Text>
+              </View>
+              <StatusPill status={status} />
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, marginTop: 12 }}>
+              <View style={{ width: `${Math.max(4, (docs / 3) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+            </View>
+            {status === 'rejected' && r.kyc.note ? <Text style={{ color: colors.danger, marginTop: 8 }}>Rejected: {r.kyc.note}</Text> : null}
+            <Pressable onPress={() => setPanel('kyc')} style={{ marginTop: 12, height: 42, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{docs ? 'Continue' : 'Add documents'}</Text>
+            </Pressable>
           </View>
-        </Pressable>
-        <View style={{ position: 'absolute', left: 116, top: 158 }}>
-          <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }} numberOfLines={1}>{r.name}</Text>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>{r.cuisines}</Text>
+        ) : null}
+
+        {/* settings rows */}
+        <View style={cardStyle}>
+          <Row icon="storefront-outline" label="Restaurant info" sub="Name, phone, address, cuisine" open={panel === 'info'} onPress={() => toggle('info')} last={panel !== 'info' && false} />
+          {panel === 'info' ? (
+            <View style={{ padding: 14, paddingTop: 6 }}>
+              <Input label="Restaurant name" value={r.name} onChangeText={(v) => set('name', v)} />
+              <Input label="Phone" value={r.phone} onChangeText={(v) => set('phone', v)} keyboardType="phone-pad" />
+              <Input label="Address" value={r.address} onChangeText={(v) => set('address', v)} />
+              <Input label="Cuisine (comma separated)" value={r.cuisines} onChangeText={(v) => set('cuisines', v)} />
+              <Input label="About" value={r.description} onChangeText={(v) => set('description', v)} multiline style={{ height: 80, textAlignVertical: 'top', paddingTop: 12 }} />
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}><Input label="Minimum order (৳)" value={r.minOrder} onChangeText={(v) => set('minOrder', v)} keyboardType="number-pad" /></View>
+                <View style={{ flex: 1 }}><Input label="Prep time (min)" value={r.avgPrepMinutes} onChangeText={(v) => set('avgPrepMinutes', v)} keyboardType="number-pad" /></View>
+              </View>
+              <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>To move the map pin, use the web panel (panel.khabarlagbe.com).</Text>
+              {SaveBtn}
+            </View>
+          ) : null}
+
+          <Row icon="time-outline" label="Opening hours" sub={hoursSub} open={panel === 'hours'} onPress={() => toggle('hours')} />
+          {panel === 'hours' ? (
+            <View style={{ padding: 14, paddingTop: 0 }}>
+              {ORDER.map((day, i) => {
+                const h = r.hours[day];
+                return (
+                  <View key={day} style={{ paddingVertical: 10, borderBottomWidth: i < 6 ? 1 : 0, borderBottomColor: colors.border }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: h.on ? 8 : 0 }}>
+                      <Text style={{ flex: 1, fontWeight: '700', fontSize: 15, color: h.on ? colors.text : colors.muted }}>{DAYS[day]}</Text>
+                      <Text style={{ color: colors.muted, fontSize: 12, marginRight: 8 }}>{h.on ? 'Open' : 'Closed all day'}</Text>
+                      <Switch value={h.on} onValueChange={(v) => setDay(day, { on: v })} trackColor={{ true: colors.primary, false: '#D9D0C7' }} thumbColor="#fff" />
+                    </View>
+                    {h.on ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <TimeStep value={h.open} onChange={(v) => setDay(day, { open: v })} />
+                        <Text style={{ color: colors.muted }}>to</Text>
+                        <TimeStep value={h.close} onChange={(v) => setDay(day, { close: v })} />
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+              <Pressable onPress={copyFirst} style={{ marginTop: 12, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontWeight: '700', color: colors.text }}>Copy Saturday's time to all days</Text>
+              </Pressable>
+              <Text style={{ color: colors.muted, fontSize: 12, marginVertical: 10, lineHeight: 18 }}>The shop opens and closes by itself at these times. You can still use the Open switch on the Orders tab any time.</Text>
+              {SaveBtn}
+            </View>
+          ) : null}
+
+          <Row icon="document-text-outline" label="Documents (KYC)" sub={status === 'none' ? 'Not submitted' : status === 'pending' ? 'In review' : status === 'approved' ? 'Approved' : 'Rejected'} open={panel === 'kyc'} onPress={() => toggle('kyc')} />
+          {panel === 'kyc' ? (
+            <View style={{ padding: 14, paddingTop: 0 }}>
+              <Text style={{ color: colors.muted, marginBottom: 12 }}>Upload clear photos. Only you and our team can see them.</Text>
+              <DocCard title="Trade license" hint="Required" value={r.kyc.tradeLicense} onChange={(v) => setKyc('tradeLicense', v)} />
+              <DocCard title="Owner National ID" value={r.kyc.nid} onChange={(v) => setKyc('nid', v)} />
+              <DocCard title="TIN certificate" value={r.kyc.tin} onChange={(v) => setKyc('tin', v)} />
+              <Button title={status === 'pending' ? 'Update and re-submit' : 'Submit for review'} onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} />
+            </View>
+          ) : null}
+
+          <Row icon="wallet-outline" label="Payout account" sub={r.kyc.payout ? r.kyc.payout : 'bKash or bank, not added'} open={panel === 'pay'} onPress={() => toggle('pay')} last={panel !== 'pay'} />
+          {panel === 'pay' ? (
+            <View style={{ padding: 14, paddingTop: 6 }}>
+              <Input label="bKash / bank account for payout" value={r.kyc.payout} onChangeText={(v) => setKyc('payout', v)} />
+              {SaveBtn}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={cardStyle}>
+          <Row icon="person-outline" label="Owner" sub={`${user?.name || ''} · ${user?.phone || ''}`} />
+          <Row icon="notifications-outline" label="Test the new-order bell" onPress={testBell} />
+          <Row icon="shield-checkmark-outline" label="Privacy policy" onPress={() => Linking.openURL('https://khabarlagbe.com/privacy')} />
+          <Row icon="log-out-outline" label="Log out" danger onPress={logout} />
+          <Row icon="trash-outline" label="Delete account" danger onPress={deleteAccount} last />
         </View>
       </View>
-
-      <Section title="Restaurant info" />
-      <Card>
-        <Input label="Restaurant name" value={r.name} onChangeText={(v) => set('name', v)} />
-        <Input label="Phone" value={r.phone} onChangeText={(v) => set('phone', v)} keyboardType="phone-pad" />
-        <Input label="Address" value={r.address} onChangeText={(v) => set('address', v)} />
-        <Input label="Cuisine (comma separated)" value={r.cuisines} onChangeText={(v) => set('cuisines', v)} />
-        <Input label="About" value={r.description} onChangeText={(v) => set('description', v)} multiline style={{ height: 80, textAlignVertical: 'top', paddingTop: 12 }} />
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}><Input label="Minimum order (৳)" value={r.minOrder} onChangeText={(v) => set('minOrder', v)} keyboardType="number-pad" /></View>
-          <View style={{ flex: 1 }}><Input label="Prep time (min)" value={r.avgPrepMinutes} onChangeText={(v) => set('avgPrepMinutes', v)} keyboardType="number-pad" /></View>
-        </View>
-        <Text style={{ color: colors.muted, fontSize: 12 }}>To move the map pin, use the web panel (panel.khabarlagbe.com).</Text>
-      </Card>
-
-      <Section title="Opening hours" />
-      <Card>
-        {ORDER.map((day, i) => {
-          const h = r.hours[day];
-          return (
-            <View key={day} style={{ paddingVertical: 10, borderBottomWidth: i < 6 ? 1 : 0, borderBottomColor: colors.border }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: h.on ? 8 : 0 }}>
-                <Text style={{ flex: 1, fontWeight: '700', fontSize: 15, color: h.on ? colors.text : colors.muted }}>{DAYS[day]}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12, marginRight: 8 }}>{h.on ? 'Open' : 'Closed all day'}</Text>
-                <Switch value={h.on} onValueChange={(v) => setDay(day, { on: v })} trackColor={{ true: colors.primary, false: '#D9D0C7' }} thumbColor="#fff" />
-              </View>
-              {h.on ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <TimeStep value={h.open} onChange={(v) => setDay(day, { open: v })} />
-                  <Text style={{ color: colors.muted }}>to</Text>
-                  <TimeStep value={h.close} onChange={(v) => setDay(day, { close: v })} />
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-        <Pressable onPress={copyFirst} style={{ marginTop: 12, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontWeight: '700', color: colors.text }}>Copy Saturday's time to all days</Text>
-        </Pressable>
-        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 10, lineHeight: 18 }}>The shop opens and closes by itself at these times. You can still use the Open switch on the Home tab any time.</Text>
-      </Card>
-
-      <Button title="Save changes" onPress={() => save(false)} loading={busy} />
-
-      <View style={{ height: 24 }} />
-      <Section title="Documents (KYC)" />
-      <View style={{ marginBottom: 10 }}><StatusPill status={status} /></View>
-      {status === 'rejected' && r.kyc.note ? <Text style={{ color: colors.danger, marginBottom: 10 }}>Rejected: {r.kyc.note}</Text> : null}
-      <DocCard title="Trade license" hint="Required" value={r.kyc.tradeLicense} onChange={(v) => setKyc('tradeLicense', v)} />
-      <DocCard title="Owner National ID" value={r.kyc.nid} onChange={(v) => setKyc('nid', v)} />
-      <DocCard title="TIN certificate" value={r.kyc.tin} onChange={(v) => setKyc('tin', v)} />
-      <Input label="bKash / bank account for payout" value={r.kyc.payout} onChangeText={(v) => setKyc('payout', v)} />
-      <Button title={status === 'pending' ? 'Update and re-submit' : 'Submit for review'} onPress={() => save(true)} loading={busy} />
-
-      <View style={{ height: 20 }} />
-      <Card><Text style={{ color: colors.muted }}>Owner</Text><Text style={{ fontWeight: '700', color: colors.text }}>{user?.name} · {user?.phone}</Text></Card>
-      <Button title="Test the new-order bell" variant="outline" onPress={testBell} />
-      <Button title="Log out" variant="danger" onPress={logout} style={{ marginTop: 12 }} />
-      <Button title="Privacy policy" variant="outline" onPress={() => Linking.openURL('https://khabarlagbe.com/privacy')} style={{ marginTop: 12 }} />
-      <Button title="Delete account" variant="danger" onPress={deleteAccount} style={{ marginTop: 12 }} />
     </ScrollView>
   );
 }
