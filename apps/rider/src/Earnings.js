@@ -32,8 +32,8 @@ export default function Earnings({ role }) {
     : bal >= 0 ? 'Khabar Lagbe owes you' : 'You owe Khabar Lagbe';
   const hint = rider ? (bal > 0 ? 'Hand it over at your next settlement' : 'Paid out to you at settlement') : bal >= 0 ? 'Paid out at your next settlement' : 'Pay this at your next settlement';
   const names = { today: 'Today', week: 'This week', month: 'This month' };
-  const settle = rider ? 'Cash handed over' : 'Payout settled';
-  const title = (e) => (e.type === 'order' ? `Order${e.order?.orderNo ? ` #${e.order.orderNo}` : ''}` : e.type === 'settlement' ? settle : 'Adjustment');
+  const settle = rider ? 'Cash handed in' : 'Payout settled';
+  const title = (e) => (e.type === 'settlement' && rider && e.amount > 0 ? 'Monthly payout' : e.type === 'order' ? `Order${e.order?.orderNo ? ` #${e.order.orderNo}` : ''}` : e.type === 'settlement' ? settle : 'Adjustment');
   const last = d ? [...d.entries].reverse().find((e) => e.type === 'settlement') : null;
 
   return (
@@ -42,12 +42,30 @@ export default function Earnings({ role }) {
       <ErrorText>{error}</ErrorText>
       {d && (
         <>
+          {rider && d.cashOwed != null ? (
+            <>
+              <View style={{ backgroundColor: colors.brand, borderRadius: 24, padding: 20, marginBottom: 12, overflow: 'hidden', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
+                <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+                <Text style={{ color: '#fff', opacity: 0.9 }}>Cash to hand in today</Text>
+                <Text style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 4 }}>{taka(Math.max(0, d.cashOwed))}</Text>
+                <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12, marginTop: 6 }}>Hand it to the office every day. Your tips stay with you.</Text>
+              </View>
+              <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, marginBottom: 12, borderWidth: 1.5, borderColor: '#BFE5CF' }}>
+                <Text style={{ color: colors.muted }}>Your earnings, paid once a month</Text>
+                <Text style={{ color: '#1E7A48', fontSize: 28, fontWeight: '800', marginTop: 2 }}>{taka(Math.max(0, d.earningsOwed))}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
+                  {(() => { const m = d.periods.find((p) => p.period === 'month') || {}; return `This month: fees ${taka(m.fees || 0)} + tips ${taka(m.tips || 0)}`; })()}
+                </Text>
+              </View>
+            </>
+          ) : (
           <View style={{ backgroundColor: colors.brand, borderRadius: 24, padding: 20, marginBottom: 12, overflow: 'hidden', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
             <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.12)' }} />
             <Text style={{ color: '#fff', opacity: 0.9 }}>{label}</Text>
             <Text style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 4 }}>{taka(Math.abs(bal))}</Text>
             <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12, marginTop: 6 }}>{last ? `Last ${rider ? 'handover' : 'payout'} ${taka(Math.abs(last.amount))} on ${when(last.createdAt)}` : hint}</Text>
           </View>
+          )}
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
             {d.periods.map((p) => (
               <View key={p.period} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 12, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
