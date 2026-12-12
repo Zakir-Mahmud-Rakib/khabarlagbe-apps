@@ -6,6 +6,7 @@ import { api } from '../src/api';
 import { getSocket } from '../src/socket';
 import { useAuth } from '../src/store';
 import { colors } from '../src/theme';
+import { useT } from '../src/i18n';
 
 const KIND = {
   order: ['receipt-outline', '#FFF0E1', '#BF5600'],
@@ -23,18 +24,19 @@ const kindOf = (n) => {
   }
   return KIND[n.type] || KIND.order;
 };
-const ago = (d) => {
+const ago = (d, t) => {
   const m = Math.floor((Date.now() - new Date(d).getTime()) / 60000);
-  if (m < 1) return 'now';
+  if (m < 1) return t('now');
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h`;
   const day = Math.floor(h / 24);
-  return day === 1 ? 'Yesterday' : `${day}d`;
+  return day === 1 ? t('Yesterday') : `${day}d`;
 };
 const isToday = (d) => new Date(d).toDateString() === new Date().toDateString();
 
 export default function Notifications() {
+  const tr = useT();
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const [list, setList] = useState(null);
@@ -88,10 +90,10 @@ export default function Notifications() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityLabel="Back" style={{ padding: 6, marginRight: 4 }}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', color: colors.text }}>Notifications</Text>
+        <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', color: colors.text }}>{tr('Notifications')}</Text>
         {anyUnread ? (
           <Pressable onPress={readAll} style={{ paddingVertical: 10, paddingHorizontal: 6 }}>
-            <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>Mark all read</Text>
+            <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>{tr('Mark all read')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -101,10 +103,10 @@ export default function Notifications() {
       ) : !token ? (
         <View style={{ alignItems: 'center', marginTop: 70, paddingHorizontal: 30 }}>
           <Ionicons name="notifications-outline" size={48} color={colors.muted} />
-          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 12 }}>Log in to see notifications</Text>
-          <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>Order updates and offers will show up here.</Text>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, marginTop: 12 }}>{tr('Log in to see notifications')}</Text>
+          <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>{tr('Order updates and offers will show up here.')}</Text>
           <Pressable onPress={() => router.push('/login')} style={{ marginTop: 18, height: 46, paddingHorizontal: 28, borderRadius: 20, backgroundColor: colors.primary, justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>Log in</Text>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Log in')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -118,12 +120,12 @@ export default function Notifications() {
               <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="notifications-outline" size={34} color={colors.primary} />
               </View>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: error ? colors.danger : colors.text, marginTop: 14 }}>{error ? 'Could not load' : "You're all caught up"}</Text>
-              <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>{error || 'Order updates and offers will show up here.'}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: error ? colors.danger : colors.text, marginTop: 14 }}>{error ? tr('Could not load') : tr("You're all caught up")}</Text>
+              <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>{error || tr('Order updates and offers will show up here.')}</Text>
             </View>
           }
           renderItem={({ item: r }) => {
-            if (r.head) return <Text style={{ fontSize: 11, fontWeight: '800', color: colors.muted, letterSpacing: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>{r.head}</Text>;
+            if (r.head) return <Text style={{ fontSize: 11, fontWeight: '800', color: colors.muted, letterSpacing: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>{tr(r.head)}</Text>;
             const k = kindOf(r);
             return (
               <Pressable onPress={() => open(r)} style={{ flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 16, backgroundColor: r.read ? 'transparent' : '#FFF7EE', borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
@@ -135,12 +137,12 @@ export default function Notifications() {
                   {r.body ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }} numberOfLines={3}>{r.body}</Text> : null}
                   {r.code ? (
                     <View style={{ alignSelf: 'flex-start', marginTop: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent, backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 }}>
-                      <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>Code {r.code}</Text>
+                      <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>{tr('Code {code}', { code: r.code })}</Text>
                     </View>
                   ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={{ color: colors.muted, fontSize: 11 }}>{ago(r.createdAt)}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 11 }}>{ago(r.createdAt, tr)}</Text>
                   {!r.read ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand, marginTop: 8 }} /> : null}
                 </View>
               </Pressable>

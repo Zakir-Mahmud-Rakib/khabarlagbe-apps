@@ -12,6 +12,7 @@ import { Button, ErrorText, Input } from '../src/ui';
 import MapPin from '../src/MapPin';
 import { Chip } from '../src/AddressForm';
 import { colors, radius, shadow, taka } from '../src/theme';
+import { useT } from '../src/i18n';
 
 const METHODS = [
   { id: 'cod', title: 'Cash on delivery', sub: 'Pay the rider when food arrives', icon: 'cash-outline' },
@@ -21,6 +22,7 @@ const METHODS = [
 const TIPS = [10, 20, 30, 50, 100];
 
 export default function Checkout() {
+  const t = useT();
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const token = useAuth((s) => s.token);
@@ -120,7 +122,7 @@ export default function Checkout() {
     const l = await getLocation();
     if (l.denied) {
       setFinding(false);
-      return Alert.alert('Location is off', 'Allow location for this app (Settings) to use your current location.');
+      return Alert.alert(t('Location is off'), t('Allow location for this app (Settings) to use your current location.'));
     }
     jump(l, await addressFor(l));
     setFinding(false);
@@ -188,8 +190,8 @@ export default function Checkout() {
   if (!items.length) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: colors.muted }}>Your cart is empty</Text>
-        <Button title="Go back" onPress={() => router.replace('/home')} style={{ marginTop: 16 }} />
+        <Text style={{ color: colors.muted }}>{t('Your cart is empty')}</Text>
+        <Button title={t('Go back')} onPress={() => router.replace('/home')} style={{ marginTop: 16 }} />
       </View>
     );
   }
@@ -198,8 +200,8 @@ export default function Checkout() {
 
   const place = async () => {
     setError('');
-    if (!line.trim()) return setError('Enter your delivery address');
-    if (!loc) return setError('Waiting for your location');
+    if (!line.trim()) return setError(t('Enter your delivery address'));
+    if (!loc) return setError(t('Waiting for your location'));
     setBusy(true);
     let orderId = null;
     try {
@@ -228,7 +230,7 @@ export default function Checkout() {
           const { redirectUrl } = await api.post('/payments/eps/init', { orderId });
           await WebBrowser.openAuthSessionAsync(redirectUrl, PAYMENT_RETURN);
         } catch (e) {
-          Alert.alert('Payment not completed', e.message + '\n\nYou can retry from the order screen.');
+          Alert.alert(t('Payment not completed'), e.message + t('\n\nYou can retry from the order screen.'));
         }
       }
       router.replace(`/order/${orderId}`);
@@ -254,10 +256,10 @@ export default function Checkout() {
           <Pressable onPress={() => router.back()} accessibilityLabel="Back" style={[{ marginRight: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, shadow]}>
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </Pressable>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>Checkout</Text>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>{t('Checkout')}</Text>
         </View>
 
-        <Text style={{ fontWeight: '800', marginBottom: 8, color: colors.text }}>Delivery address</Text>
+        <Text style={{ fontWeight: '800', marginBottom: 8, color: colors.text }}>{t('Delivery address')}</Text>
         {saved.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
             {saved.map((a) => (
@@ -267,7 +269,7 @@ export default function Checkout() {
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, height: 48, marginBottom: 4 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput value={text} onChangeText={setText} placeholder="Search area, e.g. Gulshan, Dhaka" placeholderTextColor={colors.muted} style={{ flex: 1, marginLeft: 8, fontSize: 15, color: colors.text }} />
+          <TextInput value={text} onChangeText={setText} placeholder={t('Search area, e.g. Gulshan, Dhaka')} placeholderTextColor={colors.muted} style={{ flex: 1, marginLeft: 8, fontSize: 15, color: colors.text }} />
         </View>
         {results.map((r, i) => (
           <Pressable key={i} onPress={() => jump(r, r.label)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.border }}>
@@ -277,27 +279,27 @@ export default function Checkout() {
         ))}
         <Pressable onPress={findMe} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
           {finding ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={20} color={colors.primary} />}
-          <Text style={{ marginLeft: 10, fontWeight: '800', color: colors.primary }}>{finding ? 'Finding you…' : 'Use my current location'}</Text>
+          <Text style={{ marginLeft: 10, fontWeight: '800', color: colors.primary }}>{finding ? t('Finding you…') : t('Use my current location')}</Text>
         </Pressable>
         {loc ? (
           <View style={{ marginBottom: 14 }}>
             <MapPin key={`${pickedId || "free"}-${mapKey}`} value={loc} onChange={onPick} height={180} />
           </View>
         ) : null}
-        <Input value={line} onChangeText={(t) => { setLine(t); setEdited(true); }} placeholder="Road, area" multiline style={{ height: 70, paddingTop: 14 }} />
-        <Input value={details} onChangeText={setDetails} placeholder="House / floor / landmark (optional)" />
+        <Input value={line} onChangeText={(t) => { setLine(t); setEdited(true); }} placeholder={t('Road, area')} multiline style={{ height: 70, paddingTop: 14 }} />
+        <Input value={details} onChangeText={setDetails} placeholder={t('House / floor / landmark (optional)')} />
         {!pickedId && (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
-            <Text style={{ color: colors.muted, marginRight: 8 }}>Save as:</Text>
+            <Text style={{ color: colors.muted, marginRight: 8 }}>{t('Save as:')}</Text>
             {['Home', 'Work', 'Other'].map((l) => (
-              <Chip key={l} title={l} on={saveLabel === l} onPress={() => setSaveLabel(saveLabel === l ? '' : l)} />
+              <Chip key={l} title={t(l)} on={saveLabel === l} onPress={() => setSaveLabel(saveLabel === l ? '' : l)} />
             ))}
           </View>
         )}
-        <Input value={phone} onChangeText={setPhone} placeholder="Contact phone" keyboardType="phone-pad" />
-        <Input value={note} onChangeText={setNote} placeholder="Note for restaurant or rider (optional)" />
+        <Input value={phone} onChangeText={setPhone} placeholder={t('Contact phone')} keyboardType="phone-pad" />
+        <Input value={note} onChangeText={setNote} placeholder={t('Note for restaurant or rider (optional)')} />
 
-        <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>Payment</Text>
+        <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>{t('Payment')}</Text>
         {METHODS.map((m) => {
           const on = method === m.id;
           return (
@@ -317,15 +319,15 @@ export default function Checkout() {
             >
               <Ionicons name={m.icon} size={24} color={on ? colors.primary : colors.muted} />
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={{ fontWeight: '700', color: colors.text }}>{m.title}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{m.sub}</Text>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{t(m.title)}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{t(m.sub)}</Text>
               </View>
               <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.primary : colors.muted} />
             </Pressable>
           );
         })}
 
-        <Text style={{ fontWeight: '800', marginTop: 8, marginBottom: 8, color: colors.text }}>Coupon</Text>
+        <Text style={{ fontWeight: '800', marginTop: 8, marginBottom: 8, color: colors.text }}>{t('Coupon')}</Text>
         {preview?.coupon ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAF3DE', borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
             <Ionicons name="pricetag" size={20} color="#3B6D11" />
@@ -347,7 +349,7 @@ export default function Checkout() {
             <TextInput
               value={codeInput}
               onChangeText={(t) => setCodeInput(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-              placeholder="Have a coupon code?"
+              placeholder={t('Have a coupon code?')}
               placeholderTextColor={colors.muted}
               autoCapitalize="characters"
               maxLength={16}
@@ -355,7 +357,7 @@ export default function Checkout() {
               style={{ flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, height: 48, fontSize: 15, color: colors.text }}
             />
             <Pressable onPress={applyCode} style={{ marginLeft: 8, paddingHorizontal: 20, height: 48, borderRadius: radius.md, backgroundColor: codeInput ? colors.primary : '#E3B58C', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>Apply</Text>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Apply')}</Text>
             </Pressable>
           </View>
         )}
@@ -365,7 +367,7 @@ export default function Checkout() {
             {offers.map((o) => (
               <Pressable key={o.code} onPress={() => { setCouponMsg(''); setCouponCode(o.code); }} style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8, maxWidth: 220 }}>
                 <Text style={{ fontWeight: '800', color: colors.primary }}>{o.code}</Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={2}>{o.title || (o.kind === 'percent' ? `${o.value}% off` : o.kind === 'flat' ? `${taka(o.value)} off` : o.kind === 'freedelivery' ? 'Free delivery' : `${taka(o.value)} cashback`)}</Text>
+                <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={2}>{o.title || (o.kind === 'percent' ? t('{v}% off', { v: o.value }) : o.kind === 'flat' ? t('{amt} off', { amt: taka(o.value) }) : o.kind === 'freedelivery' ? t('Free delivery') : t('{amt} cashback', { amt: taka(o.value) }))}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -374,26 +376,26 @@ export default function Checkout() {
           <Pressable onPress={() => setUseWallet((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: useWallet ? colors.primarySoft : '#fff', borderRadius: radius.md, padding: 14, marginBottom: 10, borderWidth: 1.5, borderColor: useWallet ? colors.primary : colors.border }}>
             <Ionicons name="wallet-outline" size={24} color={useWallet ? colors.primary : colors.muted} />
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={{ fontWeight: '700', color: colors.text }}>Use wallet balance</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>You have {taka(preview.walletBalance)} cashback</Text>
+              <Text style={{ fontWeight: '700', color: colors.text }}>{t('Use wallet balance')}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{t('You have {amt} cashback', { amt: taka(preview.walletBalance) })}</Text>
             </View>
             <Ionicons name={useWallet ? 'checkbox' : 'square-outline'} size={24} color={useWallet ? colors.primary : colors.muted} />
           </Pressable>
         )}
 
-        <Text style={{ fontWeight: '800', marginTop: 8, color: colors.text }}>Tip your rider</Text>
-        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>Optional. 100% goes to your rider.</Text>
+        <Text style={{ fontWeight: '800', marginTop: 8, color: colors.text }}>{t('Tip your rider')}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>{t('Optional. 100% goes to your rider.')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
           {[0, ...TIPS].map((v) => (
-            <Chip key={v} title={v ? `৳${v}` : 'No tip'} on={!custom && tip === v} onPress={() => { setCustom(false); setTip(v); }} />
+            <Chip key={v} title={v ? `৳${v}` : t('No tip')} on={!custom && tip === v} onPress={() => { setCustom(false); setTip(v); }} />
           ))}
-          <Chip title="Other" on={custom} onPress={() => { setCustom(true); setTip(0); }} />
+          <Chip title={t('Other')} on={custom} onPress={() => { setCustom(true); setTip(0); }} />
         </View>
         {custom && (
           <TextInput
             value={tip ? String(tip) : ''}
             onChangeText={(t) => setTip(Math.min(1000, parseInt(t.replace(/[^0-9]/g, ''), 10) || 0))}
-            placeholder="Enter tip amount (৳)"
+            placeholder={t('Enter tip amount (৳)')}
             placeholderTextColor={colors.muted}
             keyboardType="number-pad"
             maxLength={4}
@@ -407,30 +409,30 @@ export default function Checkout() {
             <Row key={x.key} a={`${x.quantity} × ${x.name}`} b={taka(x.unitPrice * x.quantity)} />
           ))}
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
-          <Row a="Subtotal" b={taka(subtotal)} />
-          <Row a={quote ? `Delivery (${quote.distanceKm} km)` : 'Delivery'} b={quote ? taka(quote.deliveryFee) : '…'} />
-          {quote ? <Row a="Estimated time" b={`${quote.etaMinutes} min`} /> : null}
-          {quote?.platformFee > 0 && <Row a="Platform fee" b={taka(quote.platformFee)} />}
-          {tip > 0 && <Row a="Rider tip" b={taka(tip)} />}
+          <Row a={t('Subtotal')} b={taka(subtotal)} />
+          <Row a={quote ? t('Delivery ({km} km)', { km: quote.distanceKm }) : t('Delivery')} b={quote ? taka(quote.deliveryFee) : '…'} />
+          {quote ? <Row a={t('Estimated time')} b={t('{n} min', { n: quote.etaMinutes })} /> : null}
+          {quote?.platformFee > 0 && <Row a={t('Platform fee')} b={taka(quote.platformFee)} />}
+          {tip > 0 && <Row a={t('Rider tip')} b={taka(tip)} />}
           {preview?.discount > 0 && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ color: '#3B6D11', fontSize: 15 }}>{preview.coupon?.kind === 'freedelivery' ? 'Free delivery' : `Coupon ${preview.coupon?.code || ''}`}</Text>
+              <Text style={{ color: '#3B6D11', fontSize: 15 }}>{preview.coupon?.kind === 'freedelivery' ? t('Free delivery') : t('Coupon {code}', { code: preview.coupon?.code || '' })}</Text>
               <Text style={{ color: '#3B6D11', fontWeight: '700', fontSize: 15 }}>-{taka(preview.discount)}</Text>
             </View>
           )}
           {preview?.walletUsed > 0 && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ color: '#3B6D11', fontSize: 15 }}>Wallet</Text>
+              <Text style={{ color: '#3B6D11', fontSize: 15 }}>{t('Wallet')}</Text>
               <Text style={{ color: '#3B6D11', fontWeight: '700', fontSize: 15 }}>-{taka(preview.walletUsed)}</Text>
             </View>
           )}
-          <Row a="Total" b={taka(total)} bold />
-          {preview?.cashback > 0 && <Text style={{ color: '#3B6D11', fontSize: 12, marginTop: 2 }}>You will get {taka(preview.cashback)} cashback in your wallet after delivery</Text>}
+          <Row a={t('Total')} b={taka(total)} bold />
+          {preview?.cashback > 0 && <Text style={{ color: '#3B6D11', fontSize: 12, marginTop: 2 }}>{t('You will get {amt} cashback in your wallet after delivery', { amt: taka(preview.cashback) })}</Text>}
         </View>
 
         <View style={{ marginTop: 16 }}>
           <ErrorText>{error}</ErrorText>
-          <Button title={`Place order · ${taka(total)}`} onPress={place} loading={busy} disabled={!quote} />
+          <Button title={t('Place order · {amt}', { amt: taka(total) })} onPress={place} loading={busy} disabled={!quote} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
