@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { api } from './api';
@@ -73,7 +74,7 @@ function Meta({ s, color, style }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>
       {s.rating > 0 ? <Ionicons name="star" size={13} color="#F5B301" /> : null}
-      {s.rating > 0 ? <Text style={{ color, fontSize: 12, fontWeight: '800', marginLeft: 3 }}>{Number(s.rating).toFixed(1)}{s.ratingCount > 0 ? ` (${s.ratingCount})` : ''}</Text> : null}
+      {s.rating > 0 ? <Text style={{ color, fontSize: 12, fontFamily: 'Fredoka_700Bold', marginLeft: 3 }}>{Number(s.rating).toFixed(1)}{s.ratingCount > 0 ? ` (${s.ratingCount})` : ''}</Text> : null}
       {c ? <Text style={{ color, opacity: 0.85, fontSize: 12, marginLeft: s.rating > 0 ? 8 : 0 }}>{c}</Text> : null}
     </View>
   );
@@ -84,14 +85,14 @@ function Ends({ s, bg, color, style }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, height: 26, alignSelf: 'flex-start' }, style]}>
       <Ionicons name="time-outline" size={14} color={color} />
-      <Text style={{ color, fontSize: 11, fontWeight: '800', marginLeft: 4 }}>Ends in {l}</Text>
+      <Text style={{ color, fontSize: 11, fontFamily: 'Fredoka_700Bold', marginLeft: 4 }}>Ends in {l}</Text>
     </View>
   );
 }
 function Cta({ pulse, bg, color, label = 'Order now', style }) {
   return (
     <Animated.View style={[{ height: 40, paddingHorizontal: 22, borderRadius: 999, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pulse.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.04, 1] }) }] }, style]}>
-      <Text style={{ color, fontWeight: '800', fontSize: 15 }}>{label}</Text>
+      <Text style={{ color, fontFamily: 'Fredoka_700Bold', fontSize: 15 }}>{label}</Text>
       <Ionicons name="arrow-forward" size={17} color={color} style={{ marginLeft: 6 }} />
     </Animated.View>
   );
@@ -121,10 +122,10 @@ function PlateAd({ s, w, H, active }) {
       {checks}
       <Animated.View style={[{ position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 999, padding: 3, paddingRight: 12, borderWidth: 0.5, borderColor: '#EFE7DF' }, up(t, 0.1)]}>
         <Logo s={s} size={26} />
-        <Text numberOfLines={1} style={{ marginLeft: 6, fontSize: 13, fontWeight: '800', color: DARK, maxWidth: w * 0.4 }}>{s.restaurantName}</Text>
+        <Text numberOfLines={1} style={{ marginLeft: 6, fontSize: 13, fontFamily: 'Fredoka_700Bold', color: DARK, maxWidth: w * 0.4 }}>{s.restaurantName}</Text>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', right: 12, top: 14 }, up(t, 0.2)]}><Ends s={s} bg={DARK} color="#fff" /></Animated.View>
-      <Animated.Text style={[{ position: 'absolute', left: 0, right: 0, top: 54, textAlign: 'center', fontSize: 12, fontWeight: '800', letterSpacing: 4, color: MAROON }, up(t, 0.3)]}>TODAY'S SPECIAL</Animated.Text>
+      <Animated.Text style={[{ position: 'absolute', left: 0, right: 0, top: 54, textAlign: 'center', fontSize: 12, fontFamily: 'Fredoka_700Bold', letterSpacing: 4, color: MAROON }, up(t, 0.3)]}>TODAY'S SPECIAL</Animated.Text>
       <Animated.View style={{ position: 'absolute', left: L, top: TT, width: T, height: T, borderRadius: T / 2, backgroundColor: '#FFF4E6', borderWidth: 6, borderColor: '#fff', opacity: seg(t, 0.2, 0.4), transform: [{ scale: seg(t, 0.2, 1, [0, 1], Easing.out(Easing.back(1.2))) }] }} />
       {items.map((u, i) => {
         const z = T * slots[i][2];
@@ -141,13 +142,13 @@ function PlateAd({ s, w, H, active }) {
       {s.discountPct > 0 ? (
         <Animated.View style={{ position: 'absolute', right: 10, top: TT - 14, opacity: seg(t, 2.4, 2.6), transform: [{ scale: seg(t, 2.4, 3, [0, 1], Easing.out(Easing.back(2.2))) }] }}>
           <Animated.View style={{ width: 86, height: 86, borderRadius: 43, backgroundColor: MAROON, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: wig.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '9deg'] }) }] }}>
-            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>UP TO</Text>
-            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900', lineHeight: 30 }}>{s.discountPct}%</Text>
-            <Text style={{ color: '#FAC775', fontSize: 14, fontWeight: '900' }}>OFF</Text>
+            <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Fredoka_700Bold', letterSpacing: 1 }}>UP TO</Text>
+            <Text style={{ color: '#fff', fontSize: 28, fontFamily: 'Fredoka_700Bold', lineHeight: 30 }}>{s.discountPct}%</Text>
+            <Text style={{ color: '#FAC775', fontSize: 14, fontFamily: 'Fredoka_700Bold' }}>OFF</Text>
           </Animated.View>
         </Animated.View>
       ) : null}
-      <Animated.Text numberOfLines={1} style={[{ position: 'absolute', left: 16, right: 16, bottom: 84, textAlign: 'center', fontSize: 15, fontWeight: '800', color: DARK }, up(t, 2.8)]}>{s.tagline || `Fresh from ${s.restaurantName}`}</Animated.Text>
+      <Animated.Text numberOfLines={1} style={[{ position: 'absolute', left: 16, right: 16, bottom: 84, textAlign: 'center', fontSize: 15, fontFamily: 'Fredoka_700Bold', color: DARK }, up(t, 2.8)]}>{s.tagline || `Fresh from ${s.restaurantName}`}</Animated.Text>
       <Animated.View style={[{ position: 'absolute', left: 16, right: 16, bottom: 62, alignItems: 'center' }, up(t, 3)]}><Meta s={s} color="#6B625B" /></Animated.View>
       <Animated.View style={[{ position: 'absolute', left: 16, right: 16, bottom: 14 }, up(t, 3.2)]}>
         <Cta pulse={pulse} bg={MAROON} color="#fff" />
@@ -165,7 +166,7 @@ function RiderAd({ s, w, H, active }) {
   const k = H / 425;
   const b = [[0.04, 46, 96], [0.18, 40, 138], [0.34, 56, 80], [0.56, 44, 120], [0.72, 54, 92], [0.88, 36, 110]];
   const clouds = [[0.08, 60, 78], [0.5, 96, 58], [0.62, 168, 70]];
-  const nameW = w - 16 - 40 - 8 - 84;
+  const nameW = w - 16 - 46 - 8 - 84;
   return (
     <View style={{ width: w, height: H, backgroundColor: '#FFF0E1', overflow: 'hidden' }}>
       <Animated.View style={{ position: 'absolute', right: 20, top: 14, width: 56, height: 56, borderRadius: 28, backgroundColor: ORANGE, opacity: seg(t, 0.1, 0.6), transform: [{ translateY: seg(t, 0.1, 1.3, [80, 0], Easing.out(Easing.cubic)) }] }} />
@@ -192,29 +193,29 @@ function RiderAd({ s, w, H, active }) {
         </Animated.View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 16, top: 14, flexDirection: 'row', alignItems: 'center' }, up(t, 0.1)]}>
-        <Logo s={s} size={40} ring={2} />
+        <Logo s={s} size={46} ring={2} />
         <View style={{ marginLeft: 8 }}>
-          <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '800', color: DARK, maxWidth: nameW }}>{s.restaurantName}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 17, fontFamily: 'Fredoka_700Bold', color: DARK, maxWidth: nameW }}>{s.restaurantName}</Text>
           <Meta s={s} color="#6B625B" style={{ marginTop: 2 }} />
         </View>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', left: 16, top: 78, flexDirection: 'row', alignItems: 'flex-end' }, up(t, 2.1)]}>
         {s.discountPct > 0 ? (
           <>
-            <Text style={{ fontSize: 68, fontWeight: '900', color: MAROON, lineHeight: 70 }}>{s.discountPct}%</Text>
+            <Text style={{ fontSize: 68, fontFamily: 'Fredoka_700Bold', color: MAROON, lineHeight: 70 }}>{s.discountPct}%</Text>
             <View style={{ marginLeft: 8, paddingBottom: 6 }}>
-              <Text style={{ fontSize: 26, fontWeight: '900', color: '#BF5600', lineHeight: 28 }}>OFF</Text>
-              <Text style={{ fontSize: 12, color: '#6B625B', fontWeight: '700' }}>today only</Text>
+              <Text style={{ fontSize: 26, fontFamily: 'Fredoka_700Bold', color: '#BF5600', lineHeight: 28 }}>OFF</Text>
+              <Text style={{ fontSize: 12, color: '#6B625B', fontFamily: 'Poppins_600SemiBold' }}>today only</Text>
             </View>
           </>
-        ) : <Text style={{ fontSize: 42, fontWeight: '900', color: MAROON, lineHeight: 46 }}>Hot and fresh</Text>}
+        ) : <Text style={{ fontSize: 42, fontFamily: 'Fredoka_700Bold', color: MAROON, lineHeight: 46 }}>Hot and fresh</Text>}
       </Animated.View>
-      <Animated.Text numberOfLines={2} style={[{ position: 'absolute', left: 16, right: 16, top: 156 * Math.min(1, k + 0.1), fontSize: 14, color: '#6B625B', fontWeight: '700' }, up(t, 2.4)]}>{s.tagline || 'Delivered hot, right to your door'}</Animated.Text>
-      <Animated.View style={{ position: 'absolute', left: w * 0.3, bottom: ROAD - 16, opacity: seg(t, 0.4, 0.6), transform: [{ translateX: seg(t, 0.4, 1.8, [-w, 0], Easing.out(Easing.cubic)) }] }}>
-        <MaterialCommunityIcons name="moped" size={116} color={MAROON} />
-        <Bob active={active} amp={4} ms={900} style={{ position: 'absolute', left: 4, top: -8 }}>
-          <View style={{ width: 38, height: 38, borderRadius: 8, backgroundColor: ORANGE, borderWidth: 2, borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            {s.restaurantLogo ? <Image source={{ uri: s.restaurantLogo }} style={{ width: 38, height: 38 }} /> : <Ionicons name="flame" size={20} color="#fff" />}
+      <Animated.Text numberOfLines={2} style={[{ position: 'absolute', left: 16, right: 16, top: 150 * Math.min(1, k + 0.1), fontSize: 14, color: '#6B625B', fontFamily: 'Poppins_600SemiBold' }, up(t, 2.4)]}>{s.tagline || 'Delivered hot, right to your door'}</Animated.Text>
+      <Animated.View style={{ position: 'absolute', left: w * 0.22, bottom: ROAD - 20, opacity: seg(t, 0.4, 0.6), transform: [{ translateX: seg(t, 0.4, 1.8, [-w, 0], Easing.out(Easing.cubic)) }] }}>
+        <MaterialCommunityIcons name="moped" size={156} color={MAROON} />
+        <Bob active={active} amp={4} ms={900} style={{ position: 'absolute', left: 2, top: -26 }}>
+          <View style={{ width: 68, height: 68, borderRadius: 16, backgroundColor: ORANGE, borderWidth: 3, borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, elevation: 4 }}>
+            {s.restaurantLogo ? <Image source={{ uri: s.restaurantLogo }} style={{ width: 68, height: 68 }} /> : <Ionicons name="flame" size={32} color="#fff" />}
           </View>
         </Bob>
       </Animated.View>
@@ -249,8 +250,8 @@ function SpinAd({ s, w, H, active }) {
         {[0, 60, 120].map((d) => <View key={d} style={{ position: 'absolute', left: 0, top: R / 2 - 11, width: R, height: 22, backgroundColor: 'rgba(255,255,255,0.09)', transform: [{ rotate: `${d}deg` }] }} />)}
       </Animated.View>
       <Animated.View style={[{ alignItems: 'center', marginTop: 18 }, up(t, 0.1)]}>
-        <Text style={{ color: '#FAC775', fontWeight: '900', fontSize: 15, letterSpacing: 3 }}>SPIN AND SAVE</Text>
-        <Text numberOfLines={1} style={{ color: '#fff', fontSize: 15, fontWeight: '700', marginTop: 4, maxWidth: w - 40 }}>{s.restaurantName}</Text>
+        <Text style={{ color: '#FAC775', fontFamily: 'Fredoka_700Bold', fontSize: 15, letterSpacing: 3 }}>SPIN AND SAVE</Text>
+        <Text numberOfLines={1} style={{ color: '#fff', fontSize: 15, fontFamily: 'Poppins_600SemiBold', marginTop: 4, maxWidth: w - 40 }}>{s.restaurantName}</Text>
         <Meta s={s} color="#fff" style={{ marginTop: 4 }} />
       </Animated.View>
       <View style={{ position: 'absolute', top: 118, alignItems: 'center' }}>
@@ -263,13 +264,13 @@ function SpinAd({ s, w, H, active }) {
             return (
               <View key={i} style={{ width: RW, height: RH, overflow: 'hidden', borderRadius: 11, backgroundColor: '#FAF6F1', marginRight: 8 }}>
                 <Animated.View style={{ transform: [{ translateY: seg(t, 0.3, 2 + i * 0.6, [0, -(list.length - 1) * RH], Easing.out(Easing.cubic)) }] }}>
-                  {list.map((c, kk) => <View key={kk} style={{ height: RH, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: RW * 0.8, fontWeight: '900', color: fin === '%' ? ORANGE : MAROON }}>{c}</Text></View>)}
+                  {list.map((c, kk) => <View key={kk} style={{ height: RH, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: RW * 0.8, fontFamily: 'Fredoka_700Bold', color: fin === '%' ? ORANGE : MAROON }}>{c}</Text></View>)}
                 </Animated.View>
               </View>
             );
           })}
           <Animated.View style={{ backgroundColor: '#FAC775', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 10, opacity: seg(t, 3.3, 3.6), transform: [{ scale: seg(t, 3.3, 3.9, [0.2, 1], Easing.out(Easing.back(2))) }] }}>
-            <Text style={{ fontSize: 22, fontWeight: '900', color: DARK }}>OFF</Text>
+            <Text style={{ fontSize: 22, fontFamily: 'Fredoka_700Bold', color: DARK }}>OFF</Text>
           </Animated.View>
           {SPARKS.map((p, i) => (
             <Animated.View key={i} style={{ position: 'absolute', left: '50%', top: '50%', width: 9, height: 9, borderRadius: 5, backgroundColor: p[2], opacity: seg(t, 3.3, 4.3, [1, 0]), transform: [{ translateX: seg(t, 3.3, 4.3, [0, p[0]]) }, { translateY: seg(t, 3.3, 4.3, [0, p[1]]) }] }} />
@@ -281,7 +282,7 @@ function SpinAd({ s, w, H, active }) {
       ))}
       <Animated.View style={[{ position: 'absolute', top: 118 + RH + 28 + 22, flexDirection: 'row', alignItems: 'center' }, up(t, 3.6)]}>
         <Ionicons name="checkmark-circle" size={20} color="#7BE0A3" />
-        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16, marginLeft: 6 }}>Offer unlocked</Text>
+        <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 16, marginLeft: 6 }}>Offer unlocked</Text>
       </Animated.View>
       <Animated.Text numberOfLines={1} style={[{ position: 'absolute', top: 118 + RH + 28 + 52, color: 'rgba(255,255,255,0.85)', fontSize: 13, maxWidth: w - 40 }, up(t, 3.7)]}>{s.tagline || ' '}</Animated.Text>
       <Animated.View style={[{ position: 'absolute', bottom: 64 }, up(t, 3.8)]}><Ends s={s} bg="rgba(255,255,255,0.18)" color="#fff" style={{ alignSelf: 'center' }} /></Animated.View>
@@ -314,10 +315,10 @@ function TagAd({ s, w, H, active }) {
   const chips = ['Fresh', 'Hot', "Chef's pick"];
   return (
     <View style={{ width: w, height: H, backgroundColor: DARK, overflow: 'hidden' }}>
-      <Text style={{ position: 'absolute', left: -6, top: H * 0.32, fontSize: 170, fontWeight: '900', color: 'rgba(255,255,255,0.05)' }}>NEW</Text>
+      <Text style={{ position: 'absolute', left: -6, top: H * 0.32, fontSize: 170, fontFamily: 'Fredoka_700Bold', color: 'rgba(255,255,255,0.05)' }}>NEW</Text>
       <Animated.View style={[{ position: 'absolute', left: 14, top: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, padding: 3, paddingRight: 12 }, up(t, 0.1)]}>
         <Logo s={s} size={24} />
-        <Text numberOfLines={1} style={{ marginLeft: 6, fontSize: 12, fontWeight: '800', color: '#fff', maxWidth: w * 0.36 }}>{s.restaurantName}</Text>
+        <Text numberOfLines={1} style={{ marginLeft: 6, fontSize: 12, fontFamily: 'Fredoka_700Bold', color: '#fff', maxWidth: w * 0.36 }}>{s.restaurantName}</Text>
       </Animated.View>
       <View style={{ position: 'absolute', left: 22 - z * 0.17, top: top - z * 0.17, width: z * 1.34, height: z * 1.34, borderRadius: z * 0.67, backgroundColor: 'rgba(240,128,26,0.16)' }} />
       <Animated.View style={ring(r1)} />
@@ -331,19 +332,19 @@ function TagAd({ s, w, H, active }) {
         <View style={{ width: 2, height: 54, backgroundColor: '#9a8f86' }} />
         <View style={{ backgroundColor: ORANGE, borderRadius: 14, borderWidth: 2, borderColor: '#FAF6F1', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, alignItems: 'center' }}>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DARK, marginBottom: 4 }} />
-          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 }}>NEW</Text>
-          <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900', lineHeight: 32 }}>৳{s.price}</Text>
+          <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Fredoka_700Bold', letterSpacing: 1.5 }}>NEW</Text>
+          <Text style={{ color: '#fff', fontSize: 28, fontFamily: 'Fredoka_700Bold', lineHeight: 32 }}>৳{s.price}</Text>
         </View>
       </Animated.View>
       <View style={{ position: 'absolute', left: 22, right: 16, bottom: 118, flexDirection: 'row', flexWrap: 'wrap' }}>
         {name.split('').map((c, i) => (
-          <Animated.Text key={i} style={[{ color: '#fff', fontSize: 30, fontWeight: '900', lineHeight: 34 }, up(t, 1.5 + i * 0.06, 0.4)]}>{c === ' ' ? ' ' : c}</Animated.Text>
+          <Animated.Text key={i} style={[{ color: '#fff', fontSize: 30, fontFamily: 'Fredoka_700Bold', lineHeight: 34 }, up(t, 1.5 + i * 0.06, 0.4)]}>{c === ' ' ? ' ' : c}</Animated.Text>
         ))}
       </View>
       <View style={{ position: 'absolute', left: 22, bottom: 90, flexDirection: 'row' }}>
         {chips.map((c, i) => (
           <Animated.View key={c} style={[{ backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 11, height: 24, justifyContent: 'center', marginRight: 6 }, up(t, 2.5 + i * 0.15, 0.4)]}>
-            <Text style={{ color: '#FAC775', fontSize: 11, fontWeight: '800' }}>{c}</Text>
+            <Text style={{ color: '#FAC775', fontSize: 11, fontFamily: 'Fredoka_700Bold' }}>{c}</Text>
           </Animated.View>
         ))}
       </View>
@@ -379,6 +380,12 @@ export default function PopupAd() {
   const [i, setI] = useState(0);
   const ref = useRef(null);
   const w = Math.min(width - 56, 340);
+  const [fontsOk, fontsErr] = useFonts({
+    Fredoka_700Bold: require('../assets/fonts/Fredoka_700Bold.ttf'),
+    Fredoka_600SemiBold: require('../assets/fonts/Fredoka_600SemiBold.ttf'),
+    Poppins_600SemiBold: require('../assets/fonts/Poppins_600SemiBold.ttf'),
+    Poppins_500Medium: require('../assets/fonts/Poppins_500Medium.ttf'),
+  });
 
   useEffect(() => {
     if (tried || !loc) return;
@@ -414,7 +421,7 @@ export default function PopupAd() {
     return () => clearInterval(t);
   }, [slides, w]);
 
-  if (!slides) return null;
+  if (!slides || !(fontsOk || fontsErr)) return null;
   const close = () => setSlides(null);
   const go = (fn) => { close(); setTimeout(fn, 150); };
 
@@ -434,16 +441,16 @@ export default function PopupAd() {
           </View>
           {s.off ? (
             <View style={{ backgroundColor: colors.danger, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 8, transform: [{ rotate: '-2deg' }] }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11, textAlign: 'center', letterSpacing: 1 }}>UP TO</Text>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 34, lineHeight: 38, textAlign: 'center' }}>{s.off}% OFF</Text>
+              <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 11, textAlign: 'center', letterSpacing: 1 }}>UP TO</Text>
+              <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 34, lineHeight: 38, textAlign: 'center' }}>{s.off}% OFF</Text>
             </View>
           ) : (
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 26, textAlign: 'center' }}>Hungry? We deliver.</Text>
+            <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 26, textAlign: 'center' }}>Hungry? We deliver.</Text>
           )}
-          <Text style={{ color: '#fff', opacity: 0.9, marginTop: 14, fontWeight: '700', letterSpacing: 1, fontSize: 12 }}>ONLY ON</Text>
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 24 }}>Khabar Lagbe</Text>
+          <Text style={{ color: '#fff', opacity: 0.9, marginTop: 14, fontFamily: 'Poppins_600SemiBold', letterSpacing: 1, fontSize: 12 }}>ONLY ON</Text>
+          <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 24 }}>Khabar Lagbe</Text>
           <View style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 28, height: 46, justifyContent: 'center' }}>
-            <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 15 }}>Order now</Text>
+            <Text style={{ color: colors.primary, fontFamily: 'Fredoka_700Bold', fontSize: 15 }}>Order now</Text>
           </View>
         </View>
       </LinearGradient>
@@ -457,15 +464,15 @@ export default function PopupAd() {
     >
       <Image source={{ uri: s.image }} style={{ width: w, height: (w * 5) / 4 }} resizeMode="cover" />
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 56, paddingBottom: 18, paddingHorizontal: 18, alignItems: 'center' }}>
-        {s.title ? <Text numberOfLines={2} style={{ color: '#fff', fontWeight: '800', fontSize: 22, lineHeight: 28, textAlign: 'center' }}>{s.title}</Text> : null}
+        {s.title ? <Text numberOfLines={2} style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 22, lineHeight: 28, textAlign: 'center' }}>{s.title}</Text> : null}
         {s.restaurantId ? (
           <View style={{ marginTop: 12, backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 28, height: 44, justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Order now</Text>
+            <Text style={{ color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 15 }}>Order now</Text>
           </View>
         ) : null}
       </LinearGradient>
       <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(28,28,30,0.7)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
-        <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Ad</Text>
+        <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Poppins_600SemiBold' }}>Ad</Text>
       </View>
     </Pressable>
   );
