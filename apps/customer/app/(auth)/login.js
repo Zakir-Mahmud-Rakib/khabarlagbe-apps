@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/store';
@@ -50,6 +50,9 @@ export default function Login() {
           </Text>
           <Input label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="01XXXXXXXXX" autoCapitalize="none" />
           <PasswordInput label="Password" value={password} onChangeText={setPassword} placeholder="Your password" />
+          <Pressable onPress={() => router.push({ pathname: '/forgot', params: next ? { next } : {} })} accessibilityRole="link" style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', marginTop: -6 }}>
+            <Text style={{ color: colors.primary, fontWeight: '800' }}>Forgot password?</Text>
+          </Pressable>
           <ErrorText>{error}</ErrorText>
           <Button title="Log in" onPress={submit} loading={loading} />
           <SocialButtons next={next} onError={setError} />
