@@ -164,6 +164,7 @@ export default function Checkout() {
           paymentMethod: method,
           tip,
           couponCode: couponCode || undefined,
+          noAuto: true,
           useWallet,
         })
         .then((p) => { if (alive) { setPreview(p); if (couponCode) setCouponMsg(''); } })
@@ -216,6 +217,7 @@ export default function Checkout() {
         paymentMethod: method,
         tip,
         couponCode: couponCode || undefined,
+        noAuto: true,
         useWallet,
         note: note.trim() || undefined,
       });
