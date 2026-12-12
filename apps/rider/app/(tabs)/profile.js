@@ -42,7 +42,7 @@ export default function Profile() {
         name: u.name || '', email: u.email || '', avatar: u.avatar || '',
         vehicleType: r.vehicleType || '', plate: r.plate || '', homeAddress: r.homeAddress || '',
         emergencyPhone: r.emergencyPhone || '', payout: r.payout || '',
-        kyc: { nidFront: '', nidBack: '', selfie: '', license: '', bikePapers: '', ...(r.kyc || {}) },
+        kyc: { nidFront: '', nidBack: '', selfie: '', license: '', licenseBack: '', bikePapers: '', bikePapersBack: '', ...(r.kyc || {}) },
       });
     }).catch(() => {});
   }, []);
@@ -67,7 +67,7 @@ export default function Profile() {
         name: f.name.trim(), email: f.email.trim(), avatar: f.avatar,
         rider: {
           vehicleType: f.vehicleType, plate: f.plate, homeAddress: f.homeAddress, emergencyPhone: f.emergencyPhone, payout: f.payout,
-          kyc: { nidFront: f.kyc.nidFront, nidBack: f.kyc.nidBack, selfie: f.kyc.selfie, license: f.kyc.license, bikePapers: f.kyc.bikePapers, submit: !!submitKyc },
+          kyc: { nidFront: f.kyc.nidFront, nidBack: f.kyc.nidBack, selfie: f.kyc.selfie, license: f.kyc.license, licenseBack: f.kyc.licenseBack, bikePapers: f.kyc.bikePapers, bikePapersBack: f.kyc.bikePapersBack, submit: !!submitKyc },
         },
       });
       const k = d.user.rider?.kyc || {};
@@ -96,7 +96,9 @@ export default function Profile() {
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
   const status = f.kyc.status || 'none';
   const locked = status === 'pending' || status === 'approved';
-  const docs = ['nidFront', 'nidBack', 'selfie', 'license', 'bikePapers'].filter((k) => f.kyc[k]).length;
+  const DOCS = ['nidFront', 'nidBack', 'selfie', 'license', 'licenseBack', 'bikePapers', 'bikePapersBack'];
+  const docs = DOCS.filter((k) => f.kyc[k]).length;
+  const canAdd = locked && DOCS.some((k) => !f.kyc[k]);
   const SaveBtn = <Button title="Save changes" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} />;
 
   return (
@@ -129,7 +131,7 @@ export default function Profile() {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={{ fontWeight: '800', color: colors.text }}>Verify your account</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of 5 documents added</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of 7 documents added</Text>
             </View>
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, marginTop: 12 }}>
@@ -170,9 +172,12 @@ export default function Profile() {
             <DocCard title="National ID – front" hint="Required" value={f.kyc.nidFront} onChange={(v) => setKyc('nidFront', v)} locked={locked} />
             <DocCard title="National ID – back" hint="Required" value={f.kyc.nidBack} onChange={(v) => setKyc('nidBack', v)} locked={locked} />
             <DocCard title="Selfie holding your ID" value={f.kyc.selfie} onChange={(v) => setKyc('selfie', v)} locked={locked} />
-            <DocCard title="Driving license" value={f.kyc.license} onChange={(v) => setKyc('license', v)} locked={locked} />
-            <DocCard title="Bike registration papers" value={f.kyc.bikePapers} onChange={(v) => setKyc('bikePapers', v)} locked={locked} />
+            <DocCard title="Driving license – front" value={f.kyc.license} onChange={(v) => setKyc('license', v)} locked={locked} />
+            <DocCard title="Driving license – back" value={f.kyc.licenseBack} onChange={(v) => setKyc('licenseBack', v)} locked={locked} />
+            <DocCard title="Bike registration papers – front" value={f.kyc.bikePapers} onChange={(v) => setKyc('bikePapers', v)} locked={locked} />
+            <DocCard title="Bike registration papers – back" value={f.kyc.bikePapersBack} onChange={(v) => setKyc('bikePapersBack', v)} locked={locked} />
             {!locked ? <Button title="Submit for review" onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} /> : null}
+            {canAdd ? <Button title="Save new documents" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} /> : null}
           </View>
         ) : null}
 
