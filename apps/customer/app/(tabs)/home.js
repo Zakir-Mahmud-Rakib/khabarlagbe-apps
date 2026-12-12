@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import useBrowseLoc from '../../src/useBrowseLoc';
 import LocationSheet from '../../src/LocationSheet';
-import { useAuth, useCart } from '../../src/store';
+import { useAuth } from '../../src/store';
+import { getSocket } from '../../src/socket';
 import Banners from '../../src/Banners';
 import { Sponsored } from '../../src/ui';
 import { Chip } from '../../src/AddressForm';
@@ -107,7 +108,23 @@ function DishCard({ f, onPress }) {
 export default function Home() {
   const router = useRouter();
   const user = useAuth((s) => s.user);
-  const cartCount = useCart((s) => s.items.reduce((n, x) => n + x.quantity, 0));
+  const token = useAuth((s) => s.token);
+  const [unread, setUnread] = useState(0);
+  const loadUnread = useCallback(async () => {
+    if (!token) return setUnread(0);
+    try {
+      const d = await api.get('/notifications/unread');
+      setUnread(d.unread || 0);
+    } catch {}
+  }, [token]);
+  useFocusEffect(useCallback(() => { loadUnread(); }, [loadUnread]));
+  useEffect(() => {
+    const socket = token ? getSocket() : null;
+    if (!socket) return;
+    const on = () => setUnread((n) => n + 1);
+    socket.on('notification:new', on);
+    return () => socket.off('notification:new', on);
+  }, [token]);
   const { loc, useGpsNow } = useBrowseLoc();
   const [sheet, setSheet] = useState(false);
   const [q, setQ] = useState('');
@@ -157,14 +174,14 @@ export default function Home() {
         </Pressable>
         </View>
         <Pressable
-          onPress={() => router.push('/cart')}
-          accessibilityLabel="Cart"
+          onPress={() => router.push('/notifications')}
+          accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
           style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}
         >
-          <Ionicons name="bag-handle-outline" size={24} color={colors.accent} />
-          {cartCount > 0 && (
-            <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{cartCount}</Text>
+          <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={25} color={colors.accent} />
+          {unread > 0 && (
+            <View style={{ position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#D2531F' }}>
+              <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{unread > 9 ? '9+' : unread}</Text>
             </View>
           )}
         </Pressable>
