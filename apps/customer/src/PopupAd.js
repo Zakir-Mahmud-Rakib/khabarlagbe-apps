@@ -356,6 +356,352 @@ function TagAd({ s, w, H, active }) {
   );
 }
 
+// ---------- More templates (offers, combos, festivals and so on). Same idea: the admin fills a few fields. ----------
+const F1 = 'Fredoka_700Bold';
+const F2 = 'Poppins_600SemiBold';
+const F3 = 'Poppins_500Medium';
+const tk = (n) => `৳${Number(n) || 0}`;
+
+function Shell({ s, w, H, active, bg, dark, cta = ORANGE, ctaColor = '#fff', ctaLabel = 'Order now', children }) {
+  const t = useRun(active);
+  const pulse = useLoop(active, 1600, 3300);
+  return (
+    <View style={{ width: w, height: H, backgroundColor: bg, overflow: 'hidden' }}>
+      <Animated.View style={[{ position: 'absolute', left: 14, top: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: dark ? 'rgba(255,255,255,0.14)' : '#fff', borderRadius: 999, padding: 3, paddingRight: 12 }, up(t, 0.1)]}>
+        <Logo s={s} size={26} />
+        <Text numberOfLines={1} style={{ marginLeft: 6, fontSize: 12, fontFamily: F2, color: dark ? '#fff' : DARK, maxWidth: w * 0.36 }}>{s.restaurantName}</Text>
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', right: 14, top: 14 }, up(t, 0.2)]}>
+        <Ends s={s} bg={dark ? 'rgba(255,255,255,0.14)' : DARK} color={dark ? '#FAC775' : '#fff'} />
+      </Animated.View>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 52, bottom: 70, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+        {children(t)}
+      </View>
+      <Animated.View style={[{ position: 'absolute', left: 16, right: 16, bottom: 14 }, up(t, 3)]}>
+        <Cta pulse={pulse} bg={cta} color={ctaColor} label={ctaLabel} style={{ height: 44 }} />
+      </Animated.View>
+    </View>
+  );
+}
+const A = ({ t, at, style, children }) => <Animated.View style={[style, up(t, at)]}>{children}</Animated.View>;
+const Disc = ({ photo, size, bg, icon = 'restaurant', color = '#fff' }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: 3, borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+    {photo ? <Image source={{ uri: photo }} style={{ width: size, height: size }} /> : <Ionicons name={icon} size={size * 0.46} color={color} />}
+  </View>
+);
+const Stars = ({ n = 5, size = 18 }) => <View style={{ flexDirection: 'row' }}>{Array.from({ length: n }).map((_, i) => <Ionicons key={i} name="star" size={size} color="#F5B301" />)}</View>;
+
+function useCountdown(endAt, active) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  const ms = Math.max(0, new Date(endAt).getTime() - now);
+  const p = (x) => String(x).padStart(2, '0');
+  const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4), sec = Math.floor((ms % 6e4) / 1e3);
+  return d > 0 ? [[p(d), 'days'], [p(h), 'hours'], [p(m), 'min']] : [[p(h), 'hours'], [p(m), 'min'], [p(sec), 'sec']];
+}
+
+function FlashAd({ s, w, H, active }) {
+  const cd = useCountdown(s.endAt, active);
+  const photo = (s.photos || [])[0];
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#B31942" dark ctaLabel="Grab it">
+      {(t) => (
+        <>
+          <Bob active={active} amp={5} ms={900} rot={8}><Ionicons name="flash" size={46} color="#FAC775" /></Bob>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F1, fontSize: 38, color: '#fff', letterSpacing: 1 }}>FLASH SALE</Text></A>
+          <A t={t} at={0.6} style={{ flexDirection: 'row', marginTop: 12 }}>
+            {cd.map((c, i) => (
+              <View key={i} style={{ width: 62, backgroundColor: DARK, borderRadius: 14, paddingVertical: 8, alignItems: 'center', marginHorizontal: 4 }}>
+                <Text style={{ fontFamily: F1, fontSize: 28, color: i === 2 ? ORANGE : '#fff', lineHeight: 32 }}>{c[0]}</Text>
+                <Text style={{ fontFamily: F3, fontSize: 11, color: '#FAC775' }}>{c[1]}</Text>
+              </View>
+            ))}
+          </A>
+          <A t={t} at={1.1} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+            {photo ? <View style={{ marginRight: 12 }}><Disc photo={photo} size={64} bg="#8E1236" /></View> : null}
+            <View style={{ alignItems: photo ? 'flex-start' : 'center' }}>
+              <Text numberOfLines={1} style={{ fontFamily: F1, fontSize: 20, color: '#fff', maxWidth: w * 0.55 }}>{s.itemName || s.title}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                {s.oldPrice > s.price ? <Text style={{ fontFamily: F3, fontSize: 16, color: '#F5C4B3', textDecorationLine: 'line-through', marginRight: 8, marginBottom: 4 }}>{tk(s.oldPrice)}</Text> : null}
+                <Text style={{ fontFamily: F1, fontSize: 36, color: '#FAC775', lineHeight: 40 }}>{tk(s.price)}</Text>
+              </View>
+            </View>
+          </A>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function CouponAd({ s, w, H, active }) {
+  const amt = s.price > 0 ? tk(s.price) : `${s.discountPct}%`;
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#FFF0E1" cta={MAROON} ctaLabel="Order now">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F1, fontSize: 20, color: '#6B625B' }}>{s.headline || 'Your next order'}</Text></A>
+          <A t={t} at={0.6}><Text style={{ fontFamily: F1, fontSize: 70, color: MAROON, lineHeight: 76 }}>{amt}</Text></A>
+          <A t={t} at={0.9}><Text style={{ fontFamily: F1, fontSize: 28, color: '#BF5600', lineHeight: 30 }}>OFF</Text></A>
+          <A t={t} at={1.3} style={{ marginTop: 16, alignSelf: 'stretch', backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: ORANGE, paddingVertical: 12, alignItems: 'center' }}>
+            <Text style={{ fontFamily: F3, fontSize: 12, color: '#6B625B' }}>Use code</Text>
+            <Text style={{ fontFamily: F1, fontSize: 30, color: DARK, letterSpacing: 3 }}>{s.code}</Text>
+          </A>
+          {s.minOrder > 0 ? <A t={t} at={1.7}><Text style={{ fontFamily: F3, fontSize: 12, color: '#6B625B', marginTop: 10 }}>Minimum order {tk(s.minOrder)}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function ComboAd({ s, w, H, active }) {
+  const icons = ['pizza', 'fast-food', 'cafe'];
+  const n = Math.min(3, Math.max(2, (s.photos || []).length, (s.items || []).length));
+  const save = s.oldPrice > s.price ? s.oldPrice - s.price : 0;
+  const size = Math.min(76, (w - 32 - 40) / n);
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg={DARK} dark ctaLabel="Order combo">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text numberOfLines={1} style={{ fontFamily: F1, fontSize: 30, color: '#fff' }}>{s.headline || s.title}</Text></A>
+          <A t={t} at={0.7} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+            {Array.from({ length: n }).map((_, i) => (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {i > 0 ? <Ionicons name="add" size={20} color="#FAC775" style={{ marginHorizontal: 4 }} /> : null}
+                <Bob active={active} amp={5} ms={1100} delay={i * 250}><Disc photo={(s.photos || [])[i]} size={size} bg={['#B5532B', '#8E3B1F', '#C9822F'][i]} icon={icons[i]} color="#FFE1CC" /></Bob>
+              </View>
+            ))}
+          </A>
+          {(s.items || []).length ? <A t={t} at={1.1}><Text numberOfLines={2} style={{ fontFamily: F3, fontSize: 12, color: '#E9DCCF', marginTop: 10, textAlign: 'center' }}>{s.items.join(' · ')}</Text></A> : null}
+          <A t={t} at={1.5} style={{ marginTop: 14, alignSelf: 'stretch', backgroundColor: '#2C2622', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              {s.oldPrice > s.price ? <Text style={{ fontFamily: F3, fontSize: 13, color: '#F5C4B3', textDecorationLine: 'line-through' }}>{tk(s.oldPrice)}</Text> : null}
+              <Text style={{ fontFamily: F1, fontSize: 38, color: '#FAC775', lineHeight: 42 }}>{tk(s.price)}</Text>
+            </View>
+            {save > 0 ? (
+              <View style={{ backgroundColor: '#2DB36B', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center' }}>
+                <Text style={{ fontFamily: F1, fontSize: 13, color: '#fff' }}>Save</Text>
+                <Text style={{ fontFamily: F1, fontSize: 20, color: '#fff', lineHeight: 22 }}>{tk(save)}</Text>
+              </View>
+            ) : null}
+          </A>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function FreeDeliveryAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#E6F6EC" cta="#0F6E56" ctaLabel="Order now">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F1, fontSize: 64, color: '#0F6E56', lineHeight: 68 }}>FREE</Text></A>
+          <A t={t} at={0.6}><Text style={{ fontFamily: F1, fontSize: 38, color: DARK, lineHeight: 42 }}>delivery</Text></A>
+          <A t={t} at={0.9}><Text style={{ fontFamily: F3, fontSize: 14, color: '#085041', marginTop: 4, textAlign: 'center' }}>{s.tagline || (s.minOrder > 0 ? `On orders above ${tk(s.minOrder)}` : 'On your order today')}</Text></A>
+          <Bob active={active} amp={6} ms={900} style={{ marginTop: 14 }}><MaterialCommunityIcons name="moped" size={110} color="#0F6E56" /></Bob>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function BogoAd({ s, w, H, active }) {
+  const ph = s.photos || [];
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#FAC775" cta={MAROON} ctaLabel="Order now">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F1, fontSize: 54, color: MAROON, lineHeight: 56 }}>BUY 1</Text></A>
+          <A t={t} at={0.6}><Text style={{ fontFamily: F1, fontSize: 54, color: DARK, lineHeight: 56 }}>GET 1</Text></A>
+          <A t={t} at={0.9} style={{ backgroundColor: MAROON, borderRadius: 12, paddingHorizontal: 26, paddingVertical: 4, marginTop: 6 }}><Text style={{ fontFamily: F1, fontSize: 30, color: '#fff' }}>FREE</Text></A>
+          <A t={t} at={1.3} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
+            <Bob active={active} amp={5} ms={1000}><Disc photo={ph[0]} size={80} bg="#B5532B" icon="pizza" color="#FFE1CC" /></Bob>
+            <Ionicons name="add" size={26} color={DARK} style={{ marginHorizontal: 6 }} />
+            <Bob active={active} amp={5} ms={1000} delay={300}><Disc photo={ph[1] || ph[0]} size={80} bg="#8E3B1F" icon="pizza" color="#FFE1CC" /></Bob>
+          </A>
+          <A t={t} at={1.7}><Text numberOfLines={2} style={{ fontFamily: F2, fontSize: 14, color: DARK, marginTop: 10, textAlign: 'center' }}>{s.itemName}{s.itemName && s.tagline ? ' · ' : ''}{s.tagline}</Text></A>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function FestivalAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#0F3D2E" dark cta="#FAC775" ctaColor="#0F3D2E">
+      {(t) => (
+        <>
+          <View style={{ height: 84, alignItems: 'center', justifyContent: 'center' }}>
+            <Bob active={active} amp={6} ms={1500}><Ionicons name="moon" size={72} color="#FAC775" /></Bob>
+            <Bob active={active} amp={5} ms={1100} rot={12} style={{ position: 'absolute', left: -48, top: 8 }}><Ionicons name="sparkles" size={20} color="#FAC775" /></Bob>
+            <Bob active={active} amp={5} ms={1300} delay={300} rot={-12} style={{ position: 'absolute', right: -52, top: 20 }}><Ionicons name="sparkles" size={16} color="#fff" /></Bob>
+          </View>
+          <A t={t} at={0.4}><Text style={{ fontFamily: F1, fontSize: 38, color: '#fff', textAlign: 'center', lineHeight: 42, marginTop: 10 }}>{s.headline}</Text></A>
+          {s.tagline ? <A t={t} at={0.8}><Text style={{ fontFamily: F3, fontSize: 14, color: '#C6EBD3', marginTop: 6, textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+          {s.discountPct > 0 ? <A t={t} at={1.2}><Text style={{ fontFamily: F1, fontSize: 48, color: '#FAC775', marginTop: 12 }}>{s.discountPct}% OFF</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function HappyHourAd({ s, w, H, active }) {
+  const spin = useLoop(active, 9000);
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#2A1F4D" dark cta="#7F77DD" ctaLabel="See deals">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F2, fontSize: 12, letterSpacing: 3, color: '#CECBF6' }}>HAPPY HOUR</Text></A>
+          <A t={t} at={0.6} style={{ marginTop: 10 }}>
+            <View style={{ width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: '#FAC775', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="time-outline" size={60} color="#FAC775" />
+              <Animated.View style={{ position: 'absolute', width: 118, height: 118, alignItems: 'center', transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ORANGE, marginTop: -8 }} />
+              </Animated.View>
+            </View>
+          </A>
+          <A t={t} at={1}><Text style={{ fontFamily: F1, fontSize: 32, color: '#fff', marginTop: 14 }}>{s.timeText}</Text></A>
+          <A t={t} at={1.3}><Text style={{ fontFamily: F1, fontSize: 48, color: '#FAC775', lineHeight: 54 }}>{s.discountPct}% OFF</Text></A>
+          {s.tagline ? <A t={t} at={1.6}><Text style={{ fontFamily: F3, fontSize: 13, color: '#CECBF6', textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function OpeningAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#FFF0E1" cta={ORANGE}>
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F2, fontSize: 12, letterSpacing: 3, color: MAROON }}>GRAND OPENING</Text></A>
+          <Bob active={active} amp={6} ms={1400} style={{ marginTop: 12 }}><Logo s={s} size={100} ring={4} /></Bob>
+          <A t={t} at={0.9}><Text numberOfLines={2} style={{ fontFamily: F1, fontSize: 28, color: DARK, textAlign: 'center', marginTop: 12, lineHeight: 32 }}>{s.restaurantName}</Text></A>
+          <A t={t} at={1.2} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+            <Ionicons name="location" size={15} color={MAROON} />
+            <Text style={{ fontFamily: F3, fontSize: 13, color: '#6B625B', marginLeft: 4 }}>{s.headline || 'Now open near you'}</Text>
+          </A>
+          <A t={t} at={1.6}><Text style={{ fontFamily: F1, fontSize: 52, color: MAROON, marginTop: 8, lineHeight: 58 }}>{s.discountPct}% OFF</Text></A>
+          {s.tagline ? <A t={t} at={1.9}><Text numberOfLines={2} style={{ fontFamily: F3, fontSize: 13, color: '#6B625B', textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function WeekendAd({ s, w, H, active }) {
+  const days = (s.items || []).length ? s.items : ['FRI', 'SAT'];
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg={DARK} dark>
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text numberOfLines={1} style={{ fontFamily: F1, fontSize: 36, color: '#fff' }}>{s.headline || 'Weekend feast'}</Text></A>
+          <A t={t} at={0.6} style={{ flexDirection: 'row', marginTop: 10 }}>
+            {days.map((d, i) => <View key={i} style={{ backgroundColor: '#FAC775', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 6, marginHorizontal: 4 }}><Text style={{ fontFamily: F2, fontSize: 15, color: DARK }}>{d}</Text></View>)}
+          </A>
+          <A t={t} at={1.1} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, alignSelf: 'stretch', justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F1, fontSize: 60, color: '#FAC775', lineHeight: 64 }}>{tk(s.price)}</Text>
+              {s.tagline ? <Text numberOfLines={3} style={{ fontFamily: F3, fontSize: 13, color: '#E9DCCF' }}>{s.tagline}</Text> : null}
+            </View>
+            <Bob active={active} amp={6} ms={1300}><Disc photo={(s.photos || [])[0]} size={96} bg="#B5532B" icon="restaurant" color="#FFE1CC" /></Bob>
+          </A>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function GiftAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#FBEAF0" cta={MAROON} ctaLabel="Claim it">
+      {(t) => (
+        <>
+          <Bob active={active} amp={8} ms={1000} rot={6}><Ionicons name="gift" size={88} color={MAROON} /></Bob>
+          <A t={t} at={0.5}><Text style={{ fontFamily: F1, fontSize: 50, color: MAROON, lineHeight: 54 }}>FREE</Text></A>
+          <A t={t} at={0.9}><Text numberOfLines={2} style={{ fontFamily: F1, fontSize: 32, color: DARK, textAlign: 'center', lineHeight: 36 }}>{s.itemName}</Text></A>
+          {s.tagline ? <A t={t} at={1.3}><Text style={{ fontFamily: F3, fontSize: 14, color: '#72243E', marginTop: 6, textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function LunchAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#E1F5EE" cta="#0F6E56">
+      {(t) => (
+        <>
+          <A t={t} at={0.3}><Text style={{ fontFamily: F2, fontSize: 12, letterSpacing: 3, color: '#0F6E56' }}>LUNCH BOX</Text></A>
+          <A t={t} at={0.6}><Text style={{ fontFamily: F1, fontSize: 78, color: '#085041', lineHeight: 84 }}>{tk(s.price)}</Text></A>
+          {s.timeText ? <A t={t} at={1} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, height: 28 }}><Ionicons name="time-outline" size={15} color="#0F6E56" /><Text style={{ fontFamily: F2, fontSize: 12, color: '#0F6E56', marginLeft: 5 }}>{s.timeText}</Text></A> : null}
+          <A t={t} at={1.3} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, alignSelf: 'stretch', justifyContent: 'center' }}>
+            <Bob active={active} amp={5} ms={1200}><Disc photo={(s.photos || [])[0]} size={88} bg="#5DCAA5" icon="restaurant" color="#04342C" /></Bob>
+            {s.tagline ? <Text numberOfLines={4} style={{ flex: 1, fontFamily: F3, fontSize: 14, color: '#085041', marginLeft: 12 }}>{s.tagline}</Text> : null}
+          </A>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function TopRatedAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg={DARK} dark>
+      {(t) => (
+        <>
+          <Bob active={active} amp={6} ms={1200} rot={5}><Ionicons name="trophy" size={84} color="#FAC775" /></Bob>
+          <A t={t} at={0.5}><Text style={{ fontFamily: F1, fontSize: 30, color: '#fff', marginTop: 6 }}>Top rated</Text></A>
+          <A t={t} at={0.9}><Text numberOfLines={2} style={{ fontFamily: F1, fontSize: 28, color: '#FAC775', textAlign: 'center', lineHeight: 32 }}>{s.restaurantName}</Text></A>
+          <A t={t} at={1.3} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+            <Text style={{ fontFamily: F1, fontSize: 46, color: '#fff', marginRight: 10 }}>{s.rating > 0 ? Number(s.rating).toFixed(1) : '5.0'}</Text>
+            <Stars />
+          </A>
+          {s.ratingCount > 0 ? <A t={t} at={1.5}><Text style={{ fontFamily: F3, fontSize: 12, color: '#E9DCCF' }}>{s.ratingCount} {s.ratingCount === 1 ? 'rating' : 'ratings'}</Text></A> : null}
+          {s.tagline ? <A t={t} at={1.7}><Text style={{ fontFamily: F3, fontSize: 13, color: '#E9DCCF', marginTop: 6, textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function CashbackAd({ s, w, H, active }) {
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#E6F1FB" cta="#185FA5">
+      {(t) => (
+        <>
+          <Bob active={active} amp={6} ms={1200} rot={6}><Ionicons name="wallet" size={80} color="#185FA5" /></Bob>
+          <A t={t} at={0.5}><Text style={{ fontFamily: F2, fontSize: 12, letterSpacing: 3, color: '#0C447C', marginTop: 8 }}>PAY ONLINE</Text></A>
+          <A t={t} at={0.8}><Text style={{ fontFamily: F1, fontSize: 68, color: '#042C53', lineHeight: 74 }}>{tk(s.price)}</Text></A>
+          <A t={t} at={1.1}><Text style={{ fontFamily: F1, fontSize: 30, color: '#185FA5', lineHeight: 34 }}>cashback</Text></A>
+          {s.tagline ? <A t={t} at={1.5}><Text style={{ fontFamily: F3, fontSize: 13, color: '#0C447C', marginTop: 8, textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+function NightAd({ s, w, H, active }) {
+  const stars = [[0.12, 0.1, 14, 0], [0.82, 0.16, 12, 500], [0.3, 0.3, 12, 1000], [0.7, 0.42, 14, 300], [0.1, 0.55, 12, 800]];
+  return (
+    <Shell s={s} w={w} H={H} active={active} bg="#0C1B33" dark>
+      {(t) => (
+        <>
+          {stars.map((x, i) => <Bob key={i} active={active} amp={4} ms={1400} delay={x[3]} style={{ position: 'absolute', left: w * x[0], top: (H - 122) * x[1] }}><Ionicons name="star" size={x[2]} color={i % 2 ? '#FAC775' : '#fff'} /></Bob>)}
+          <Bob active={active} amp={6} ms={1600}><Ionicons name="moon" size={76} color="#FAC775" /></Bob>
+          <A t={t} at={0.5}><Text style={{ fontFamily: F1, fontSize: 38, color: '#fff', textAlign: 'center', lineHeight: 42, marginTop: 10 }}>{s.headline || 'Midnight cravings?'}</Text></A>
+          <A t={t} at={0.9}><Text style={{ fontFamily: F3, fontSize: 15, color: '#B5D4F4', marginTop: 6 }}>{s.timeText || 'Open till 3 AM'}</Text></A>
+          {s.tagline ? <A t={t} at={1.3}><Text style={{ fontFamily: F3, fontSize: 13, color: '#B5D4F4', marginTop: 4, textAlign: 'center' }}>{s.tagline}</Text></A> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
 function TplSlide({ s, w, H, active, onGo, router }) {
   const A = TPL[s.template];
   return (
@@ -367,7 +713,7 @@ function TplSlide({ s, w, H, active, onGo, router }) {
     </Pressable>
   );
 }
-const TPL = { plate: PlateAd, rider: RiderAd, spin: SpinAd, tag: TagAd };
+const TPL = { plate: PlateAd, rider: RiderAd, spin: SpinAd, tag: TagAd, flash: FlashAd, coupon: CouponAd, combo: ComboAd, freedelivery: FreeDeliveryAd, bogo: BogoAd, festival: FestivalAd, happyhour: HappyHourAd, opening: OpeningAd, weekend: WeekendAd, gift: GiftAd, lunch: LunchAd, toprated: TopRatedAd, cashback: CashbackAd, night: NightAd };
 
 // Shown once each time the app is opened from closed (module flag resets on a cold start, not on resume).
 let tried = false;
