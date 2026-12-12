@@ -58,10 +58,12 @@ export async function snapAndUpload({ priv = false, square = false, width = 1200
   }
 }
 
-// One KYC document: preview, replace, remove.
-export function DocCard({ title, hint, value, onChange }) {
+// One KYC document: preview and replace. Once uploaded it can never be removed.
+// locked = submitted or approved, so it cannot even be replaced.
+export function DocCard({ title, hint, value, onChange, locked }) {
   const [busy, setBusy] = useState(false);
   const pick = async () => {
+    if (value && locked) return;
     try {
       const url = await snapAndUpload({ priv: true, onBusy: setBusy });
       if (url) onChange(url);
@@ -73,6 +75,7 @@ export function DocCard({ title, hint, value, onChange }) {
     <View style={{ backgroundColor: '#fff', borderRadius: radius.md, padding: 14, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.text }}>{title}</Text>
+        {value && locked ? <Ionicons name="lock-closed" size={14} color={colors.muted} style={{ marginRight: 4 }} /> : null}
         {hint ? <Text style={{ fontSize: 12, color: colors.muted, fontWeight: '600' }}>{hint}</Text> : null}
       </View>
       <Pressable onPress={pick} style={{ height: 130, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFF9F2', borderWidth: value ? 0 : 2, borderStyle: 'dashed', borderColor: '#E0CDB8', alignItems: 'center', justifyContent: 'center' }}>
@@ -84,12 +87,12 @@ export function DocCard({ title, hint, value, onChange }) {
         )}
         {busy ? <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.primary} /></View> : null}
       </Pressable>
-      {value ? (
+      {value && !locked ? (
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <Pressable onPress={pick} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '700', color: colors.text }}>Replace</Text></Pressable>
-          <Pressable onPress={() => onChange('')} style={{ paddingHorizontal: 16, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '700', color: colors.danger }}>Remove</Text></Pressable>
         </View>
       ) : null}
+      {value && locked ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>Submitted. It stays on file and cannot be removed.</Text> : null}
     </View>
   );
 }
