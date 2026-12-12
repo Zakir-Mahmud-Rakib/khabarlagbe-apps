@@ -47,6 +47,12 @@ export default function Checkout() {
   const [finding, setFinding] = useState(false);
   const [tip, setTip] = useState(0);
   const [custom, setCustom] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponMsg, setCouponMsg] = useState('');
+  const [offers, setOffers] = useState([]);
+  const [useWallet, setUseWallet] = useState(false);
+  const [preview, setPreview] = useState(null);
 
   useEffect(() => {
     if (ready && !token) router.replace({ pathname: '/login', params: { next: '/checkout' } });
@@ -137,6 +143,48 @@ export default function Checkout() {
       .catch((e) => setError(e.message));
   }, [loc, restaurant?._id]);
 
+  useEffect(() => {
+    if (token) api.get('/coupons').then((d) => setOffers(d.coupons)).catch(() => {});
+  }, [token]);
+
+  // The server prices the order (coupon, free delivery, wallet), the app only shows it.
+  const itemsKey = items.map((x) => `${x.foodId}:${x.quantity}:${x.options.map((o) => o.name).join('+')}`).join('|');
+  useEffect(() => {
+    if (!loc || !restaurant || !items.length) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      api
+        .post('/orders/preview', {
+          restaurantId: restaurant._id,
+          items: items.map((x) => ({ foodId: x.foodId, quantity: x.quantity, options: x.options.map((o) => ({ group: o.group, name: o.name })) })),
+          lat: loc.lat,
+          lng: loc.lng,
+          paymentMethod: method,
+          tip,
+          couponCode: couponCode || undefined,
+          useWallet,
+        })
+        .then((p) => { if (alive) { setPreview(p); if (couponCode) setCouponMsg(''); } })
+        .catch((e) => {
+          if (!alive) return;
+          if (couponCode) {
+            // the coupon stopped fitting (for example the payment method changed): say why and drop it
+            setCouponMsg(e.message);
+            setCouponCode('');
+          } else setPreview(null);
+        });
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [loc, restaurant?._id, itemsKey, method, tip, couponCode, useWallet]);
+
+  const applyCode = () => {
+    const c = codeInput.trim().toUpperCase();
+    if (!c) return;
+    setCouponMsg('');
+    setCouponCode(c);
+    setCodeInput('');
+  };
+
   if (!items.length) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -146,7 +194,7 @@ export default function Checkout() {
     );
   }
 
-  const total = subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0) + tip;
+  const total = preview ? preview.total : subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0) + tip;
 
   const place = async () => {
     setError('');
@@ -165,6 +213,8 @@ export default function Checkout() {
         address: { line: (details.trim() ? details.trim() + ', ' : '') + line.trim(), lat: loc.lat, lng: loc.lng, phone },
         paymentMethod: method,
         tip,
+        couponCode: couponCode || undefined,
+        useWallet,
         note: note.trim() || undefined,
       });
       orderId = order._id;
@@ -275,6 +325,62 @@ export default function Checkout() {
           );
         })}
 
+        <Text style={{ fontWeight: '800', marginTop: 8, marginBottom: 8, color: colors.text }}>Coupon</Text>
+        {preview?.coupon ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAF3DE', borderRadius: radius.md, padding: 12, marginBottom: 10 }}>
+            <Ionicons name="pricetag" size={20} color="#3B6D11" />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ fontWeight: '800', color: '#27500A' }}>{preview.coupon.code}{preview.auto ? ' · applied for you' : ' applied'}</Text>
+              <Text style={{ color: '#3B6D11', fontSize: 12 }}>
+                {preview.discount > 0 ? `You save ${taka(preview.discount)}` : `${taka(preview.cashback)} cashback after delivery`}
+                {preview.coupon.title ? ` · ${preview.coupon.title}` : ''}
+              </Text>
+            </View>
+            {!preview.auto && (
+              <Pressable onPress={() => setCouponCode('')} accessibilityLabel="Remove coupon" style={{ padding: 8 }}>
+                <Ionicons name="close" size={20} color="#3B6D11" />
+              </Pressable>
+            )}
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+            <TextInput
+              value={codeInput}
+              onChangeText={(t) => setCodeInput(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              placeholder="Have a coupon code?"
+              placeholderTextColor={colors.muted}
+              autoCapitalize="characters"
+              maxLength={16}
+              onSubmitEditing={applyCode}
+              style={{ flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, height: 48, fontSize: 15, color: colors.text }}
+            />
+            <Pressable onPress={applyCode} style={{ marginLeft: 8, paddingHorizontal: 20, height: 48, borderRadius: radius.md, backgroundColor: codeInput ? colors.primary : '#E3B58C', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>Apply</Text>
+            </Pressable>
+          </View>
+        )}
+        {couponMsg ? <Text style={{ color: colors.danger, marginBottom: 8, fontSize: 13 }}>{couponMsg}</Text> : null}
+        {!preview?.coupon && offers.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+            {offers.map((o) => (
+              <Pressable key={o.code} onPress={() => { setCouponMsg(''); setCouponCode(o.code); }} style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8, maxWidth: 220 }}>
+                <Text style={{ fontWeight: '800', color: colors.primary }}>{o.code}</Text>
+                <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={2}>{o.title || (o.kind === 'percent' ? `${o.value}% off` : o.kind === 'flat' ? `${taka(o.value)} off` : o.kind === 'freedelivery' ? 'Free delivery' : `${taka(o.value)} cashback`)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+        {preview?.walletBalance > 0 && (
+          <Pressable onPress={() => setUseWallet((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: useWallet ? colors.primarySoft : '#fff', borderRadius: radius.md, padding: 14, marginBottom: 10, borderWidth: 1.5, borderColor: useWallet ? colors.primary : colors.border }}>
+            <Ionicons name="wallet-outline" size={24} color={useWallet ? colors.primary : colors.muted} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ fontWeight: '700', color: colors.text }}>Use wallet balance</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>You have {taka(preview.walletBalance)} cashback</Text>
+            </View>
+            <Ionicons name={useWallet ? 'checkbox' : 'square-outline'} size={24} color={useWallet ? colors.primary : colors.muted} />
+          </Pressable>
+        )}
+
         <Text style={{ fontWeight: '800', marginTop: 8, color: colors.text }}>Tip your rider</Text>
         <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>Optional. 100% goes to your rider.</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
@@ -306,7 +412,20 @@ export default function Checkout() {
           {quote ? <Row a="Estimated time" b={`${quote.etaMinutes} min`} /> : null}
           {quote?.platformFee > 0 && <Row a="Platform fee" b={taka(quote.platformFee)} />}
           {tip > 0 && <Row a="Rider tip" b={taka(tip)} />}
+          {preview?.discount > 0 && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={{ color: '#3B6D11', fontSize: 15 }}>{preview.coupon?.kind === 'freedelivery' ? 'Free delivery' : `Coupon ${preview.coupon?.code || ''}`}</Text>
+              <Text style={{ color: '#3B6D11', fontWeight: '700', fontSize: 15 }}>-{taka(preview.discount)}</Text>
+            </View>
+          )}
+          {preview?.walletUsed > 0 && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={{ color: '#3B6D11', fontSize: 15 }}>Wallet</Text>
+              <Text style={{ color: '#3B6D11', fontWeight: '700', fontSize: 15 }}>-{taka(preview.walletUsed)}</Text>
+            </View>
+          )}
           <Row a="Total" b={taka(total)} bold />
+          {preview?.cashback > 0 && <Text style={{ color: '#3B6D11', fontSize: 12, marginTop: 2 }}>You will get {taka(preview.cashback)} cashback in your wallet after delivery</Text>}
         </View>
 
         <View style={{ marginTop: 16 }}>

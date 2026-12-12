@@ -67,6 +67,7 @@ export default function Notifications() {
       api.post(`/notifications/${n._id}/read`, {}).catch(() => {});
     }
     if (n.orderId) router.push({ pathname: '/order/[id]', params: { id: n.orderId } });
+    else if (n.restaurantId) router.push({ pathname: '/restaurant/[id]', params: { id: n.restaurantId } });
   };
   const readAll = async () => {
     setList((l) => l.map((x) => ({ ...x, read: true })));
@@ -132,6 +133,11 @@ export default function Notifications() {
                 <View style={{ flex: 1, marginHorizontal: 12 }}>
                   <Text style={{ fontWeight: r.read ? '600' : '800', fontSize: 14, color: colors.text }}>{r.title}</Text>
                   {r.body ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }} numberOfLines={3}>{r.body}</Text> : null}
+                  {r.code ? (
+                    <View style={{ alignSelf: 'flex-start', marginTop: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent, backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 }}>
+                      <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>Code {r.code}</Text>
+                    </View>
+                  ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ color: colors.muted, fontSize: 11 }}>{ago(r.createdAt)}</Text>
