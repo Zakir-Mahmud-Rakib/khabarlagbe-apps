@@ -95,6 +95,7 @@ export default function Profile() {
 
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
   const status = f.kyc.status || 'none';
+  const locked = status === 'pending' || status === 'approved';
   const docs = ['nidFront', 'nidBack', 'selfie', 'license', 'bikePapers'].filter((k) => f.kyc[k]).length;
   const SaveBtn = <Button title="Save changes" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} />;
 
@@ -165,13 +166,13 @@ export default function Profile() {
         <Row icon="document-text-outline" label="Documents (KYC)" sub="NID, selfie, license, bike papers" open={panel === 'kyc'} onPress={() => toggle('kyc')} />
         {panel === 'kyc' ? (
           <View style={{ padding: 14, paddingTop: 0 }}>
-            <Text style={{ color: colors.muted, marginBottom: 12, lineHeight: 20 }}>Upload clear photos. Only you and our team can see them.</Text>
-            <DocCard title="National ID – front" hint="Required" value={f.kyc.nidFront} onChange={(v) => setKyc('nidFront', v)} />
-            <DocCard title="National ID – back" hint="Required" value={f.kyc.nidBack} onChange={(v) => setKyc('nidBack', v)} />
-            <DocCard title="Selfie holding your ID" value={f.kyc.selfie} onChange={(v) => setKyc('selfie', v)} />
-            <DocCard title="Driving license" value={f.kyc.license} onChange={(v) => setKyc('license', v)} />
-            <DocCard title="Bike registration papers" value={f.kyc.bikePapers} onChange={(v) => setKyc('bikePapers', v)} />
-            <Button title={status === 'pending' ? 'Update and re-submit' : 'Submit for review'} onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} />
+            <Text style={{ color: colors.muted, marginBottom: 12, lineHeight: 20 }}>Upload clear photos. Only you and our team can see them. Once uploaded, a document stays on file and cannot be removed.</Text>
+            <DocCard title="National ID – front" hint="Required" value={f.kyc.nidFront} onChange={(v) => setKyc('nidFront', v)} locked={locked} />
+            <DocCard title="National ID – back" hint="Required" value={f.kyc.nidBack} onChange={(v) => setKyc('nidBack', v)} locked={locked} />
+            <DocCard title="Selfie holding your ID" value={f.kyc.selfie} onChange={(v) => setKyc('selfie', v)} locked={locked} />
+            <DocCard title="Driving license" value={f.kyc.license} onChange={(v) => setKyc('license', v)} locked={locked} />
+            <DocCard title="Bike registration papers" value={f.kyc.bikePapers} onChange={(v) => setKyc('bikePapers', v)} locked={locked} />
+            {!locked ? <Button title="Submit for review" onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} /> : null}
           </View>
         ) : null}
 
