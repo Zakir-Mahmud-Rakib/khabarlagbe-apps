@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, radius, shadow } from './theme';
 
 export function Button({ title, onPress, loading, disabled, variant = 'solid', style, small }) {
@@ -107,3 +107,19 @@ const s = StyleSheet.create({
   label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontWeight: '600' },
   input: { height: 56, borderRadius: radius.md, borderWidth: 2, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 16, fontSize: 16, color: colors.text },
 });
+
+// Horizontal scrolling filter pills. items: [[key,label]]
+export function Chips({ items, value, onChange }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 6 }}>
+      {items.map(([k, l]) => {
+        const on = k === value;
+        return (
+          <Pressable key={k} onPress={() => onChange(k)} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: on ? colors.primary : '#fff', shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
+            <Text style={{ fontWeight: on ? '800' : '600', fontSize: 14, color: on ? '#fff' : colors.text }}>{l}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}

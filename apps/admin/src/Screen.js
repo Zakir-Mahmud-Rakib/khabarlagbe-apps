@@ -12,7 +12,7 @@ export default function Screen({ title, sub, refreshing, onRefresh, children, ri
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
           <View style={{ flex: 1 }}>
             {sub ? <Text style={{ color: colors.muted, fontSize: 12 }}>{sub}</Text> : null}
-            <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{title}</Text>
+            <Text style={{ fontSize: 28, fontWeight: '800', color: colors.text }}>{title}</Text>
           </View>
           {right}
         </View>
