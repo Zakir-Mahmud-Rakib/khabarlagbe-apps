@@ -11,6 +11,9 @@ on:
         type: choice
         options: [customer, restaurant, rider, admin, all]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -50,8 +53,18 @@ jobs:
         working-directory: apps/${{ matrix.app }}/android
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Keep the APK
+      - name: Keep the APK (workflow artifact)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: khabarlagbe-${{ matrix.app }}-apk
           path: apps/${{ matrix.app }}/android/app/build/outputs/apk/release/*.apk
+
+      - name: Publish the APK as a GitHub Release (does not use artifact storage)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-${{ matrix.app }}-run${{ github.run_number }}" android/app/build/outputs/apk/release/*.apk \
+            --repo "${{ github.repository }}" \
+            --title "${{ matrix.app }} app APK (build #${{ github.run_number }})" \
+            --notes "Built from commit ${{ github.sha }}"
