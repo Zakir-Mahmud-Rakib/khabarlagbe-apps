@@ -37,6 +37,9 @@ jobs:
       - name: Install packages
         run: npm install --no-audit --no-fund
 
+      - name: Pin expo-font to the SDK 52 version
+        run: npm install expo-font@~13.0.4 --no-audit --no-fund
+
       - name: Make the Android project
         run: npx expo prebuild --platform android --no-install
 
