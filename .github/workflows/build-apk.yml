@@ -9,7 +9,7 @@ on:
         required: true
         default: customer
         type: choice
-        options: [customer, restaurant, rider, all]
+        options: [customer, restaurant, rider, admin, all]
 
 jobs:
   build:
@@ -17,8 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [customer, restaurant, rider]
-
+        app: [customer, restaurant, rider, admin]
+    # build only the chosen app (or all three)
+    if: ${{ github.event.inputs.app == 'all' || github.event.inputs.app == matrix.app }}
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
@@ -35,10 +36,10 @@ jobs:
           java-version: 17
 
       - name: Install packages
-        run: npm install --no-audit --no-fund && npm install expo-font@~13.0.4 --no-audit --no-fund && node -e "const fs=require('fs'),f='app.json',j=JSON.parse(fs.readFileSync(f));fs.mkdirSync('assets/fonts',{recursive:true});fs.copyFileSync('node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf','assets/fonts/ionicons.ttf');j.expo.plugins.push(['expo-font',{fonts:['./assets/fonts/ionicons.ttf']}]);fs.writeFileSync(f,JSON.stringify(j,null,2))"
+        run: npm install --no-audit --no-fund
 
       - name: Make the Android project
-        run: npx expo prebuild --platform android --no-install && sed -i "s#kotlin-gradle-plugin')#kotlin-gradle-plugin:1.9.25')#" android/build.gradle
+        run: npx expo prebuild --platform android --no-install
 
       - name: Build APK
         working-directory: apps/${{ matrix.app }}/android
