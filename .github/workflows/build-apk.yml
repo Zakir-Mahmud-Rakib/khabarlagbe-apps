@@ -37,6 +37,9 @@ jobs:
       - name: Install packages
         run: npm install --no-audit --no-fund
 
+      - name: Match every package to Expo SDK 52
+        run: npx expo install --fix
+
       - name: Make the Android project
         run: npx expo prebuild --platform android --no-install
 
