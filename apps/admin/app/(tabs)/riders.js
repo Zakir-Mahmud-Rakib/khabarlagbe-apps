@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, Switch, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import Screen from '../../src/Screen';
+import useLoad from '../../src/useLoad';
+import { Card, Empty, ErrorText } from '../../src/ui';
+import { colors } from '../../src/theme';
+
+const HTML = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>html,body,#m{height:100%;margin:0}</style></head><body><div id="m"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map=L.map('m').setView([23.8103,90.4125],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+var layer=L.layerGroup().addTo(map),fitted=false;
+function ic(c,busy){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:'+c+';border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)'+(busy?';outline:3px solid #B31942':'')+'"></div>',iconSize:[22,22],iconAnchor:[11,11]})}
+window.setRiders=function(a){layer.clearLayers();var p=[];a.forEach(function(r){L.marker([r.lat,r.lng],{icon:ic(r.color,r.busy)}).bindTooltip(r.name).addTo(layer);p.push([r.lat,r.lng])});if(!fitted&&p.length){map.fitBounds(p,{padding:[40,40],maxZoom:16});fitted=true}};
+window.focusOn=function(lat,lng){map.setView([lat,lng],16)};
+</script></body></html>`;
+
+const COLOR = { live: '#1F8A4C', stale: '#D98A00', offline: '#8A8A8A', none: '#8A8A8A' };
+const LABEL = { live: 'Live', stale: 'No update', offline: 'Offline', none: 'No location' };
+const stateOf = (r, now) => {
+  if (r.lat == null) return 'none';
+  if (!r.online) return 'offline';
+  return (now - new Date(r.at).getTime()) / 1000 <= 120 ? 'live' : 'stale';
+};
+const ago = (at, now) => {
+  if (!at) return 'never';
+  const s = Math.max(0, Math.round((now - new Date(at).getTime()) / 1000));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+
+export default function Riders() {
+  const { data, error, refreshing, refresh } = useLoad('/admin/riders/live', 8000);
+  const [onlyOn, setOnlyOn] = useState(false);
+  const web = useRef(null);
+  const [ready, setReady] = useState(false);
+  const now = data?.now || Date.now();
+  const rank = ['live', 'stale', 'offline', 'none'];
+  const list = (data?.riders || []).filter((r) => !onlyOn || r.online).sort((a, b) => rank.indexOf(stateOf(a, now)) - rank.indexOf(stateOf(b, now)));
+
+  useEffect(() => {
+    if (!ready || !web.current) return;
+    const pts = list.filter((r) => r.lat != null).map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, color: COLOR[stateOf(r, now)], busy: !!r.job }));
+    web.current.injectJavaScript(`window.setRiders(${JSON.stringify(pts)});true;`);
+  }, [data, onlyOn, ready]);
+
+  return (
+    <Screen title="Riders" sub="Live map, updates every 8 seconds" refreshing={refreshing} onRefresh={refresh}>
+      <View style={{ height: 300, borderRadius: 20, overflow: 'hidden', marginBottom: 12, backgroundColor: '#E9EFE4' }}>
+        <WebView ref={web} originWhitelist={['*']} source={{ html: HTML }} onLoadEnd={() => setReady(true)} javaScriptEnabled nestedScrollEnabled />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+        <Text style={{ flex: 1, color: colors.muted, fontSize: 12 }}>Red ring = carrying an order</Text>
+        <Text style={{ marginRight: 8, color: colors.text, fontWeight: '600' }}>Online only</Text>
+        <Switch value={onlyOn} onValueChange={setOnlyOn} trackColor={{ true: colors.primary }} />
+      </View>
+      <ErrorText>{error}</ErrorText>
+      {!data && !error && <Empty icon="⏳" text="Loading…" />}
+      {data && !list.length && <Empty icon="🏍️" text="No riders" />}
+      {list.map((r) => {
+        const st = stateOf(r, now);
+        return (
+          <Pressable key={r._id} onPress={() => r.lat != null && web.current?.injectJavaScript(`window.focusOn(${r.lat},${r.lng});true;`)}>
+            <Card>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ flex: 1, fontWeight: '800', color: colors.text }}>{r.name}</Text>
+                <Text style={{ color: COLOR[st], fontWeight: '800', fontSize: 12 }}>● {LABEL[st]}</Text>
+              </View>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{[r.phone, r.vehicle, r.plate].filter(Boolean).join(' · ')}</Text>
+              <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>Last location: {ago(r.at, now)}{r.job ? ` · Order ${r.job.orderNo}` : ''}</Text>
+              <View style={{ flexDirection: 'row', gap: 20, marginTop: 8 }}>
+                {r.phone ? <Text onPress={() => Linking.openURL(`tel:${r.phone}`)} style={{ color: colors.primary, fontWeight: '800' }}>Call</Text> : null}
+                {r.lat != null ? <Text onPress={() => Linking.openURL(`https://www.google.com/maps?q=${r.lat},${r.lng}`)} style={{ color: colors.primary, fontWeight: '800' }}>Open in Google Maps</Text> : null}
+              </View>
+            </Card>
+          </Pressable>
+        );
+      })}
+    </Screen>
+  );
+}
