@@ -43,6 +43,9 @@ jobs:
       - name: Make the Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Use Kotlin 1.9.25 (needed by the Compose compiler in Expo SDK 52)
+        run: echo "android.kotlinVersion=1.9.25" >> android/gradle.properties
+
       - name: Build APK
         working-directory: apps/${{ matrix.app }}/android
         run: ./gradlew assembleRelease --no-daemon
