@@ -1,56 +1,300 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
-import { Card, Empty, ErrorText } from '../../src/ui';
+import { Card, Chips, Empty, ErrorText, when } from '../../src/ui';
 import { colors, taka } from '../../src/theme';
 
-const month = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 7);
+const RED = '#B3282D';
+const GREEN = '#0A6B37';
+const TABS = [['overview', 'Overview'], ['restaurants', 'Restaurants'], ['riders', 'Riders'], ['expenses', 'Expenses'], ['ledger', 'Ledger']];
+const dhaka = () => new Date(Date.now() + 6 * 3600 * 1000);
 
-function Line({ label, value, strong }) {
+function IconLine({ icon, tint, bg, label, value }) {
   return (
-    <View style={{ flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={tint} />
+      </View>
       <Text style={{ flex: 1, color: colors.text }}>{label}</Text>
-      <Text style={{ fontWeight: strong ? '800' : '600', color: colors.text }}>{value}</Text>
+      <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{value}</Text>
     </View>
   );
 }
 
+function Bar({ label, value, max }) {
+  return (
+    <View style={{ marginTop: 12 }}>
+      <View style={{ flexDirection: 'row' }}>
+        <Text style={{ flex: 1, color: colors.text }}>{label}</Text>
+        <Text style={{ fontWeight: '800', color: colors.text }}>{taka(value)}</Text>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.field, marginTop: 6, overflow: 'hidden' }}>
+        <View style={{ height: 8, borderRadius: 4, width: `${Math.max(3, Math.min(100, (Math.abs(value) / max) * 100))}%`, backgroundColor: colors.primary }} />
+      </View>
+    </View>
+  );
+}
+
+function Mini({ label, value, color }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 20, padding: 12, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
+      <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '800', color: color || colors.text }}>{value}</Text>
+    </View>
+  );
+}
+
+function Btn({ title, onPress, solid }) {
+  return (
+    <Pressable onPress={onPress} style={{ flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: solid ? colors.primary : colors.primarySoft }}>
+      <Text style={{ fontWeight: '800', color: solid ? '#fff' : colors.primary }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+function Overview({ sum, rest }) {
+  const s = sum.data;
+  const rs = (rest.data?.restaurants || []).filter((r) => r.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5);
+  const mx = Math.max(1, ...rs.map((r) => r.balance));
+  if (!s) return <Empty icon="⏳" text="Loading…" />;
+  return (
+    <>
+      <View style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 20, marginBottom: 12, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', right: -40, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+        <Text style={{ color: colors.primarySoft, fontSize: 12 }}>Commission earned</Text>
+        <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800', marginVertical: 4 }}>{taka(s.commissionEarned)}</Text>
+        <Text style={{ color: colors.primarySoft }}>Platform fees {taka(s.platformFees)} · Food sales {taka(s.salesTotal)}</Text>
+      </View>
+      <Card>
+        <Text style={{ fontWeight: '800', fontSize: 16, marginBottom: 6, color: colors.text }}>Who owes whom</Text>
+        <IconLine icon="storefront" tint={colors.primary} bg={colors.primarySoft} label="We owe restaurants" value={taka(s.payableToRestaurants)} />
+        <IconLine icon="cash" tint={colors.brand} bg="#FBEAF0" label="Cash held by riders" value={taka(s.riderCashDue)} />
+        <IconLine icon="bicycle" tint="#0F6E56" bg="#E1F5EE" label="We owe riders (monthly)" value={taka(s.payableToRiders)} />
+      </Card>
+      {rs.length > 0 && (
+        <Card>
+          <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Restaurants to pay</Text>
+          {rs.map((r) => <Bar key={r._id} label={r.name} value={r.balance} max={mx} />)}
+        </Card>
+      )}
+    </>
+  );
+}
+
+function Restaurants({ rest, go, setTab, setQ }) {
+  const rs = rest.data?.restaurants;
+  if (!rs) return <Empty icon="⏳" text="Loading…" />;
+  const owe = rs.reduce((t, r) => t + Math.max(0, r.balance), 0);
+  const paid = rs.reduce((t, r) => t + (r.paid || 0), 0);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+        <Mini label="We owe restaurants" value={taka(owe)} />
+        <Mini label="Paid so far" value={taka(paid)} />
+      </View>
+      {rs.map((r) => (
+        <Card key={r._id}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="storefront" size={22} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', color: colors.text }}>{r.name}</Text>
+              <Text style={{ fontSize: 12, color: colors.muted }}>Commission {r.effectivePct}%</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontSize: 12, color: colors.muted }}>We owe</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{taka(Math.max(0, r.balance))}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+            <Btn solid title="Pay restaurant" onPress={() => go({ kind: 'restaurant', id: r._id, name: r.name, owe: String(Math.max(0, r.balance)) })} />
+            <Btn title="Ledger" onPress={() => { setQ(r.name); setTab('ledger'); }} />
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function Riders({ rid, month, go, setTab, setQ }) {
+  const rs = rid.data?.riders;
+  if (!rs) return <Empty icon="⏳" text="Loading…" />;
+  const cash = rs.reduce((t, r) => t + Math.max(0, r.cashOwed || 0), 0);
+  const owed = rs.reduce((t, r) => t + Math.max(0, r.earningsOwed || 0), 0);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+        <Mini label="Cash held by riders" value={taka(cash)} color={RED} />
+        <Mini label="We owe riders" value={taka(owed)} />
+      </View>
+      {rs.map((r) => (
+        <Card key={r._id}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#DDF3E6', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: GREEN, fontWeight: '800', fontSize: 16 }}>{(r.name || '?').trim().charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', color: colors.text }}>{r.name}</Text>
+              <Text style={{ fontSize: 12, color: colors.muted }}>{month} · {r.monthDeliveries || 0} deliveries</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+            <View style={{ flex: 1, backgroundColor: colors.field, borderRadius: 14, padding: 10 }}>
+              <Text style={{ fontSize: 12, color: colors.muted }}>Cash held</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{taka(Math.max(0, r.cashOwed))}</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: colors.field, borderRadius: 14, padding: 10 }}>
+              <Text style={{ fontSize: 12, color: colors.muted }}>Earned (we owe)</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{taka(Math.max(0, r.earningsOwed))}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+            <Btn title="Cash handed in" onPress={() => go({ kind: 'collect', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
+            <Btn solid title="Pay monthly" onPress={() => go({ kind: 'payout', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function Expenses() {
+  const [ym, setYm] = useState(dhaka().toISOString().slice(0, 7));
+  const [y, m] = ym.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const ex = useLoad(`/admin/accounts/expenses?from=${ym}-01&to=${ym}-${String(last).padStart(2, '0')}`);
+  const shift = (d) => {
+    const x = new Date(Date.UTC(y, m - 1 + d, 1));
+    setYm(x.toISOString().slice(0, 7));
+  };
+  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const list = ex.data?.entries;
+  const inn = (list || []).filter((e) => e.kind === 'income').reduce((t, e) => t + e.amount, 0);
+  const out = (list || []).filter((e) => e.kind === 'expense').reduce((t, e) => t + e.amount, 0);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 20, padding: 8, marginBottom: 12 }}>
+        <Pressable onPress={() => shift(-1)} accessibilityLabel="Previous month" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={22} color={colors.muted} /></Pressable>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{label}</Text>
+        <Pressable onPress={() => shift(1)} accessibilityLabel="Next month" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-forward" size={22} color={colors.muted} /></Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+        <Mini label="Money in" value={taka(inn)} color={GREEN} />
+        <Mini label="Money out" value={taka(out)} color={RED} />
+        <Mini label="Net" value={taka(inn - out)} />
+      </View>
+      <ErrorText>{ex.error}</ErrorText>
+      {!list && !ex.error && <Empty icon="⏳" text="Loading…" />}
+      {list && !list.length && <Empty icon="🧾" text={'Nothing recorded this month.\nTap "New entry" to add rent, salary, marketing or other income.'} />}
+      {list && list.length > 0 && (
+        <Card style={{ paddingVertical: 4 }}>
+          {list.map((e) => {
+            const isOut = e.kind === 'expense';
+            return (
+              <View key={e._id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: isOut ? '#FCEBEB' : '#DDF3E6', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={isOut ? 'arrow-up' : 'arrow-down'} size={20} color={isOut ? RED : GREEN} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '800', color: colors.text }}>{e.category}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{[e.paidTo, new Date(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: isOut ? RED : GREEN }}>{isOut ? '−' : '+'}{taka(e.amount)}</Text>
+              </View>
+            );
+          })}
+        </Card>
+      )}
+    </>
+  );
+}
+
+const GROUPS = [['all', 'All'], ['restaurant', 'Restaurants'], ['rider', 'Riders'], ['expense', 'Expenses']];
+function Ledger({ q, setQ }) {
+  const rec = useLoad('/admin/accounts/recent?limit=60');
+  const [g, setG] = useState('all');
+  const all = rec.data?.items;
+  const list = (all || []).filter((i) => (g === 'all' || i.group === g) && (!q || i.title.toLowerCase().includes(q.toLowerCase())));
+  const dayKey = (d) => new Date(new Date(d).getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+  const today = dhaka().toISOString().slice(0, 10);
+  const yest = new Date(dhaka().getTime() - 864e5).toISOString().slice(0, 10);
+  const groups = [];
+  list.forEach((i) => {
+    const k = dayKey(i.at);
+    const name = k === today ? 'Today' : k === yest ? 'Yesterday' : new Date(i.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    let gr = groups[groups.length - 1];
+    if (!gr || gr.name !== name) groups.push((gr = { name, items: [] }));
+    gr.items.push(i);
+  });
+  return (
+    <>
+      <Chips items={GROUPS} value={g} onChange={setG} />
+      {q ? (
+        <Pressable onPress={() => setQ('')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 }}>
+          <Text style={{ color: colors.primary, fontWeight: '700' }}>Filter: {q}</Text>
+          <Ionicons name="close" size={16} color={colors.primary} />
+        </Pressable>
+      ) : null}
+      <ErrorText>{rec.error}</ErrorText>
+      {!all && !rec.error && <Empty icon="⏳" text="Loading…" />}
+      {all && !list.length && <Empty icon="📒" text={'No entries yet.\nPayments and expenses you record show up here.'} />}
+      {groups.map((gr) => (
+        <View key={gr.name} style={{ marginBottom: 4 }}>
+          <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text, marginBottom: 8 }}>{gr.name}</Text>
+          <Card style={{ paddingVertical: 4 }}>
+            {gr.items.map((i) => (
+              <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: i.out ? '#FCEBEB' : '#DDF3E6', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={i.out ? 'arrow-up' : 'arrow-down'} size={20} color={i.out ? RED : GREEN} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '800', color: colors.text }}>{i.title}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{[i.method, new Date(i.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }), i.by ? `by ${i.by}` : null].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: i.out ? RED : GREEN }}>{i.out ? '−' : '+'}{taka(Math.abs(i.amount))}</Text>
+              </View>
+            ))}
+          </Card>
+        </View>
+      ))}
+    </>
+  );
+}
+
 export default function Money() {
+  const router = useRouter();
+  const [tab, setTab] = useState('overview');
+  const [q, setQ] = useState('');
+  const month = dhaka().toISOString().slice(0, 7);
   const sum = useLoad('/admin/accounts/summary', 30000);
   const rest = useLoad('/admin/accounts/restaurants', 30000);
   const rid = useLoad(`/admin/accounts/riders?month=${month}`, 30000);
-  const s = sum.data;
   const refresh = async () => { await Promise.all([sum.refresh(), rest.refresh(), rid.refresh()]); };
+  const go = (params) => router.push({ pathname: '/entry-form', params });
   return (
-    <Screen title="Money" sub="Accounts" refreshing={sum.refreshing} onRefresh={refresh}>
-      <ErrorText>{sum.error}</ErrorText>
-      {!s && !sum.error && <Empty icon="⏳" text="Loading…" />}
-      {s && (
-        <>
-          <View style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 18, marginBottom: 12 }}>
-            <Text style={{ color: '#fff', opacity: 0.85 }}>Commission earned</Text>
-            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800', marginVertical: 4 }}>{taka(s.commissionEarned)}</Text>
-            <Text style={{ color: '#fff', opacity: 0.85 }}>Platform fees {taka(s.platformFees)} · Food sales {taka(s.salesTotal)}</Text>
-          </View>
-          <Card>
-            <Text style={{ fontWeight: '800', marginBottom: 4, color: colors.text }}>Who owes whom</Text>
-            <Line label="We owe restaurants" value={taka(s.payableToRestaurants)} strong />
-            <Line label="Cash held by riders" value={taka(s.riderCashDue)} strong />
-            <Line label="We owe riders (monthly)" value={taka(s.payableToRiders)} strong />
-          </Card>
-        </>
-      )}
-      <Card>
-        <Text style={{ fontWeight: '800', marginBottom: 4, color: colors.text }}>Restaurants</Text>
-        {!rest.data && <Text style={{ color: colors.muted }}>Loading…</Text>}
-        {rest.data?.restaurants?.map((r) => <Line key={r._id} label={r.name} value={taka(r.balance)} />)}
-      </Card>
-      <Card>
-        <Text style={{ fontWeight: '800', marginBottom: 4, color: colors.text }}>Riders ({month})</Text>
-        {!rid.data && <Text style={{ color: colors.muted }}>Loading…</Text>}
-        {rid.data?.riders?.map((r) => <Line key={r._id} label={`${r.name}  (cash ${taka(r.cashOwed)})`} value={taka(r.monthDue || 0)} />)}
-      </Card>
-      <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center' }}>Paying and collecting is done from the web panel for now.</Text>
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
+      <Screen title="Money" sub="Accounts" refreshing={sum.refreshing} onRefresh={refresh}>
+        <Chips items={TABS} value={tab} onChange={setTab} />
+        <ErrorText>{sum.error}</ErrorText>
+        {tab === 'overview' && <Overview sum={sum} rest={rest} />}
+        {tab === 'restaurants' && <Restaurants rest={rest} go={go} setTab={setTab} setQ={setQ} />}
+        {tab === 'riders' && <Riders rid={rid} month={month} go={go} setTab={setTab} setQ={setQ} />}
+        {tab === 'expenses' && <Expenses />}
+        {tab === 'ledger' && <Ledger q={q} setQ={setQ} />}
+        <View style={{ height: 72 }} />
+      </Screen>
+      <Pressable
+        onPress={() => router.push('/entry')}
+        accessibilityLabel="New entry"
+        style={{ position: 'absolute', right: 16, bottom: 16, height: 56, paddingHorizontal: 20, borderRadius: 28, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: '#BF5600', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}
+      >
+        <Ionicons name="add" size={24} color="#fff" />
+        <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>New entry</Text>
+      </Pressable>
+    </View>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, Switch, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
@@ -37,7 +39,11 @@ const ago = (at, now) => {
 
 export default function Riders() {
   const { data, error, refreshing, refresh } = useLoad('/admin/riders/live', 8000);
+  const params = useLocalSearchParams();
   const [onlyOn, setOnlyOn] = useState(false);
+  useEffect(() => {
+    if (params.on) setOnlyOn(params.on === '1');
+  }, [params.on]);
   const web = useRef(null);
   const [ready, setReady] = useState(false);
   const now = data?.now || Date.now();
@@ -52,7 +58,7 @@ export default function Riders() {
 
   return (
     <Screen title="Riders" sub="Live map, updates every 8 seconds" refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ height: 300, borderRadius: 20, overflow: 'hidden', marginBottom: 12, backgroundColor: '#E9EFE4' }}>
+      <View style={{ height: 320, borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: '#E9EFE4' }}>
         <WebView ref={web} originWhitelist={['*']} source={{ html: HTML }} onLoadEnd={() => setReady(true)} javaScriptEnabled nestedScrollEnabled />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
@@ -68,15 +74,30 @@ export default function Riders() {
         return (
           <Pressable key={r._id} onPress={() => r.lat != null && web.current?.injectJavaScript(`window.focusOn(${r.lat},${r.lng});true;`)}>
             <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ flex: 1, fontWeight: '800', color: colors.text }}>{r.name}</Text>
-                <Text style={{ color: COLOR[st], fontWeight: '800', fontSize: 12 }}>● {LABEL[st]}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: COLOR[st] + '22', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: COLOR[st], fontWeight: '800', fontSize: 16 }}>{(r.name || '?').trim().charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '800', color: colors.text }}>{r.name}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{[r.vehicle, r.plate].filter(Boolean).join(' · ') || r.phone}</Text>
+                </View>
+                <View style={{ backgroundColor: COLOR[st] + '22', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <Text style={{ color: COLOR[st], fontWeight: '800', fontSize: 12 }}>● {LABEL[st]}</Text>
+                </View>
               </View>
-              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{[r.phone, r.vehicle, r.plate].filter(Boolean).join(' · ')}</Text>
-              <Text style={{ color: colors.text, fontSize: 13, marginTop: 4 }}>Last location: {ago(r.at, now)}{r.job ? ` · Order ${r.job.orderNo}` : ''}</Text>
-              <View style={{ flexDirection: 'row', gap: 20, marginTop: 8 }}>
-                {r.phone ? <Text onPress={() => Linking.openURL(`tel:${r.phone}`)} style={{ color: colors.primary, fontWeight: '800' }}>Call</Text> : null}
-                {r.lat != null ? <Text onPress={() => Linking.openURL(`https://www.google.com/maps?q=${r.lat},${r.lng}`)} style={{ color: colors.primary, fontWeight: '800' }}>Open in Google Maps</Text> : null}
+              <Text style={{ color: colors.text, fontSize: 13, marginTop: 10 }}>Last location: {ago(r.at, now)}{r.job ? ` · Order ${r.job.orderNo}` : ''}</Text>
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+                {r.phone ? (
+                  <Pressable onPress={() => Linking.openURL(`tel:${r.phone}`)} style={{ flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <Ionicons name="call" size={18} color={colors.primary} /><Text style={{ color: colors.primary, fontWeight: '800' }}>Call</Text>
+                  </Pressable>
+                ) : null}
+                {r.lat != null ? (
+                  <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps?q=${r.lat},${r.lng}`)} style={{ flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <Ionicons name="navigate" size={18} color={colors.primary} /><Text style={{ color: colors.primary, fontWeight: '800' }}>Maps</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </Card>
           </Pressable>
