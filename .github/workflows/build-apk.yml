@@ -17,9 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [customer, restaurant, rider, admin]
-    # build only the chosen app (or all three)
-    if: ${{ github.event.inputs.app == 'all' || github.event.inputs.app == matrix.app }}
+        # build only the chosen app, or all of them
+        app: ${{ fromJSON(github.event.inputs.app == 'all' && '["customer","restaurant","rider","admin"]' || format('["{0}"]', github.event.inputs.app)) }}
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
