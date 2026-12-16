@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { api } from '../src/api';
 import { useAuth } from '../src/store';
 import { Button, ErrorText, Input } from '../src/ui';
@@ -31,8 +31,10 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
-        <Image source={require('../assets/logo.png')} style={{ width: 200, height: 167, alignSelf: 'center' }} resizeMode="contain" />
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>Admin login</Text>
+        <View style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#fff', alignSelf: 'center', alignItems: 'center', justifyContent: 'center', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
+          <Image source={require('../assets/logo.png')} style={{ width: 120, height: 100 }} resizeMode="contain" />
+        </View>
+        <Text style={{ fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 32 }}>Admin login</Text>
         <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>Manage orders, riders and money.</Text>
         <Input label="Phone number" value={phone} onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="01XXXXXXXXX" />
         <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry={!show} placeholder="Your password" autoCapitalize="none" />
