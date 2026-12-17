@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import { WebView } from 'react-native-webview';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';

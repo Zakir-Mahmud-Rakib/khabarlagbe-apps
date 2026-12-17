@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
+import FilterBar from '../../src/FilterBar';
 import useLoad from '../../src/useLoad';
 import { Card, Empty, ErrorText, Pill } from '../../src/ui';
 import { when } from '../../src/ui';
@@ -48,10 +49,16 @@ export default function Orders() {
   useEffect(() => {
     if (params.f) setF(params.f === 'all' ? '' : String(params.f));
   }, [params.f]);
-  const { data, error, refreshing, refresh } = useLoad('/admin/orders' + (f ? `?status=${f}` : ''), 15000);
+  const [q, setQ] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const okDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const qs = [f && `status=${f}`, q.trim() && `q=${encodeURIComponent(q.trim())}`, okDate(from) && `from=${from}`, okDate(to) && `to=${to}`].filter(Boolean).join('&');
+  const { data, error, refreshing, refresh } = useLoad('/admin/orders' + (qs ? `?${qs}` : ''), 15000);
   const orders = data?.orders;
   return (
     <Screen title="Orders" sub={orders ? `${orders.length} shown` : ''} refreshing={refreshing} onRefresh={refresh}>
+      <FilterBar q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} placeholder="Order number, customer, phone or restaurant" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 6 }}>
         {FILTERS.map(([k, l]) => (
           <Pressable key={k} onPress={() => setF(k)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: f === k ? colors.primary : '#fff', shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
@@ -73,6 +80,7 @@ export default function Orders() {
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', color: colors.text }}>{o.customer?.name || 'Customer'}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>#{o.orderNo} · {o.restaurant?.name}</Text>
+                {o.scheduledFor ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Scheduled for {new Date(o.scheduledFor).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text> : null}
               </View>
               <Pill text={l} color={fg} bg={bg} />
             </View>

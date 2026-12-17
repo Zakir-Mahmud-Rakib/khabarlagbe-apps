@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import { colors } from '../../src/theme';
 
 // Classic bar with an orange line on top of the active tab.

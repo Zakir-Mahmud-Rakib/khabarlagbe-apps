@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
 import { useAuth } from '../../src/store';

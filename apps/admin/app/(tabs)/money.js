@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
+import FilterBar from '../../src/FilterBar';
 import useLoad from '../../src/useLoad';
 import { Card, Chips, Empty, ErrorText, when } from '../../src/ui';
 import { colors, taka } from '../../src/theme';
@@ -215,10 +216,17 @@ function Expenses() {
 
 const GROUPS = [['all', 'All'], ['restaurant', 'Restaurants'], ['rider', 'Riders'], ['expense', 'Expenses']];
 function Ledger({ q, setQ }) {
-  const rec = useLoad('/admin/accounts/recent?limit=60');
+  const [text, setText] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const word = (text || q || '').trim();
+  const okDate = (v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const query = [word && `q=${encodeURIComponent(word)}`, okDate(from) && from && `from=${from}`, okDate(to) && to && `to=${to}`].filter(Boolean).join('&');
+  const rec = useLoad(`/admin/accounts/recent?limit=${query ? 500 : 60}${query ? '&' + query : ''}`);
   const [g, setG] = useState('all');
   const all = rec.data?.items;
-  const list = (all || []).filter((i) => (g === 'all' || i.group === g) && (!q || i.title.toLowerCase().includes(q.toLowerCase())));
+  const list = (all || []).filter((i) => g === 'all' || i.group === g);
+  const net = list.reduce((s, i) => s + (i.out ? -i.amount : i.amount), 0);
   const dayKey = (d) => new Date(new Date(d).getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10);
   const today = dhaka().toISOString().slice(0, 10);
   const yest = new Date(dhaka().getTime() - 864e5).toISOString().slice(0, 10);
@@ -232,8 +240,10 @@ function Ledger({ q, setQ }) {
   });
   return (
     <>
+      <FilterBar q={text} setQ={(v) => { setText(v); if (!v) setQ(''); }} from={from} setFrom={setFrom} to={to} setTo={setTo} placeholder="Search a restaurant, rider or note" />
       <Chips items={GROUPS} value={g} onChange={setG} />
-      {q ? (
+      {query && list.length ? <Text style={{ color: colors.muted, marginBottom: 8 }}>{list.length} entries · net {net < 0 ? '−' : ''}{taka(Math.abs(net))}</Text> : null}
+      {q && !text ? (
         <Pressable onPress={() => setQ('')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 }}>
           <Text style={{ color: colors.primary, fontWeight: '700' }}>Filter: {q}</Text>
           <Ionicons name="close" size={16} color={colors.primary} />

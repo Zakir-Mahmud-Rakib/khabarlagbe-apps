@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../src/Icon';
 import Svg, { Circle } from 'react-native-svg';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
