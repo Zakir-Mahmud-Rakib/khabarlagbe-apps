@@ -1,35 +1,40 @@
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
+import * as SecureStore from 'expo-secure-store';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { useAuth, useLoc } from '../../src/store';
 import { getLocation, addressFor } from '../../src/location';
 import MapPin from '../../src/MapPin';
 import Guest from '../../src/Guest';
-import { Button, ErrorText } from '../../src/ui';
-import { colors, radius, taka } from '../../src/theme';
-import { useT } from '../../src/i18n';
+import RideIcon, { DEFAULT_TYPES } from '../../src/RideIcon';
+import { ErrorText } from '../../src/ui';
+import { colors, modes, radius, shadow } from '../../src/theme';
+import { useT, useLang } from '../../src/i18n';
 
-const ICON = { cng: 'car-sport', van: 'bus', bike: 'bicycle', car: 'car' };
+const M = modes.ride;
 
-// Step 1: choose where to go. Step 2: choose a vehicle and your price. Then the ride screen takes over.
+// The passenger only says where from and where to. No fare here: every driver quotes his own.
 export default function RideStart() {
   const t = useT();
+  const lang = useLang((s) => s.lang);
   const router = useRouter();
+  const params = useLocalSearchParams();
   const token = useAuth((s) => s.token);
   const browse = useLoc((s) => s.loc);
-  const [step, setStep] = useState(1);
   const [pickup, setPickup] = useState(null);
   const [drop, setDrop] = useState(null);
+  const [fromText, setFromText] = useState('');
+  const [toText, setToText] = useState(typeof params.to === 'string' ? params.to : '');
   const [cfg, setCfg] = useState(null);
-  const [est, setEst] = useState(null);
-  const [vt, setVt] = useState(null);
-  const [offer, setOffer] = useState(0);
-  const [note, setNote] = useState('');
+  const [vt, setVt] = useState(typeof params.vt === 'string' ? params.vt : null);
+  const [editing, setEditing] = useState('drop'); // which point the map moves
+  const [mapKey, setMapKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState('drop'); // which point the map moves
+  const first = useRef(true);
 
   useEffect(() => {
     if (!token) return;
@@ -37,112 +42,131 @@ export default function RideStart() {
       try {
         const a = await api.get('/rides/active');
         if (a.ride) return router.replace(`/ride/${a.ride._id}`);
-        setCfg(await api.get('/rides/config'));
+        const c = await api.get('/rides/config');
+        setCfg(c);
+        setVt((v) => (v && c.vehicleTypes.some((x) => String(x._id) === v) ? v : c.vehicleTypes[0]?._id || null));
         const here = browse?.lat ? { lat: browse.lat, lng: browse.lng } : await getLocation();
-        setPickup({ lat: here.lat, lng: here.lng, address: browse?.label || (await addressFor(here)) });
+        const address = browse?.label || (await addressFor(here));
+        setPickup({ lat: here.lat, lng: here.lng, address });
+        setFromText(address);
         setDrop({ lat: here.lat, lng: here.lng, address: '' });
+        if (typeof params.to === 'string' && params.to) find(params.to, here);
       } catch (e) { setError(e.message); }
     })();
   }, [token]);
 
   if (!token) return <Guest icon="car-outline" title={t('Ride')} text={t('Log in to book a ride.')} />;
 
-  const move = async (p) => {
-    const address = await addressFor(p);
-    if (editing === 'drop') setDrop({ ...p, address }); else setPickup({ ...p, address });
-  };
-
-  const goEstimate = async () => {
-    setError('');
-    if (!drop?.address && !drop?.lat) return;
-    setBusy(true);
+  // Typed place name -> a point on the map (the passenger can still drag the map to fine-tune it).
+  const find = async (text, near) => {
+    const q = (text || '').trim();
+    if (q.length < 2) return;
     try {
-      const e = await api.post('/rides/estimate', { pickup, drop });
-      setEst(e);
-      const first = cfg.vehicleTypes.find((v) => e.fares.some((f) => String(f.vehicleType) === String(v._id)));
-      if (!first) throw new Error(t('No vehicles available right now'));
-      setVt(first._id);
-      setOffer(e.fares.find((f) => String(f.vehicleType) === String(first._id)).fare);
-      setStep(2);
-    } catch (er) { setError(er.message); } finally { setBusy(false); }
+      const found = await Location.geocodeAsync(`${q}, Bangladesh`);
+      if (!found.length) return setError(t('We could not find that place. Move the map to choose it.'));
+      setError('');
+      const p = { lat: found[0].latitude, lng: found[0].longitude };
+      setDrop({ ...p, address: q });
+      setMapKey((k) => k + 1);
+    } catch { setError(t('We could not find that place. Move the map to choose it.')); }
   };
 
-  const fareOf = (id) => est?.fares.find((f) => String(f.vehicleType) === String(id))?.fare || 0;
-  const pick = (id) => { setVt(id); setOffer(fareOf(id)); };
-  const lo = Math.round((fareOf(vt) * (cfg?.minOfferPct || 60)) / 100), hi = Math.round((fareOf(vt) * (cfg?.maxOfferPct || 300)) / 100);
-  const bump = (d) => setOffer((o) => Math.min(hi, Math.max(lo, Math.round(o) + d)));
+  const move = async (p) => {
+    if (first.current) { first.current = false; if (!drop?.address) return; }
+    const address = await addressFor(p);
+    if (editing === 'drop') { setDrop({ ...p, address: address || toText }); if (address) setToText(address); }
+    else { setPickup({ ...p, address }); setFromText(address); }
+  };
+
+  const remember = async (addr) => {
+    try {
+      const v = await SecureStore.getItemAsync('ride_recent');
+      const list = [addr, ...(v ? JSON.parse(v) : []).filter((x) => x !== addr)].slice(0, 6);
+      await SecureStore.setItemAsync('ride_recent', JSON.stringify(list));
+    } catch {}
+  };
 
   const request = async () => {
     setBusy(true); setError('');
     try {
-      const { ride } = await api.post('/rides', { vehicleTypeId: vt, pickup, drop, offerFare: offer, note });
+      const dropPt = { ...drop, address: toText.trim() || drop.address };
+      const pickPt = { ...pickup, address: fromText.trim() || pickup.address };
+      const { ride } = await api.post('/rides', { vehicleTypeId: vt, pickup: pickPt, drop: dropPt });
+      remember(dropPt.address);
       router.replace(`/ride/${ride._id}`);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 52, paddingHorizontal: 16, paddingBottom: 10 }}>
-      <Pressable onPress={() => (step === 2 ? setStep(1) : router.canGoBack() ? router.back() : router.replace('/home'))} style={{ width: 44, height: 44, justifyContent: 'center' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 52, paddingHorizontal: 12, paddingBottom: 10 }}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center' }}>
         <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>{step === 1 ? t('Where to?') : t('Choose your ride')}</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text, marginLeft: 4 }}>{t('From where to where')}</Text>
     </View>
   );
 
   if (!cfg || !pickup) return <View style={{ flex: 1, backgroundColor: colors.page }}>{header}<View style={{ padding: 16 }}><ErrorText>{error}</ErrorText>{error ? null : <Text style={{ color: colors.muted }}>{t('Loading…')}</Text>}</View></View>;
   if (!cfg.enabled) return <View style={{ flex: 1, backgroundColor: colors.page }}>{header}<Text style={{ padding: 20, color: colors.muted }}>{t('Ride service is not available right now.')}</Text></View>;
 
+  const ready = !!vt && !!toText.trim() && !!drop && (drop.lat !== pickup.lat || drop.lng !== pickup.lng);
+  const nameOf = (v) => (lang === 'bn' && v.nameBn ? v.nameBn : v.name);
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.page }}>
       {header}
-      {step === 1 ? (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-          <View style={{ backgroundColor: '#fff', borderRadius: radius.md, padding: 6, marginBottom: 12 }}>
-            {[['pickup', pickup, 'radio-button-on', colors.success, t('Pickup')], ['drop', drop, 'location', colors.danger, t('Drop-off')]].map(([k, p, ic, c, label]) => (
-              <Pressable key={k} onPress={() => setEditing(k)} style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, backgroundColor: editing === k ? colors.primarySoft : 'transparent' }}>
-                <Ionicons name={ic} size={18} color={c} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>{label}{editing === k ? ` · ${t('move the map')}` : ''}</Text>
-                  <Text style={{ fontWeight: '700', color: colors.text }} numberOfLines={2}>{p?.address || t('Move the map to choose')}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-          <MapPin key={editing} value={editing === 'drop' ? drop : pickup} onChange={move} height={320} />
-          <ErrorText>{error}</ErrorText>
-          <Button title={t('Next')} onPress={goEstimate} loading={busy} disabled={!drop?.address} style={{ marginTop: 14 }} />
-        </ScrollView>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-          <Text style={{ color: colors.muted, marginBottom: 12 }}>{est.distanceKm.toFixed(1)} km · {Math.round(est.durationMin)} {t('min')}</Text>
-          {cfg.vehicleTypes.filter((v) => fareOf(v._id)).map((v) => {
-            const on = vt === v._id;
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+        <View style={[{ backgroundColor: '#fff', borderRadius: radius.md, padding: 6, marginBottom: 12 }, shadow]}>
+          {[['pickup', 'radio-button-on', colors.success, t('From'), fromText, setFromText, null], ['drop', 'location', colors.danger, t('To'), toText, setToText, find]].map(([k, ic, c, label, val, set, submit]) => (
+            <Pressable key={k} onPress={() => setEditing(k)} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: editing === k ? M.soft : 'transparent' }}>
+              <Ionicons name={ic} size={18} color={c} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+                <TextInput
+                  value={val}
+                  onChangeText={set}
+                  onFocus={() => setEditing(k)}
+                  onSubmitEditing={submit ? () => submit(val) : undefined}
+                  returnKeyType={submit ? 'search' : 'done'}
+                  placeholder={k === 'drop' ? t('Where do you want to go?') : t('Pickup place')}
+                  placeholderTextColor={colors.muted}
+                  style={{ fontWeight: '700', fontSize: 15, color: colors.text, paddingVertical: 4 }}
+                />
+              </View>
+              {submit ? (
+                <Pressable onPress={() => submit(val)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="search" size={18} color={M.accent} />
+                </Pressable>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+        <MapPin key={`${editing}-${mapKey}`} value={editing === 'drop' ? drop : pickup} onChange={move} height={230} />
+
+        <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text, marginTop: 16, marginBottom: 8 }}>{t('Choose a vehicle')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {cfg.vehicleTypes.map((v) => {
+            const on = String(vt) === String(v._id);
             return (
-              <Pressable key={v._id} onPress={() => pick(v._id)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, padding: 14, marginBottom: 10, borderWidth: 2, borderColor: on ? colors.primary : 'transparent' }}>
-                <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={ICON[v.icon] || 'car'} size={24} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{v.name}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>{v.seats} {t('seats')}</Text>
-                </View>
-                <Text style={{ fontWeight: '800', fontSize: 17, color: colors.text }}>{taka(fareOf(v._id))}</Text>
+              <Pressable key={v._id} onPress={() => setVt(v._id)} style={{ width: 104, marginRight: 10, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, backgroundColor: on ? M.soft : '#fff', borderWidth: 2, borderColor: on ? M.accent : '#fff' }}>
+                <RideIcon name={v.icon} size={32} color={M.accent} />
+                <Text style={{ marginTop: 6, fontWeight: '800', fontSize: 13, color: colors.text }} numberOfLines={1}>{nameOf(v)}</Text>
+                <Text style={{ fontSize: 11, color: colors.muted }}>{v.seats} {t('seats')}</Text>
               </Pressable>
             );
           })}
-          <Text style={{ fontWeight: '800', color: colors.text, marginTop: 8, marginBottom: 8 }}>{t('Your price')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, padding: 10 }}>
-            <Pressable onPress={() => bump(-5)} style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={26} color={colors.text} /></Pressable>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={{ fontSize: 32, fontWeight: '800', color: colors.primary }}>{taka(offer)}</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>{t('Drivers can accept or counter')}</Text>
-            </View>
-            <Pressable onPress={() => bump(5)} style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={26} color="#fff" /></Pressable>
-          </View>
-          <ErrorText>{error}</ErrorText>
-          <Button title={t('Find drivers')} onPress={request} loading={busy} style={{ marginTop: 14 }} />
         </ScrollView>
-      )}
-    </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: M.soft, borderRadius: radius.md, padding: 14, marginTop: 14 }}>
+          <Ionicons name="information-circle" size={22} color={M.accent} />
+          <Text style={{ flex: 1, marginLeft: 10, color: '#124A5E', fontWeight: '600', lineHeight: 19 }}>{t('Drivers will see your route and tell you their fare. You pick the one you like.')}</Text>
+        </View>
+
+        <ErrorText>{error}</ErrorText>
+        <Pressable onPress={ready && !busy ? request : undefined} style={{ marginTop: 14, height: 54, borderRadius: 27, backgroundColor: ready ? M.accent : '#9DB9C4', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{busy ? t('Loading…') : t('Find drivers')}</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
