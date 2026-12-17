@@ -7,10 +7,11 @@ import { useCart } from '../../src/store';
 import CartBar from '../../src/CartBar';
 import { Button } from '../../src/ui';
 import { colors, radius, shadow, taka } from '../../src/theme';
+import { isGrocery, isFractional, stepOf, minQty, maxQty, outOfStock, unitText, qtyText } from '../../src/units';
 
 function FoodSheet({ food, onClose, onAdd }) {
   const [picked, setPicked] = useState({}); // groupTitle -> [option names]
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(food ? minQty(food) : 1);
   if (!food) return null;
 
   const toggle = (g, o) =>
@@ -34,6 +35,7 @@ function FoodSheet({ food, onClose, onAdd }) {
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
       <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%', padding: 20 }}>
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{food.name}</Text>
+        {isGrocery(food) ? <Text style={{ color: colors.muted, marginTop: 4 }}>{food.brand ? `${food.brand} · ` : ''}{taka(food.discountPrice ?? food.price)} / {unitText(food)}{food.stock != null && food.stock > 0 && food.stock <= 10 ? ` · only ${food.stock} left` : ''}</Text> : null}
         {food.description ? <Text style={{ color: colors.muted, marginTop: 4 }}>{food.description}</Text> : null}
         <ScrollView style={{ marginTop: 12 }}>
           {food.addonGroups.map((g) => (
@@ -60,11 +62,11 @@ function FoodSheet({ food, onClose, onAdd }) {
         </ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F2F4', borderRadius: 14, marginRight: 12 }}>
-            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ padding: 12 }}>
+            <Pressable onPress={() => setQty((q) => Math.max(minQty(food), q - stepOf(food)))} style={{ padding: 12 }}>
               <Ionicons name="remove" size={20} color={colors.text} />
             </Pressable>
-            <Text style={{ fontWeight: '800', minWidth: 24, textAlign: 'center' }}>{qty}</Text>
-            <Pressable onPress={() => setQty((q) => q + 1)} style={{ padding: 12 }}>
+            <Text style={{ fontWeight: '800', minWidth: isGrocery(food) ? 64 : 24, textAlign: 'center' }}>{qtyText(food, qty)}</Text>
+            <Pressable onPress={() => setQty((q) => Math.min(maxQty(food), q + stepOf(food)))} style={{ padding: 12 }}>
               <Ionicons name="add" size={20} color={colors.text} />
             </Pressable>
           </View>
@@ -102,9 +104,11 @@ function PlusBtn({ onPress, solid, size = 40 }) {
 function Price({ f, size = 16 }) {
   const has = f.discountPrice != null && f.discountPrice < f.price;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
       <Text style={{ fontWeight: '800', fontSize: size, color: colors.primary }}>{taka(f.discountPrice ?? f.price)}</Text>
+      {isGrocery(f) ? <Text style={{ color: colors.muted, fontSize: size - 3, marginLeft: 3 }}>/ {unitText(f)}</Text> : null}
       {has ? <Text style={{ marginLeft: 8, color: colors.muted, textDecorationLine: 'line-through' }}>{taka(f.price)}</Text> : null}
+      {outOfStock(f) ? <Text style={{ marginLeft: 8, color: colors.danger, fontWeight: '800', fontSize: 12 }}>Out of stock</Text> : null}
     </View>
   );
 }
@@ -176,7 +180,8 @@ export default function RestaurantScreen() {
 
   const onPlus = (food) => {
     if (!r.isOpen) return Alert.alert('Closed', 'This restaurant is closed right now.');
-    if (food.addonGroups?.length) setSheet(food);
+    if (outOfStock(food)) return Alert.alert('Out of stock', `${food.name} is not available right now.`);
+    if (food.addonGroups?.length || isFractional(food)) setSheet(food);
     else doAdd(food);
   };
 
