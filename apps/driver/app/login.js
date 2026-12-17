@@ -5,9 +5,12 @@ import { api } from '../src/api';
 import { useAuth } from '../src/store';
 import { Button, ErrorText, Input } from '../src/ui';
 import { colors } from '../src/theme';
+import { useLang, useT } from '../src/i18n';
 import { ROLE } from '../src/config';
 
 export default function Login() {
+  const t = useT();
+  const { lang, setLang } = useLang();
   const setAuth = useAuth((s) => s.setAuth);
   const router = useRouter();
   const [phone, setPhone] = useState('');
@@ -18,11 +21,11 @@ export default function Login() {
 
   const submit = async () => {
     setError('');
-    if (!phone.trim() || !password) return setError('Enter your phone and password');
+    if (!phone.trim() || !password) return setError(t('enterPhonePw'));
     setLoading(true);
     try {
       const { token, user } = await api.post('/auth/login', { phone: phone.trim(), password });
-      if (user.role !== ROLE) throw new Error(`This app is for ${ROLE}s only. Your account is a ${user.role} account.`);
+      if (user.role !== ROLE) throw new Error(t('wrongApp'));
       await setAuth(token, user);
     } catch (e) {
       setError(e.message);
@@ -33,20 +36,21 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
+        <Text onPress={() => setLang(lang === 'bn' ? 'en' : 'bn')} style={{ alignSelf: 'flex-end', color: colors.primary, fontWeight: '800', paddingVertical: 8, paddingHorizontal: 14, backgroundColor: colors.primarySoft, borderRadius: 999, overflow: 'hidden' }}>{t('langOther')}</Text>
         <Image source={require('../assets/logo.png')} style={{ width: 200, height: 167, alignSelf: 'center' }} resizeMode="contain" />
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>Driver login</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>{t('loginTitle')}</Text>
         <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>
-          Log in to start taking rides.
+          {t('loginSub')}
         </Text>
-        <Input label="Phone number" value={phone} onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="01XXXXXXXXX" />
-        <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry={!show} placeholder="Your password" autoCapitalize="none" />
-        <Text onPress={() => setShow((v) => !v)} style={{ color: colors.primary, fontWeight: '700', textAlign: 'right', marginTop: -6, marginBottom: 12 }}>{show ? 'Hide password' : 'Show password'}</Text>
+        <Input label={t('phone')} value={phone} onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="01XXXXXXXXX" />
+        <Input label={t('password')} value={password} onChangeText={setPassword} secureTextEntry={!show} placeholder={t('yourPassword')} autoCapitalize="none" />
+        <Text onPress={() => setShow((v) => !v)} style={{ color: colors.primary, fontWeight: '700', textAlign: 'right', marginTop: -6, marginBottom: 12 }}>{show ? t('hidePw') : t('showPw')}</Text>
         <ErrorText>{error}</ErrorText>
-        <Button title="Log in" onPress={submit} loading={loading} />
-        <Text onPress={() => router.push('/register')} style={{ textAlign: 'center', color: colors.primary, fontWeight: '800', marginTop: 18 }}>New driver? Create an account</Text>
+        <Button title={t('login')} onPress={submit} loading={loading} />
+        <Text onPress={() => router.push('/register')} style={{ textAlign: 'center', color: colors.primary, fontWeight: '800', marginTop: 18 }}>{t('newDriver')}</Text>
         <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 18 }}>
-          Forgot your password? Ask Khabar Lagbe support to reset it for you.
+          {t('forgot')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>
