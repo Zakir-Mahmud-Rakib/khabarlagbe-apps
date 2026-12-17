@@ -77,6 +77,11 @@ export default function Orders() {
               <Text style={{ fontWeight: '800', fontSize: 16 }}>#{o.orderNo}</Text>
               <Pill text={pl} color={pc} bg={pb} />
             </View>
+            {o.scheduledFor ? (
+              <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFF0E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 }}>
+                <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>Scheduled for {new Date(o.scheduledFor).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text>
+              </View>
+            ) : null}
             <Text style={{ color: colors.muted, fontSize: 12 }}>{when(o.createdAt)} · {o.customer?.name || 'Customer'}{o.status === 'accepted' || o.status === 'preparing' ? (o.prepMinutes ? ` · ready in ${o.prepMinutes} min` : '') : ''}</Text>
             <View style={{ marginTop: 2 }}>
               {o.items.map((it, i) => (

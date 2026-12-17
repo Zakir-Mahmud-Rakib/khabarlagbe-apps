@@ -20,6 +20,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Orders', tabBarIcon: icon('receipt'), tabBarBadge: waiting > 0 ? waiting : undefined }} />
         <Tabs.Screen name="menu" options={{ title: 'Menu', tabBarIcon: icon('restaurant') }} />
+        <Tabs.Screen name="ads" options={{ title: 'Ads', tabBarIcon: icon('megaphone') }} />
         <Tabs.Screen name="earnings" options={{ title: 'Earnings', tabBarIcon: icon('wallet') }} />
         <Tabs.Screen name="restaurant" options={{ title: 'Restaurant', tabBarIcon: icon('storefront') }} />
       </Tabs>
