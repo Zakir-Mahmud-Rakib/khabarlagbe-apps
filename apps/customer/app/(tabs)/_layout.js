@@ -1,18 +1,20 @@
 import { Pressable, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../src/theme';
-import { useCart } from '../../src/store';
+import { colors, modes } from '../../src/theme';
+import { useCart, useMode } from '../../src/store';
 import { useT } from '../../src/i18n';
 
 // Visible order. The Cart sits in the middle as a floating button.
 const ORDER = ['home', 'offers', 'basket', 'orders', 'profile'];
+const RIDE_ORDER = ['home', 'myrides', 'profile']; // Ride has no cart or offers
 const META = {
   home: ['Home', 'home-outline', 'home'],
   offers: ['Offers', 'pricetag-outline', 'pricetag'],
   basket: ['Cart', 'cart-outline', 'cart'],
   orders: ['Orders', 'receipt-outline', 'receipt'],
   profile: ['Profile', 'person-outline', 'person'],
+  myrides: ['My rides', 'car-outline', 'car'],
 };
 
 function Bar({ state, navigation }) {
@@ -20,9 +22,13 @@ function Bar({ state, navigation }) {
   const t = useT();
   const count = useCart((s) => s.items.reduce((n, x) => n + x.quantity, 0));
   const current = state.routes[state.index]?.name;
+  const mode = useMode((s) => s.mode);
+  const A = modes[current === 'home' ? mode : 'food'].accent; // the bar takes the tab's colour on the home screen
+  const order = current === 'home' && mode === 'ride' ? RIDE_ORDER : ORDER;
 
   const go = (name) => {
     if (name === 'basket') return router.push('/cart');
+    if (name === 'myrides') return router.push('/ride/history');
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -47,7 +53,7 @@ function Bar({ state, navigation }) {
           paddingBottom: 4,
         }}
       >
-        {ORDER.map((name) => {
+        {order.map((name) => {
           const [rawLabel, off, on] = META[name];
           const label = t(rawLabel);
           if (name === 'basket') {
@@ -62,12 +68,12 @@ function Bar({ state, navigation }) {
                     width: 56,
                     height: 56,
                     borderRadius: 28,
-                    backgroundColor: colors.primary,
+                    backgroundColor: A,
                     borderWidth: 4,
                     borderColor: colors.page,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    shadowColor: colors.primary,
+                    shadowColor: A,
                     shadowOpacity: 0.35,
                     shadowRadius: 10,
                     shadowOffset: { width: 0, height: 4 },
@@ -88,9 +94,9 @@ function Bar({ state, navigation }) {
           const active = current === name;
           return (
             <Pressable key={name} onPress={() => go(name)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 64 }}>
-              <Ionicons name={active ? on : off} size={23} color={active ? colors.primary : colors.muted} />
-              <Text style={{ fontSize: 11, fontWeight: '700', marginTop: 2, color: active ? colors.primary : colors.muted }}>{label}</Text>
-              <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 2, backgroundColor: active ? colors.primary : 'transparent' }} />
+              <Ionicons name={active ? on : off} size={23} color={active ? A : colors.muted} />
+              <Text style={{ fontSize: 11, fontWeight: '700', marginTop: 2, color: active ? A : colors.muted }}>{label}</Text>
+              <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 2, backgroundColor: active ? A : 'transparent' }} />
             </Pressable>
           );
         })}
