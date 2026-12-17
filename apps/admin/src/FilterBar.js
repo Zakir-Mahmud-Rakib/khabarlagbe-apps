@@ -1,6 +1,7 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from './Icon';
 import { colors } from './theme';
+import DatePick from './DatePick';
 
 const dhaka = (add = 0) => new Date(Date.now() + 6 * 3600 * 1000 + add * 864e5).toISOString().slice(0, 10);
 const box = { height: 46, borderRadius: 16, backgroundColor: '#fff', paddingHorizontal: 14, fontSize: 15, color: colors.text, borderWidth: 1, borderColor: colors.border };
@@ -19,8 +20,8 @@ export default function FilterBar({ q, setQ, from, setFrom, to, setTo, placehold
         {q ? <Pressable onPress={() => setQ('')} hitSlop={10}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}
       </View>}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        <TextInput value={from} onChangeText={setFrom} placeholder="From  2026-12-01" placeholderTextColor={colors.muted} maxLength={10} keyboardType="numbers-and-punctuation" style={{ ...box, flex: 1 }} />
-        <TextInput value={to} onChangeText={setTo} placeholder="To  2026-12-17" placeholderTextColor={colors.muted} maxLength={10} keyboardType="numbers-and-punctuation" style={{ ...box, flex: 1 }} />
+        <DatePick value={from} onChange={(v) => { setFrom(v); if (v && to && to < v) setTo(v); }} placeholder="From date" style={{ flex: 1 }} />
+        <DatePick value={to} onChange={(v) => { setTo(v); if (v && from && from > v) setFrom(v); }} placeholder="To date" style={{ flex: 1 }} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
         {chips.map(([l, a, b]) => (
