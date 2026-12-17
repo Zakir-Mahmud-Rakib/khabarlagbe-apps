@@ -9,7 +9,7 @@ on:
         required: true
         default: customer
         type: choice
-        options: [customer, restaurant, rider, admin, all]
+        options: [customer, restaurant, rider, driver, admin, all]
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         # build only the chosen app, or all of them
-        app: ${{ fromJSON(github.event.inputs.app == 'all' && '["customer","restaurant","rider","admin"]' || format('["{0}"]', github.event.inputs.app)) }}
+        app: ${{ fromJSON(github.event.inputs.app == 'all' && '["customer","restaurant","rider","driver","admin"]' || format('["{0}"]', github.event.inputs.app)) }}
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
