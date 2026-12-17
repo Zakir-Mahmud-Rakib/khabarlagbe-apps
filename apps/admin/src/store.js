@@ -20,6 +20,7 @@ export const useAuth = create((set) => ({
     set({ token, user });
   },
   logout: async () => {
+    try { require('./perms').usePerms.getState().reset(); } catch {}
     await SecureStore.deleteItemAsync('token');
     await SecureStore.deleteItemAsync('user');
     set({ token: null, user: null });
