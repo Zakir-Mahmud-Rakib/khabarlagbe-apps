@@ -74,7 +74,7 @@ export default function Profile() {
           const on = f.vehicleTypeId === t._id;
           return (
             <Pressable key={t._id} disabled={status === 'approved'} onPress={() => set('vehicleTypeId', t._id)} style={{ paddingHorizontal: 18, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : '#fff', borderWidth: 1, borderColor: on ? colors.primary : colors.border, opacity: status === 'approved' && !on ? 0.4 : 1 }}>
-              <Text style={{ fontWeight: '700', color: on ? '#fff' : colors.text }}>{t.name}</Text>
+              <Text style={{ fontWeight: '700', color: on ? '#fff' : colors.text }}>{t.nameBn || t.name}</Text>
             </Pressable>
           );
         })}

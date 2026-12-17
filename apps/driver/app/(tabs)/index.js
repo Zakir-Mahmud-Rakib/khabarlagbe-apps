@@ -10,57 +10,62 @@ import SlideButton from '../../src/SlideButton';
 
 const km = (n) => `${(n || 0).toFixed(1)} km`;
 
-// One request card. The driver has `driverResponseSeconds` to answer before the card is greyed out
-// (it stays in the list until the customer closes it, so a late answer is still possible).
+// One request card. The driver sees only the route and distance, then types his own fare.
+// He has `driverResponseSeconds` to answer before the card is greyed out (a late answer is still possible).
 function RequestCard({ r, settings, onBid, onWithdraw }) {
   const [now, setNow] = useState(Date.now());
-  const [fare, setFare] = useState(String(r.myBid ? r.myBid.fare : r.offerFare));
+  const [fare, setFare] = useState(r.myBid ? String(r.myBid.fare) : '');
   const [busy, setBusy] = useState(false);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, settings.driverResponseSeconds - Math.floor((now - new Date(r.createdAt).getTime()) / 1000));
   const bidLeft = r.myBid ? Math.max(0, settings.bidValidSeconds - Math.floor((now - new Date(r.myBid.at).getTime()) / 1000)) : 0;
-  const run = async (fn) => { setBusy(true); try { await fn(); } catch (e) { Alert.alert('Could not send', e.message); } finally { setBusy(false); } };
+  const run = async (fn) => { setBusy(true); try { await fn(); } catch (e) { Alert.alert('পাঠানো যায়নি', e.message); } finally { setBusy(false); } };
   const eta = Math.max(2, Math.round((r.distanceKm || 1) * 0.6));
   const n = Math.round(Number(fare) || 0);
+  const bump = (d) => setFare(String(Math.max(0, n + d)));
 
   return (
     <Card style={{ opacity: !r.myBid && left === 0 ? 0.65 : 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-        <Text style={{ flex: 1, fontWeight: '800', fontSize: 17, color: colors.text }}>{r.customerName || 'Passenger'}</Text>
-        <Text style={{ fontWeight: '800', fontSize: 20, color: colors.primary }}>{taka(r.offerFare)}</Text>
+        <Text style={{ flex: 1, fontWeight: '800', fontSize: 17, color: colors.text }}>{r.customerName || 'যাত্রী'}</Text>
+        <View style={{ backgroundColor: colors.primarySoft, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
+          <Text style={{ fontWeight: '800', color: colors.primary }}>{km(r.distanceKm)}</Text>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', marginBottom: 6 }}>
         <Ionicons name="radio-button-on" size={16} color={colors.success} style={{ marginTop: 2 }} />
-        <Text style={{ flex: 1, marginLeft: 8, color: colors.text }} numberOfLines={2}>{r.pickup?.address || 'Pickup point'}</Text>
+        <Text style={{ flex: 1, marginLeft: 8, color: colors.text }} numberOfLines={2}>{r.pickup?.address || 'ওঠার জায়গা'}</Text>
       </View>
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
         <Ionicons name="location" size={16} color={colors.danger} style={{ marginTop: 2 }} />
-        <Text style={{ flex: 1, marginLeft: 8, color: colors.text }} numberOfLines={2}>{r.drop?.address || 'Drop-off point'}</Text>
+        <Text style={{ flex: 1, marginLeft: 8, color: colors.text }} numberOfLines={2}>{r.drop?.address || 'নামার জায়গা'}</Text>
       </View>
-      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 12 }}>{km(r.distanceKm)} · about {Math.round(r.durationMin || 0)} min · normal fare {taka(r.estFare)}{r.note ? ` · "${r.note}"` : ''}</Text>
+      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 12 }}>প্রায় {Math.round(r.durationMin || 0)} মিনিট{r.note ? ` · "${r.note}"` : ''}</Text>
 
       {r.myBid ? (
         <View>
           <View style={{ backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12, marginBottom: 10 }}>
-            <Text style={{ color: colors.primary, fontWeight: '800' }}>You offered {taka(r.myBid.fare)}</Text>
-            <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{bidLeft > 0 ? `Waiting for the passenger · valid for ${bidLeft}s` : 'Your offer timed out. Send it again to stay in the race.'}</Text>
+            <Text style={{ color: colors.primary, fontWeight: '800' }}>ভাড়া {taka(r.myBid.fare)} জানানো হয়েছে</Text>
+            <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{bidLeft > 0 ? `যাত্রীর উত্তরের অপেক্ষা · আর ${bidLeft} সেকেন্ড` : 'সময় শেষ। আবার পাঠান, নইলে যাত্রী দেখবে না।'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button small variant="outline" title="Withdraw" onPress={() => run(() => onWithdraw(r._id))} style={{ flex: 1 }} />
-            {bidLeft === 0 ? <Button small title="Send again" onPress={() => run(() => onBid(r._id, n || r.offerFare, eta))} style={{ flex: 1 }} /> : null}
+            <Button small variant="outline" title="ফিরিয়ে নিন" onPress={() => run(() => onWithdraw(r._id))} style={{ flex: 1 }} />
+            {bidLeft === 0 ? <Button small title="আবার পাঠান" onPress={() => run(() => onBid(r._id, n, eta))} disabled={!n} style={{ flex: 1 }} /> : null}
           </View>
         </View>
       ) : (
         <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <Text style={{ color: colors.muted, fontWeight: '700' }}>Your price</Text>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.field, borderRadius: 14, paddingHorizontal: 12, height: 46 }}>
-              <Text style={{ fontWeight: '800', color: colors.text }}>৳</Text>
-              <TextInput value={fare} onChangeText={(t) => setFare(t.replace(/\D/g, '').slice(0, 5))} keyboardType="number-pad" style={{ flex: 1, fontWeight: '800', fontSize: 18, color: colors.text, marginLeft: 6 }} />
+          <Text style={{ color: colors.muted, fontWeight: '700', marginBottom: 6 }}>আপনার ভাড়া</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+            <Pressable onPress={() => bump(-10)} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={22} color={colors.text} /></Pressable>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: 8, backgroundColor: colors.field, borderRadius: 14, height: 48 }}>
+              <Text style={{ fontWeight: '800', fontSize: 20, color: colors.text }}>৳</Text>
+              <TextInput value={fare} onChangeText={(t) => setFare(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="যেমন ২০০" placeholderTextColor={colors.muted} style={{ minWidth: 90, fontWeight: '800', fontSize: 22, color: colors.text, marginLeft: 4, textAlign: 'center' }} />
             </View>
+            <Pressable onPress={() => bump(10)} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={22} color="#fff" /></Pressable>
           </View>
-          <Button title={n === r.offerFare ? `Accept ${taka(r.offerFare)}` : `Offer ${taka(n)}`} onPress={() => run(() => onBid(r._id, n, eta))} loading={busy} disabled={!n} />
-          <Text style={{ textAlign: 'center', color: left > 0 ? colors.muted : colors.danger, fontSize: 12, marginTop: 8 }}>{left > 0 ? `Answer within ${left}s` : 'Time is up, but you can still offer'}</Text>
+          <Button title="ভাড়া জানান" onPress={() => run(() => onBid(r._id, n, eta))} loading={busy} disabled={!n} />
+          <Text style={{ textAlign: 'center', color: left > 0 ? colors.muted : colors.danger, fontSize: 12, marginTop: 8 }}>{left > 0 ? `${left} সেকেন্ডের মধ্যে জানান` : 'সময় শেষ, তবু জানাতে পারবেন'}</Text>
         </View>
       )}
     </Card>
