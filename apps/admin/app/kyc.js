@@ -9,6 +9,7 @@ import { Button, Card, Empty, ErrorText } from '../src/ui';
 import { colors } from '../src/theme';
 
 const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'License front'], ['licenseBack', 'License back'], ['bikePapers', 'Bike papers front'], ['bikePapersBack', 'Bike papers back']];
+const DRIVER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence'], ['vehiclePapers', 'Vehicle papers']];
 const REST_DOCS = [['tradeLicense', 'Trade license'], ['nid', 'Owner NID'], ['tin', 'TIN']];
 
 function Entry({ type, id, name, phone, kyc, docs, done }) {
@@ -56,13 +57,14 @@ function Entry({ type, id, name, phone, kyc, docs, done }) {
 
 export default function Kyc() {
   const { data, error, refreshing, refresh, reload } = useLoad('/admin/kyc');
-  const none = data && !data.riders.length && !data.restaurants.length;
+  const none = data && !data.riders.length && !data.restaurants.length && !(data.drivers || []).length;
   return (
     <SubScreen title="KYC review" refreshing={refreshing} onRefresh={refresh}>
       <ErrorText>{error}</ErrorText>
       {!data && !error && <Empty icon="⏳" text="Loading…" />}
       {none && <Empty icon="✅" text="Nothing waiting for review" />}
       {data?.restaurants.map((r) => <Entry key={r._id} type="restaurant" id={r._id} name={r.name} phone={r.phone} kyc={r.kyc} docs={REST_DOCS} done={reload} />)}
+      {data?.drivers?.map((u) => <Entry key={u._id} type="driver" id={u._id} name={u.name} phone={u.phone} kyc={u.driver?.kyc} docs={DRIVER_DOCS} done={reload} />)}
       {data?.riders.map((u) => <Entry key={u._id} type="rider" id={u._id} name={u.name} phone={u.phone} kyc={u.rider?.kyc} docs={RIDER_DOCS} done={reload} />)}
     </SubScreen>
   );

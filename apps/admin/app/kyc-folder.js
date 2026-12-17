@@ -8,6 +8,7 @@ import { Card, Chips, Empty, ErrorText, Input, Pill } from '../src/ui';
 import { colors } from '../src/theme';
 
 const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence front'], ['licenseBack', 'Licence back'], ['bikePapers', 'Bike papers'], ['bikePapersBack', 'Bike papers back']];
+const DRIVER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence'], ['vehiclePapers', 'Vehicle papers']];
 const REST_DOCS = [['tradeLicense', 'Trade licence'], ['nid', 'Owner NID'], ['tin', 'TIN']];
 
 // Every rider and restaurant that ever sent documents, any status. Tap a name to open the pictures.
@@ -19,14 +20,14 @@ export default function KycFolder() {
   const [open, setOpen] = useState('');
   const items = useMemo(() => {
     if (!data) return [];
-    const a = [...data.riders.map((u) => ({ id: u._id, type: 'rider', name: u.name, phone: u.phone, kyc: u.rider?.kyc, docs: RIDER_DOCS })), ...data.restaurants.map((r) => ({ id: r._id, type: 'restaurant', name: r.name, phone: r.phone, kyc: r.kyc, docs: REST_DOCS }))];
+    const a = [...data.riders.map((u) => ({ id: u._id, type: 'rider', name: u.name, phone: u.phone, kyc: u.rider?.kyc, docs: RIDER_DOCS })), ...data.restaurants.map((r) => ({ id: r._id, type: 'restaurant', name: r.name, phone: r.phone, kyc: r.kyc, docs: REST_DOCS })), ...(data.drivers || []).map((u) => ({ id: u._id, type: 'driver', name: u.name, phone: u.phone, kyc: u.driver?.kyc, docs: DRIVER_DOCS }))];
     const s = q.trim().toLowerCase();
     return a.filter((x) => (kind === 'all' || x.type === kind) && (!s || `${x.name} ${x.phone}`.toLowerCase().includes(s)));
   }, [data, q, kind]);
   return (
     <SubScreen title="KYC folder" refreshing={refreshing} onRefresh={refresh}>
       <Input value={q} onChangeText={setQ} placeholder="Search name or phone" />
-      <Chips items={[['all', 'All'], ['rider', 'Riders'], ['restaurant', 'Restaurants']]} value={kind} onChange={setKind} />
+      <Chips items={[['all', 'All'], ['restaurant', 'Restaurant KYC'], ['rider', 'Rider KYC'], ['driver', 'Driver KYC']]} value={kind} onChange={setKind} />
       <ErrorText>{error}</ErrorText>
       {data && !items.length ? <Empty icon="📁" text="No documents" /> : null}
       {items.map((x) => {

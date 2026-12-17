@@ -92,12 +92,49 @@ function DriverCard({ d, done }) {
   );
 }
 
+function AddDriver({ onDone }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [made, setMade] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const save = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/admin/rides/drivers', { name, phone }); setMade(r); setName(''); setPhone(''); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  if (!open) return <Button title="+ Add driver" onPress={() => { setOpen(true); setMade(null); }} small />;
+  return (
+    <Card>
+      {made ? (
+        <>
+          <Text style={{ fontWeight: '800', color: colors.text }}>Driver created</Text>
+          <Text selectable style={{ marginTop: 6, color: colors.text }}>Phone: {made.phone}{'\n'}Password: {made.password}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Copy the password now, it is shown once. After login the driver app asks for his documents; approve them in KYC review.</Text>
+          <View style={{ marginTop: 10 }}><Button title="Done" onPress={() => { setOpen(false); setMade(null); }} small /></View>
+        </>
+      ) : (
+        <>
+          <Input value={name} onChangeText={setName} placeholder="Driver name" />
+          <Input value={phone} onChangeText={setPhone} placeholder="Phone (empty = random test number)" keyboardType="phone-pad" />
+          <ErrorText>{err}</ErrorText>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}><Button title="Create driver" onPress={save} loading={busy} disabled={!name.trim()} small /></View>
+            <View style={{ flex: 1 }}><Button title="Cancel" onPress={() => setOpen(false)} variant="outline" small /></View>
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function Drivers() {
   const [status, setStatus] = useState('pending');
   const { data, error, reload } = useLoad(`/admin/rides/drivers?status=${status}`, 20000);
   return (
     <>
-      <Segment items={[{ key: 'pending', label: 'Waiting' }, { key: 'approved', label: 'Approved' }, { key: '', label: 'All' }]} value={status} onChange={setStatus} />
+      <Segment items={[{ key: 'pending', label: 'Waiting' }, { key: 'approved', label: 'Approved' }, { key: 'none', label: 'No docs' }, { key: '', label: 'All' }]} value={status} onChange={setStatus} />
+      <AddDriver onDone={reload} />
       <ErrorText>{error}</ErrorText>
       {data && data.drivers.length === 0 ? <Empty icon="✅" text="No drivers here" /> : null}
       {data?.drivers.map((d) => <DriverCard key={d._id} d={d} done={reload} />)}
