@@ -60,6 +60,7 @@ export default function Checkout() {
   const [later, setLater] = useState(false);
   const [dayIdx, setDayIdx] = useState(0);
   const [slot, setSlot] = useState(null);
+  const [period, setPeriod] = useState(null);
 
   useEffect(() => {
     if (ready && !token) router.replace({ pathname: '/login', params: { next: '/checkout' } });
@@ -212,6 +213,12 @@ export default function Checkout() {
     const s = new Date(days[dayIdx]); s.setMinutes(m);
     if (s.getTime() >= Date.now() + 60 * 60000) slots.push(s);
   }
+  const PERIODS = [['Morning', 8, 12], ['Noon', 12, 16], ['Evening', 16, 19], ['Night', 19, 24]];
+  const periodSlots = (p) => slots.filter((s) => s.getHours() >= p[1] && s.getHours() < p[2]);
+  const activePeriods = PERIODS.filter((p) => periodSlots(p).length);
+  const curPeriod = activePeriods.find((p) => p[0] === period) || activePeriods[0];
+  const shownSlots = curPeriod ? periodSlots(curPeriod) : [];
+  const dayName = (d) => t(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]);
   const timeLabel = (s) => { const h = s.getHours(); const mm = String(s.getMinutes()).padStart(2, '0'); return `${h % 12 || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
 
   const place = async () => {
@@ -326,13 +333,44 @@ export default function Checkout() {
         {later ? (
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginTop: 4, marginBottom: 8 }}>
             <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{t('Choose a day and time. The restaurant will confirm your order.')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {days.map((d, i) => <Chip key={i} title={dayLabel(d, i)} on={dayIdx === i} onPress={() => { setDayIdx(i); setSlot(null); }} />)}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
-              {slots.length ? slots.map((s) => <Chip key={s.getTime()} title={timeLabel(s)} on={slot && slot.getTime() === s.getTime()} onPress={() => setSlot(s)} />) : <Text style={{ color: colors.muted }}>{t('No time left on this day. Choose another day.')}</Text>}
-            </View>
-            {slot ? <Text style={{ fontWeight: '800', color: colors.primary, marginTop: 8 }}>{t('Delivery on {when}', { when: `${dayLabel(days[dayIdx], dayIdx)}, ${timeLabel(slot)}` })}</Text> : null}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginBottom: 12 }}>
+              {days.map((d, i) => {
+                const on = dayIdx === i;
+                return (
+                  <Pressable key={i} onPress={() => { setDayIdx(i); setSlot(null); }} style={{ minWidth: 68, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, marginRight: 8, borderRadius: 14, borderWidth: on ? 1.5 : 1, borderColor: on ? colors.primary : '#0000001a', backgroundColor: on ? '#FFF1E3' : '#fff' }}>
+                    <Text style={{ fontSize: 12, color: on ? '#7A3900' : colors.muted }}>{i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : dayName(d)}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#7A3900' : colors.text }}>{d.getDate()}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {activePeriods.length ? (
+              <View>
+                <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#0000001a', marginBottom: 12 }}>
+                  {activePeriods.map((p) => {
+                    const on = curPeriod && curPeriod[0] === p[0];
+                    return (
+                      <Pressable key={p[0]} onPress={() => setPeriod(p[0])} style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.primary : 'transparent' }}>
+                        <Text style={{ fontWeight: on ? '800' : '500', color: on ? colors.primary : colors.muted }}>{t(p[0])}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+                  {shownSlots.map((s) => {
+                    const on = slot && slot.getTime() === s.getTime();
+                    return (
+                      <View key={s.getTime()} style={{ width: '33.33%', padding: 4 }}>
+                        <Pressable onPress={() => setSlot(s)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : '#0000001a', backgroundColor: on ? colors.primary : '#fff' }}>
+                          <Text style={{ fontWeight: on ? '800' : '500', color: on ? '#fff' : colors.text }}>{timeLabel(s)}</Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : <Text style={{ color: colors.muted }}>{t('No time left on this day. Choose another day.')}</Text>}
+            {slot ? <Text style={{ fontWeight: '800', color: '#7A3900', backgroundColor: '#FFF1E3', borderRadius: 12, padding: 12, marginTop: 12, overflow: 'hidden' }}>{t('Delivery on {when}', { when: `${dayLabel(days[dayIdx], dayIdx)}, ${timeLabel(slot)}` })}</Text> : null}
           </View>
         ) : null}
 
