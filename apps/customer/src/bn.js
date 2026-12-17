@@ -1,5 +1,16 @@
 // English -> Bangla. Keys are the exact English texts used in the app.
 export default {
+  // scheduled orders
+  'Delivery time': 'ডেলিভারির সময়',
+  'As soon as possible': 'এখনই',
+  'Schedule for later': 'পরে ডেলিভারি নিন',
+  'Choose a day and time. The restaurant will confirm your order.': 'দিন ও সময় বাছুন। রেস্টুরেন্ট আপনার অর্ডার নিশ্চিত করবে।',
+  'No time left on this day. Choose another day.': 'আজ আর সময় নেই। অন্য দিন বাছুন।',
+  'Delivery on {when}': 'ডেলিভারি: {when}',
+  'Choose a delivery time': 'ডেলিভারির সময় বাছুন',
+  'Today': 'আজ', 'Tomorrow': 'আগামীকাল',
+  'Sun': 'রবি', 'Mon': 'সোম', 'Tue': 'মঙ্গল', 'Wed': 'বুধ', 'Thu': 'বৃহস্পতি', 'Fri': 'শুক্র', 'Sat': 'শনি',
+  'Scheduled for {when}': 'নির্ধারিত সময়: {when}',
   // tabs, common
   'Home': 'হোম',
   'Offers': 'অফার',
