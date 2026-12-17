@@ -1,5 +1,10 @@
 // English -> Bangla. Keys are the exact English texts used in the app.
 export default {
+  // grocery
+  'Food': 'খাবার', 'Grocery': 'গ্রোসারি',
+  'Search groceries or stores': 'গ্রোসারি বা দোকান খুঁজুন',
+  'Products': 'পণ্য', 'Popular products': 'জনপ্রিয় পণ্য', 'Grocery stores': 'গ্রোসারি দোকান',
+  'No grocery stores found near you yet': 'আপনার কাছে এখনও কোনো গ্রোসারি দোকান নেই',
   // scheduled orders
   'Delivery time': 'ডেলিভারির সময়',
   'As soon as possible': 'এখনই',
@@ -180,4 +185,15 @@ export default {
   'Cancel': 'বাতিল',
   'Jan': 'জানু', 'Feb': 'ফেব্রু', 'Mar': 'মার্চ', 'Apr': 'এপ্রিল', 'May': 'মে', 'Jun': 'জুন',
   'Jul': 'জুলাই', 'Aug': 'আগস্ট', 'Sep': 'সেপ্টেম্বর', 'Oct': 'অক্টোবর', 'Nov': 'নভেম্বর', 'Dec': 'ডিসেম্বর',
+  'Ride': 'রাইড', 'Log in to book a ride.': 'রাইড বুক করতে লগ ইন করুন।', 'Where to?': 'কোথায় যাবেন?', 'Choose your ride': 'গাড়ি বেছে নিন',
+  'Pickup': 'ওঠার জায়গা', 'Drop-off': 'নামার জায়গা', 'move the map': 'ম্যাপ সরান', 'Move the map to choose': 'ম্যাপ সরিয়ে জায়গা বাছুন',
+  'Next': 'পরবর্তী', 'seats': 'আসন', 'min': 'মিনিট', 'Your price': 'আপনার ভাড়া', 'Drivers can accept or counter': 'ড্রাইভার রাজি হবে বা অন্য ভাড়া বলবে',
+  'Find drivers': 'ড্রাইভার খুঁজুন', 'Loading…': 'লোড হচ্ছে…', 'Ride service is not available right now.': 'এখন রাইড সার্ভিস চালু নেই।',
+  'No vehicles available right now': 'এখন কোনো গাড়ি নেই', 'Finding your driver…': 'ড্রাইভার খোঁজা হচ্ছে…', 'Your driver is on the way': 'ড্রাইভার আসছে',
+  'Your driver has arrived': 'ড্রাইভার পৌঁছে গেছে', 'On your trip': 'আপনি যাত্রায় আছেন', 'You have arrived': 'আপনি পৌঁছে গেছেন', 'Ride cancelled': 'রাইড বাতিল হয়েছে',
+  'No driver found': 'ড্রাইভার পাওয়া যায়নি', 'Cancel this ride?': 'রাইডটি বাতিল করবেন?', 'Keep ride': 'রাখুন', 'Cancel ride': 'রাইড বাতিল', 'Cancel request': 'রিকোয়েস্ট বাতিল',
+  'Raise your price to get a driver faster.': 'দ্রুত ড্রাইভার পেতে ভাড়া বাড়ান।', 'Request closes in': 'রিকোয়েস্ট বন্ধ হবে', 'Waiting for driver offers…': 'ড্রাইভারের অফারের অপেক্ষা…',
+  'New': 'নতুন', 'min away': 'মিনিট দূরে', 'Accept': 'নিন', 'pay the driver in cash': 'ড্রাইভারকে নগদ দিন', 'Tell the driver this code to start the trip': 'ট্রিপ শুরু করতে ড্রাইভারকে এই কোডটি বলুন',
+  'Call driver': 'ড্রাইভারকে কল', 'Total fare': 'মোট ভাড়া', 'Thanks for rating': 'রেটিংয়ের জন্য ধন্যবাদ', 'Rate your driver': 'ড্রাইভারকে রেটিং দিন', 'Send rating': 'রেটিং পাঠান',
+  'Request again': 'আবার রিকোয়েস্ট করুন', 'Could not complete': 'সম্পন্ন হয়নি',
 };

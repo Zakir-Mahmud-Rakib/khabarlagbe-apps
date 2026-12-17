@@ -41,7 +41,7 @@ export const useCart = create((set, get) => ({
     let items = cur.restaurant && cur.restaurant._id !== restaurant._id ? [] : [...cur.items];
     const i = items.findIndex((x) => x.key === key);
     if (i >= 0) items[i] = { ...items[i], quantity: items[i].quantity + quantity };
-    else items.push({ key, foodId: food._id, name: food.name, image: food.image, unitPrice, quantity, options });
+    else items.push({ key, foodId: food._id, name: food.name, image: food.image, unitPrice, quantity, options, unitType: food.unitType, unitQty: food.unitQty, stock: food.stock });
     set({ restaurant: { _id: restaurant._id, name: restaurant.name }, items });
   },
   setQty: (key, quantity) =>
