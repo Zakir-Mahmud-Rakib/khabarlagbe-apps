@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Switch, Text, TextInput, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
@@ -33,6 +34,7 @@ function Pricing({ r, onDone }) {
 }
 
 export default function Restaurants() {
+  const router = useRouter();
   const { data, error, refreshing, refresh, reload } = useLoad('/admin/restaurants');
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -49,6 +51,7 @@ export default function Restaurants() {
   const list = data?.restaurants?.filter((r) => !q.trim() || `${r.name} ${r.phone || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <SubScreen title="Restaurants" refreshing={refreshing} onRefresh={refresh}>
+      <Button small title="+ New restaurant" onPress={() => router.push('/restaurant-new')} style={{ marginBottom: 12 }} />
       <TextInput value={q} onChangeText={setQ} placeholder="Search by name or phone" placeholderTextColor={colors.muted} style={{ height: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 14, marginBottom: 12, color: colors.text }} />
       <ErrorText>{error || err}</ErrorText>
       {!list && !error && <Empty icon="⏳" text="Loading…" />}

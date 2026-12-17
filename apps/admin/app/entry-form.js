@@ -1,3 +1,4 @@
+import DatePick from '../src/DatePick';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -132,7 +133,7 @@ export default function EntryForm() {
             <TextInput value={category} onChangeText={setCategory} placeholder="Or type your own" placeholderTextColor={colors.muted} style={box} />
           </Field>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field label="Date"><TextInput value={date} onChangeText={setDate} placeholder="2026-12-31" placeholderTextColor={colors.muted} style={box} /></Field></View>
+            <View style={{ flex: 1 }}><Field label="Date"><DatePick value={date} onChange={(v) => setDate(v || date)} clearable={false} /></Field></View>
             <View style={{ flex: 1 }}><Field label={kind === 'income' ? 'Received from' : 'Paid to'}><TextInput value={paidTo} onChangeText={setPaidTo} style={box} /></Field></View>
           </View>
         </>

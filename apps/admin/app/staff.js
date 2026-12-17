@@ -6,7 +6,7 @@ import { api } from '../src/api';
 import { Button, Card, Chips, Empty, ErrorText, Input } from '../src/ui';
 import { colors } from '../src/theme';
 
-const LABEL = { dashboard: 'Home / dashboard', orders: 'Orders', restaurants: 'Restaurants', accounts: 'Accounts', ledger: 'Ledger', users: 'Users', ads: 'Ads', offers: 'Offers', messages: 'Messages', payments: 'Payments', kyc: 'KYC review', riders: 'Rider map', pnl: 'Profit and loss' };
+const LABEL = { dashboard: 'Home / dashboard', orders: 'Orders', restaurants: 'Restaurants', accounts: 'Accounts', ledger: 'Ledger', users: 'Users', ads: 'Ads', offers: 'Offers', messages: 'Messages', payments: 'Payments', kyc: 'KYC review', riders: 'Rider map', pnl: 'Profit and loss', rides: 'Rides' };
 const LEVELS = [['', 'None'], ['view', 'View'], ['edit', 'Edit']];
 
 function Form({ item, menus, presets, onDone }) {

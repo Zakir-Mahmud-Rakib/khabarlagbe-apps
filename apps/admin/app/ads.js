@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Switch, Text, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
@@ -7,6 +8,7 @@ import { Button, Card, Chips, Empty, ErrorText, Input, Pill, when } from '../src
 import { colors, taka } from '../src/theme';
 
 const TYPE = { banner: 'Home banner', popup: 'Popup ad', boost: 'Boost' };
+const PLACE = { banner: 'home', popup: 'popup', tracking: 'tracking' };
 const PAY = { online: 'Online (EPS)', offline: 'Offline', deduct: 'Deduct from earnings' };
 const PSTAT = { pending: 'Not paid', paid: 'Paid', refund_due: 'Refund due', refunded: 'Refunded', deducted: 'Deducted' };
 
@@ -103,16 +105,17 @@ function Pricing() {
 }
 
 function Running({ kind }) {
+  const router = useRouter();
   const { data, error, reload } = useLoad(kind === 'boost' ? '/admin/promos/boosts' : '/admin/promos/banners');
   const [err, setErr] = useState('');
-  const list = kind === 'boost' ? data?.boosts : data?.banners?.filter((b) => (kind === 'popup') === (b.placement === 'popup'));
+  const list = kind === 'boost' ? data?.boosts : data?.banners?.filter((b) => (b.placement || 'home') === PLACE[kind]);
   const path = kind === 'boost' ? 'boosts' : 'banners';
   const toggle = async (x) => { try { await api.put(`/admin/promos/${path}/${x._id}`, { isActive: !x.isActive }); reload(); } catch (e) { setErr(e.message); } };
   const del = async (x) => { try { await api.del(`/admin/promos/${path}/${x._id}`); reload(); } catch (e) { setErr(e.message); } };
   const live = (x) => x.isActive && new Date(x.startAt) <= new Date() && new Date(x.endAt) >= new Date();
   return (
     <>
-      <Text style={{ color: colors.muted, marginBottom: 12 }}>Designing a new ad with a picture is done in the web panel. Here you can pause, resume or delete.</Text>
+      {kind !== 'boost' ? <Button small title={`+ New ${kind === 'banner' ? 'home banner' : kind === 'popup' ? 'popup ad' : 'order-map ad'}`} onPress={() => router.push({ pathname: '/ad-new', params: { placement: PLACE[kind] } })} style={{ marginBottom: 12 }} /> : null}
       <ErrorText>{error || err}</ErrorText>
       {!list && !error && <Empty icon="⏳" text="Loading…" />}
       {list && !list.length && <Empty icon="📢" text="Nothing here yet" />}
@@ -121,7 +124,7 @@ function Running({ kind }) {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.text }}>{kind === 'boost' ? x.food?.name || x.restaurant?.name : x.title}</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>{x.restaurant?.name}{x.food && kind !== 'boost' ? ` · ${x.food.name}` : ''}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{x.restaurant?.name || (x.advertiser ? `Company: ${x.advertiser}` : '')}{x.food && kind !== 'boost' ? ` · ${x.food.name}` : ''}</Text>
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{when(x.startAt)} to {when(x.endAt)} · {taka(x.amountPaid)}</Text>
               <View style={{ marginTop: 6 }}><Pill text={live(x) ? 'Running' : x.isActive ? 'Not running now' : 'Paused'} color={live(x) ? '#085041' : colors.muted} bg={live(x) ? '#E1F5EE' : colors.field} /></View>
             </View>
@@ -138,10 +141,10 @@ export default function Ads() {
   const [tab, setTab] = useState('requests');
   return (
     <SubScreen title="Ads">
-      <Chips items={[['requests', 'Requests'], ['pricing', 'Price chart'], ['banner', 'Banners'], ['popup', 'Popups'], ['boost', 'Boosts']]} value={tab} onChange={setTab} />
+      <Chips items={[['requests', 'Requests'], ['pricing', 'Price chart'], ['banner', 'Banners'], ['popup', 'Popups'], ['tracking', 'Order-map'], ['boost', 'Boosts']]} value={tab} onChange={setTab} />
       {tab === 'requests' && <Requests />}
       {tab === 'pricing' && <Pricing />}
-      {['banner', 'popup', 'boost'].includes(tab) && <Running kind={tab} key={tab} />}
+      {['banner', 'popup', 'tracking', 'boost'].includes(tab) && <Running kind={tab} key={tab} />}
     </SubScreen>
   );
 }
