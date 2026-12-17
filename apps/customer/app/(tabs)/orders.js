@@ -139,6 +139,7 @@ export default function Orders() {
                 {live ? <Tracker status={o.status} /> : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>#{o.orderNo} · {niceDate(o.createdAt)}</Text>
+                  {o.scheduledFor ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Scheduled: {new Date(o.scheduledFor).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text> : null}
                   <Text style={{ fontWeight: '800', color: colors.text }}>{taka(o.total)}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
