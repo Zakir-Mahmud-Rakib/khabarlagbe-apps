@@ -27,11 +27,15 @@ export default function More() {
   const ps = usePerms();
   const kyc = useLoad(can(ps, 'kyc') ? '/admin/kyc' : '/admin/me', 30000);
   const chat = useLoad(can(ps, 'messages') ? '/admin/support/unread' : '/admin/me', 15000);
+  const rides = useLoad(can(ps, 'rides') ? '/admin/rides/summary' : '/admin/me', 30000);
+  const rideWait = rides.data?.pendingDrivers || 0;
   const waiting = (kyc.data?.riders?.length || 0) + (kyc.data?.restaurants?.length || 0);
   const go = (p) => () => router.push(p);
   const tiles = [
+    ['rides', <Tile key="rd" icon="car-sport" label="Rides" badge={rideWait} onPress={go('/rides')} />],
     ['messages', <Tile key="m" icon="chatbubbles" label="Messages" badge={chat.data?.unread} onPress={go('/messages')} />],
     ['kyc', <Tile key="k" icon="shield-checkmark" label="KYC review" badge={waiting} tint={colors.brand} bg="#FBEAF0" onPress={go('/kyc')} />],
+    ['kyc', <Tile key="kf" icon="folder" label="KYC folder" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/kyc-folder')} />],
     ['restaurants', <Tile key="r" icon="storefront" label="Restaurants" onPress={go('/restaurants')} />],
     ['users', <Tile key="u" icon="people" label="Users" tint="#185FA5" bg="#E6F1FB" onPress={go('/users')} />],
     ['offers', <Tile key="o" icon="pricetag" label="Offers" onPress={go('/offers')} />],
