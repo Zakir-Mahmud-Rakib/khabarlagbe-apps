@@ -13,6 +13,7 @@ import { Chip } from '../../src/AddressForm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, gradient, radius, shadow, taka } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { isGrocery, unitText } from '../../src/units';
 
 const TILES = [['#FFE3C7', '#F0801A'], ['#FFF0E1', '#BF5600'], ['#E4F1E1', '#2DB36B'], ['#FBE0E6', '#B31942'], ['#E3EEF2', '#3A5FA8']];
 const ICONS = [['burger', 'fast-food'], ['biryani', 'restaurant'], ['rice', 'restaurant'], ['bangla', 'restaurant'], ['pizza', 'pizza'], ['chicken', 'nutrition'], ['fish', 'fish'], ['dessert', 'ice-cream'], ['cake', 'ice-cream'], ['drink', 'cafe'], ['juice', 'cafe'], ['coffee', 'cafe'], ['tea', 'cafe'], ['salad', 'leaf'], ['health', 'leaf']];
@@ -99,7 +100,7 @@ function DishCard({ f, onPress }) {
         <Text style={{ fontWeight: '800', color: colors.text }} numberOfLines={1}>{f.name}</Text>
         <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>{f.restaurant.name}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-          <Text style={{ fontWeight: '800', color: colors.primary, fontSize: 15 }}>{taka(f.discountPrice ?? f.price)}</Text>
+          <Text style={{ fontWeight: '800', color: colors.primary, fontSize: 15 }}>{taka(f.discountPrice ?? f.price)}{isGrocery(f) ? <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600' }}> / {unitText(f)}</Text> : null}</Text>
           {f.discountPrice != null && f.discountPrice < f.price ? (
             <Text style={{ marginLeft: 6, color: colors.muted, textDecorationLine: 'line-through', fontSize: 12 }}>{taka(f.price)}</Text>
           ) : null}
@@ -139,6 +140,8 @@ export default function Home() {
   const [cuisine, setCuisine] = useState('');
   const [sort, setSort] = useState('nearest');
   const [openNow, setOpenNow] = useState(false);
+  const [mode, setMode] = useState('food'); // 'food' | 'grocery'
+  const grocery = mode === 'grocery';
   const timer = useRef();
 
   const load = useCallback(async () => {
@@ -150,12 +153,13 @@ export default function Home() {
       if (cuisine) params.set('cuisine', cuisine);
       if (sort !== 'nearest') params.set('sort', sort);
       if (openNow) params.set('openNow', '1');
+      if (grocery) params.set('kind', 'grocery');
       setData(await api.get('/home?' + params));
     } catch (e) {
       setError(e.message);
       setData((p) => p || { banners: [], restaurants: [], foods: [] });
     }
-  }, [loc?.lat, loc?.lng, q, cuisine, sort, openNow]);
+  }, [loc?.lat, loc?.lng, q, cuisine, sort, openNow, mode]);
 
   useEffect(() => {
     clearTimeout(timer.current);
@@ -191,12 +195,20 @@ export default function Home() {
           )}
         </Pressable>
         </View>
+        <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 18, padding: 4, marginBottom: 12 }}>
+          {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport']].map(([k, label, ic]) => (
+            <Pressable key={k} onPress={() => { if (k === 'ride') return router.push('/ride'); setMode(k); setCuisine(''); setData(null); }} style={{ flex: 1, height: 38, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }}>
+              <Ionicons name={ic} size={16} color={mode === k ? colors.primary : '#fff'} />
+              <Text style={{ marginLeft: 6, fontWeight: '800', color: mode === k ? colors.primary : '#fff' }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, height: 52, shadowColor: '#A05010', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2, marginBottom: 16 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder={t('Search dishes, restaurants or cuisines')}
+            placeholder={grocery ? t('Search groceries or stores') : t('Search dishes, restaurants or cuisines')}
             placeholderTextColor={colors.muted}
             style={{ flex: 1, marginLeft: 8, fontSize: 15, color: colors.text }}
             returnKeyType="search"
@@ -235,7 +247,7 @@ export default function Home() {
 
       {data?.foods.length > 0 && (
         <View style={{ marginTop: 18, paddingTop: 14, paddingBottom: 12, backgroundColor: '#FFE9D2', borderRadius: 28 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginHorizontal: 16, marginBottom: 10 }}>{q || cuisine ? t('Dishes') : t('Popular dishes')}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginHorizontal: 16, marginBottom: 10 }}>{grocery ? (q || cuisine ? t('Products') : t('Popular products')) : q || cuisine ? t('Dishes') : t('Popular dishes')}</Text>
           <FlatList
             data={data.foods}
             horizontal
@@ -249,7 +261,7 @@ export default function Home() {
 
       {(data?.restaurants.length > 0 || cuisine || openNow) && (
         <View style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 10 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 8 }}>{cuisine ? t('{c} restaurants', { c: cuisine }) : t('Restaurants')}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 8 }}>{cuisine ? t('{c} restaurants', { c: cuisine }) : grocery ? t('Grocery stores') : t('Restaurants')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             <Chip title={t('Open now')} on={openNow} onPress={() => setOpenNow(!openNow)} />
             {[['nearest', 'Nearest'], ['rating', 'Top rated'], ['fastest', 'Fastest']].map(([k, lb]) => (
@@ -291,7 +303,7 @@ export default function Home() {
           ListEmptyComponent={
             data.foods.length === 0 ? (
               <Text style={{ textAlign: 'center', color: error ? colors.danger : colors.muted, marginTop: 30 }}>
-                {error || (q || cuisine || openNow ? t('Nothing matches your search or filters') : t('No restaurants found near you yet'))}
+                {error || (q || cuisine || openNow ? t('Nothing matches your search or filters') : grocery ? t('No grocery stores found near you yet') : t('No restaurants found near you yet'))}
               </Text>
             ) : null
           }

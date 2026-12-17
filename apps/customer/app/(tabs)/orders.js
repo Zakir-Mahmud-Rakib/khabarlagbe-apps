@@ -134,7 +134,7 @@ export default function Orders() {
                   <Pill status={o.status} />
                 </View>
                 <Text style={{ color: colors.muted, marginTop: 4 }} numberOfLines={1}>
-                  {o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                  {o.items.map((i) => `${i.quantity}${i.unitLabel ? ' × ' + i.unitLabel : '×'} ${i.name}`).join(', ')}
                 </Text>
                 {live ? <Tracker status={o.status} /> : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
