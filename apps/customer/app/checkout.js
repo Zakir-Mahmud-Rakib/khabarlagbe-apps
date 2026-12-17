@@ -55,6 +55,10 @@ export default function Checkout() {
   const [offers, setOffers] = useState([]);
   const [useWallet, setUseWallet] = useState(false);
   const [preview, setPreview] = useState(null);
+  // "deliver later": null = as soon as possible
+  const [later, setLater] = useState(false);
+  const [dayIdx, setDayIdx] = useState(0);
+  const [slot, setSlot] = useState(null);
 
   useEffect(() => {
     if (ready && !token) router.replace({ pathname: '/login', params: { next: '/checkout' } });
@@ -199,8 +203,19 @@ export default function Checkout() {
 
   const total = preview ? preview.total : subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0) + tip;
 
+  // Day chips (today + 6 days) and half-hour time slots, at least 60 minutes from now.
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const dayLabel = (d, i) => (i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : `${t(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()])} ${d.getDate()}`);
+  const slots = [];
+  for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
+    const s = new Date(days[dayIdx]); s.setMinutes(m);
+    if (s.getTime() >= Date.now() + 60 * 60000) slots.push(s);
+  }
+  const timeLabel = (s) => { const h = s.getHours(); const mm = String(s.getMinutes()).padStart(2, '0'); return `${h % 12 || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
+
   const place = async () => {
     setError('');
+    if (later && !slot) return setError(t('Choose a delivery time'));
     if (!line.trim()) return setError(t('Enter your delivery address'));
     if (!loc) return setError(t('Waiting for your location'));
     setBusy(true);
@@ -220,6 +235,7 @@ export default function Checkout() {
         noAuto: true,
         useWallet,
         note: note.trim() || undefined,
+        scheduledFor: later && slot ? slot.toISOString() : undefined,
       });
       orderId = order._id;
       if (saveLabel && !pickedId) {
@@ -300,6 +316,24 @@ export default function Checkout() {
         )}
         <Input value={phone} onChangeText={setPhone} placeholder={t('Contact phone')} keyboardType="phone-pad" />
         <Input value={note} onChangeText={setNote} placeholder={t('Note for restaurant or rider (optional)')} />
+
+        <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>{t('Delivery time')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Chip title={t('As soon as possible')} on={!later} onPress={() => { setLater(false); setSlot(null); }} />
+          <Chip title={t('Schedule for later')} on={later} onPress={() => setLater(true)} />
+        </View>
+        {later ? (
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginTop: 4, marginBottom: 8 }}>
+            <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{t('Choose a day and time. The restaurant will confirm your order.')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {days.map((d, i) => <Chip key={i} title={dayLabel(d, i)} on={dayIdx === i} onPress={() => { setDayIdx(i); setSlot(null); }} />)}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+              {slots.length ? slots.map((s) => <Chip key={s.getTime()} title={timeLabel(s)} on={slot && slot.getTime() === s.getTime()} onPress={() => setSlot(s)} />) : <Text style={{ color: colors.muted }}>{t('No time left on this day. Choose another day.')}</Text>}
+            </View>
+            {slot ? <Text style={{ fontWeight: '800', color: colors.primary, marginTop: 8 }}>{t('Delivery on {when}', { when: `${dayLabel(days[dayIdx], dayIdx)}, ${timeLabel(slot)}` })}</Text> : null}
+          </View>
+        ) : null}
 
         <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>{t('Payment')}</Text>
         {METHODS.map((m) => {
