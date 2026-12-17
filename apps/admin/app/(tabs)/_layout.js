@@ -1,10 +1,18 @@
 import { View } from 'react-native';
+import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
+import { can, usePerms } from '../../src/perms';
+import { useAuth } from '../../src/store';
 import { Ionicons } from '../../src/Icon';
 import { colors } from '../../src/theme';
 
 // Classic bar with an orange line on top of the active tab.
 export default function TabsLayout() {
+  const token = useAuth((st) => st.token);
+  const load = usePerms((st) => st.load);
+  const ps = usePerms();
+  useEffect(() => { if (token) load(); }, [token]);
+  const show = (menus) => (menus.some((m) => can(ps, m)) ? undefined : null);
   const icon = (name, outline) => ({ color, size, focused }) => (
     <View style={{ alignItems: 'center' }}>
       <View
@@ -42,10 +50,10 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('grid', 'grid-outline') }} />
-      <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: icon('receipt', 'receipt-outline') }} />
-      <Tabs.Screen name="riders" options={{ title: 'Riders', tabBarIcon: icon('bicycle', 'bicycle-outline') }} />
-      <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="index" options={{ href: show(['dashboard']), title: 'Home', tabBarIcon: icon('grid', 'grid-outline') }} />
+      <Tabs.Screen name="orders" options={{ href: show(['orders']), title: 'Orders', tabBarIcon: icon('receipt', 'receipt-outline') }} />
+      <Tabs.Screen name="riders" options={{ href: show(['riders']), title: 'Riders', tabBarIcon: icon('bicycle', 'bicycle-outline') }} />
+      <Tabs.Screen name="money" options={{ href: show(['accounts', 'ledger', 'pnl']), title: 'Money', tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
     </Tabs>
   );

@@ -4,18 +4,18 @@ import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
 import { useAuth } from '../../src/store';
+import { can, usePerms } from '../../src/perms';
 import { Card } from '../../src/ui';
 import { colors } from '../../src/theme';
 
-function Item({ icon, label, badge, onPress, danger, tint, bg }) {
+function Tile({ icon, label, badge, onPress, tint = colors.primary, bg = colors.primarySoft }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: danger ? '#FCEBEB' : bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={22} color={danger ? colors.danger : tint} />
+    <Pressable onPress={onPress} style={{ width: '31%', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 16, alignItems: 'center', shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+      <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={24} color={tint} />
+        {badge ? <View style={{ position: 'absolute', top: -6, right: -8, backgroundColor: colors.brand, borderRadius: 999, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>{badge}</Text></View> : null}
       </View>
-      <Text style={{ flex: 1, fontWeight: '700', fontSize: 16, color: danger ? colors.danger : colors.text }}>{label}</Text>
-      {badge ? <View style={{ backgroundColor: colors.brand, borderRadius: 999, minWidth: 22, height: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{badge}</Text></View> : null}
-      {!danger ? <Ionicons name="chevron-forward" size={18} color={colors.muted} /> : null}
+      <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -24,30 +24,40 @@ export default function More() {
   const router = useRouter();
   const logout = useAuth((s) => s.logout);
   const user = useAuth((s) => s.user);
-  const kyc = useLoad('/admin/kyc', 30000);
-  const chat = useLoad('/admin/support/unread', 15000);
+  const ps = usePerms();
+  const kyc = useLoad(can(ps, 'kyc') ? '/admin/kyc' : '/admin/me', 30000);
+  const chat = useLoad(can(ps, 'messages') ? '/admin/support/unread' : '/admin/me', 15000);
   const waiting = (kyc.data?.riders?.length || 0) + (kyc.data?.restaurants?.length || 0);
+  const go = (p) => () => router.push(p);
+  const tiles = [
+    ['messages', <Tile key="m" icon="chatbubbles" label="Messages" badge={chat.data?.unread} onPress={go('/messages')} />],
+    ['kyc', <Tile key="k" icon="shield-checkmark" label="KYC review" badge={waiting} tint={colors.brand} bg="#FBEAF0" onPress={go('/kyc')} />],
+    ['restaurants', <Tile key="r" icon="storefront" label="Restaurants" onPress={go('/restaurants')} />],
+    ['users', <Tile key="u" icon="people" label="Users" tint="#185FA5" bg="#E6F1FB" onPress={go('/users')} />],
+    ['offers', <Tile key="o" icon="pricetag" label="Offers" onPress={go('/offers')} />],
+    ['ads', <Tile key="a" icon="megaphone" label="Ads" tint={colors.brand} bg="#FBEAF0" onPress={go('/ads')} />],
+    ['payments', <Tile key="p" icon="card" label="Payments" tint="#185FA5" bg="#E6F1FB" onPress={go('/payments')} />],
+    ['pnl', <Tile key="l" icon="trending-up" label="Profit & loss" tint={colors.success} bg="#E0F4E8" onPress={go('/pnl')} />],
+  ].filter(([m]) => can(ps, m)).map((x) => x[1]);
+  if (ps.isOwner) tiles.push(<Tile key="s" icon="lock-closed" label="Staff & roles" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/staff')} />);
   return (
-    <Screen title="More" sub="Admin">
+    <Screen title="More" sub={ps.isOwner ? 'Admin' : `Role: ${ps.roleName}`}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{(user?.name || 'A').trim().charAt(0).toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{user?.name || 'Admin'}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Administrator</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{ps.isOwner ? 'Administrator' : ps.roleName}</Text>
         </View>
       </Card>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 12 }}>{tiles}</View>
       <Card>
-        <Item icon="chatbubbles" tint={colors.primary} bg={colors.primarySoft} label="Messages" badge={chat.data?.unread} onPress={() => router.push('/messages')} />
-        <Item icon="shield-checkmark" tint={colors.brand} bg="#FBEAF0" label="KYC review" badge={waiting} onPress={() => router.push('/kyc')} />
-        <Item icon="storefront" tint={colors.primary} bg={colors.primarySoft} label="Restaurants" onPress={() => router.push('/restaurants')} />
-        <Item icon="people" tint="#185FA5" bg="#E6F1FB" label="Users" onPress={() => router.push('/users')} />
+        <Pressable onPress={logout} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name="log-out" size={22} color={colors.danger} />
+          <Text style={{ fontWeight: '700', fontSize: 16, color: colors.danger }}>Log out</Text>
+        </Pressable>
       </Card>
-      <Card>
-        <Item icon="log-out" danger label="Log out" onPress={logout} />
-      </Card>
-      <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 4 }}>Ads, offers and payments are in the web panel for now.</Text>
     </Screen>
   );
 }

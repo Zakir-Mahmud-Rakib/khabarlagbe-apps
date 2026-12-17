@@ -4,6 +4,8 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
 import FilterBar from '../../src/FilterBar';
+import OrderActions from '../../src/OrderActions';
+import { canEdit, usePerms } from '../../src/perms';
 import useLoad from '../../src/useLoad';
 import { Card, Empty, ErrorText, Pill } from '../../src/ui';
 import { when } from '../../src/ui';
@@ -54,6 +56,7 @@ export default function Orders() {
   const [to, setTo] = useState('');
   const okDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
   const qs = [f && `status=${f}`, q.trim() && `q=${encodeURIComponent(q.trim())}`, okDate(from) && `from=${from}`, okDate(to) && `to=${to}`].filter(Boolean).join('&');
+  const ps = usePerms();
   const { data, error, refreshing, refresh } = useLoad('/admin/orders' + (qs ? `?${qs}` : ''), 15000);
   const orders = data?.orders;
   return (
@@ -97,6 +100,7 @@ export default function Orders() {
                 </Pressable>
               ) : null}
             </View>
+            {canEdit(ps, 'orders') ? <OrderActions order={o} onChanged={refresh} /> : null}
           </Card>
         );
       })}
