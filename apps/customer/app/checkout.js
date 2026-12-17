@@ -1,3 +1,4 @@
+import { qtyText } from '../src/units';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -442,7 +443,7 @@ export default function Checkout() {
         <View style={[{ backgroundColor: '#fff', borderRadius: radius.md, padding: 16, marginTop: 10 }, shadow]}>
           <Text style={{ fontWeight: '800', marginBottom: 10, color: colors.text }}>{restaurant?.name}</Text>
           {items.map((x) => (
-            <Row key={x.key} a={`${x.quantity} × ${x.name}`} b={taka(x.unitPrice * x.quantity)} />
+            <Row key={x.key} a={x.unitType ? `${qtyText(x, x.quantity)} · ${x.name}` : `${x.quantity} × ${x.name}`} b={taka(x.unitPrice * x.quantity)} />
           ))}
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
           <Row a={t('Subtotal')} b={taka(subtotal)} />

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useCart } from '../src/store';
 import { Button } from '../src/ui';
 import { colors, taka } from '../src/theme';
+import { isGrocery, stepOf, minQty, maxQty, qtyText, unitText } from '../src/units';
 
 export default function Cart() {
   const router = useRouter();
@@ -49,14 +50,15 @@ export default function Cart() {
                   {item.options.map((o) => o.name).join(', ')}
                 </Text>
               ) : null}
+              {isGrocery(item) ? <Text style={{ color: colors.muted, fontSize: 12 }}>{taka(item.unitPrice)} / {unitText(item)}</Text> : null}
               <Text style={{ fontWeight: '800', marginTop: 4, color: colors.text }}>{taka(item.unitPrice * item.quantity)}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F2F4', borderRadius: 12 }}>
-              <Pressable onPress={() => setQty(item.key, item.quantity - 1)} style={{ padding: 9 }}>
-                <Ionicons name={item.quantity === 1 ? 'trash-outline' : 'remove'} size={18} color={item.quantity === 1 ? colors.danger : colors.text} />
+              <Pressable onPress={() => setQty(item.key, item.quantity - stepOf(item) < minQty(item) ? 0 : item.quantity - stepOf(item))} style={{ padding: 9 }}>
+                <Ionicons name={item.quantity - stepOf(item) < minQty(item) ? 'trash-outline' : 'remove'} size={18} color={item.quantity - stepOf(item) < minQty(item) ? colors.danger : colors.text} />
               </Pressable>
-              <Text style={{ fontWeight: '800', minWidth: 20, textAlign: 'center' }}>{item.quantity}</Text>
-              <Pressable onPress={() => setQty(item.key, item.quantity + 1)} style={{ padding: 9 }}>
+              <Text style={{ fontWeight: '800', minWidth: 20, textAlign: 'center' }}>{qtyText(item, item.quantity)}</Text>
+              <Pressable onPress={() => setQty(item.key, Math.min(maxQty(item), item.quantity + stepOf(item)))} style={{ padding: 9 }}>
                 <Ionicons name="add" size={18} color={colors.text} />
               </Pressable>
             </View>
