@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import OsmMap from '../../src/OsmMap';
+import TrackingAd, { useTrackingAd } from '../../src/TrackingAd';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import { getSocket } from '../../src/socket';
@@ -17,6 +18,7 @@ export default function OrderScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [order, setOrder] = useState(null);
+  const trackAd = useTrackingAd();
   const [error, setError] = useState('');
   const [riderPos, setRiderPos] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -183,6 +185,7 @@ export default function OrderScreen() {
             ) : null}
           </View>
         )}
+        {dest ? <TrackingAd ad={trackAd} /> : null}
 
         {order.status === 'cancelled' || order.status === 'rejected' ? (
           <View style={{ margin: 16, backgroundColor: '#FDECEC', padding: 14, borderRadius: radius.md }}>
@@ -190,7 +193,7 @@ export default function OrderScreen() {
             {order.cancelReason ? <Text style={{ color: colors.danger, marginTop: 2 }}>{order.cancelReason}</Text> : null}
           </View>
         ) : (
-          <View style={[card, { marginHorizontal: 24, marginTop: dest ? -26 : 8, padding: 16 }]}>
+          <View style={[card, { marginHorizontal: 24, marginTop: dest && !trackAd ? -26 : 12, padding: 16 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={HEAD[2]} size={26} color={colors.primary} />
@@ -286,7 +289,7 @@ export default function OrderScreen() {
                   {i.name}
                   {i.options?.length ? <Text style={{ color: colors.muted }}> ({i.options.map((o) => o.name).join(', ')})</Text> : null}
                 </Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Qty {i.quantity}</Text>
+                <Text style={{ color: colors.muted, fontSize: 11 }}>Qty {i.quantity}{i.unitLabel ? ` × ${i.unitLabel}` : ''}</Text>
               </View>
               <Text style={{ fontWeight: '800', color: colors.text }}>{taka(i.unitPrice * i.quantity)}</Text>
             </View>
