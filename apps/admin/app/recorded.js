@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../src/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/ui';
 import { colors, taka } from '../src/theme';

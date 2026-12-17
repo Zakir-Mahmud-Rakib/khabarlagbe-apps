@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../src/Icon';
 import SubScreen from '../src/SubScreen';
 import { Card } from '../src/ui';
 import { colors } from '../src/theme';
