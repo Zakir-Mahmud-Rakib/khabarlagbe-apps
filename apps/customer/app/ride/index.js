@@ -45,8 +45,11 @@ export default function RideStart() {
         const c = await api.get('/rides/config');
         setCfg(c);
         setVt((v) => (v && c.vehicleTypes.some((x) => String(x._id) === v) ? v : c.vehicleTypes[0]?._id || null));
-        const here = browse?.lat ? { lat: browse.lat, lng: browse.lng } : await getLocation();
-        const address = browse?.label || (await addressFor(here));
+        // Pickup is always where the phone is right now (not an old saved address); the passenger can edit it.
+        let here = await getLocation().catch(() => null);
+        if ((!here || here.denied) && browse?.lat) here = { lat: browse.lat, lng: browse.lng };
+        if (!here) throw new Error(t('Turn on location to find drivers near you.'));
+        const address = await addressFor(here);
         setPickup({ lat: here.lat, lng: here.lng, address });
         setFromText(address);
         setDrop({ lat: here.lat, lng: here.lng, address: '' });
