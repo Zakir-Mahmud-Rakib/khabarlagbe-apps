@@ -20,7 +20,7 @@
       [
         "expo-notifications",
         {
-          "color": "#BF5600",
+          "color": "#1F6F8B",
           "sounds": [
             "./assets/sounds/chime.wav",
             "./assets/sounds/new_order.wav"
