@@ -7,13 +7,34 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
-    "plugins": ["expo-router", "expo-secure-store"],
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.khabarlagbe.admin" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf"
+          ]
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.khabarlagbe.admin"
+    },
     "android": {
       "package": "com.khabarlagbe.admin",
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#A40935" }
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#A40935"
+      }
     },
     "icon": "./assets/icon.png",
-    "splash": { "image": "./assets/logo.png", "resizeMode": "contain", "backgroundColor": "#F9FAF4" }
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F9FAF4"
+    }
   }
 }
