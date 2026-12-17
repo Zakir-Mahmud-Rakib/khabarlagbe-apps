@@ -19,6 +19,13 @@ export const colors = {
 
 export const gradient = ['#B31942', '#F0801A']; // website hero gradient
 
+// One colour family per tab: Food keeps the warm orange, Grocery turns green, Ride turns deep teal-blue.
+export const modes = {
+  food: { grad: gradient, accent: colors.primary, soft: colors.primarySoft },
+  grocery: { grad: ['#1E5A32', '#4F8F3A'], accent: '#2F6B3A', soft: '#E6F1E4' },
+  ride: { grad: ['#12305A', '#1F7A8C'], accent: '#1F6F8B', soft: '#E3F1F6' },
+};
+
 export const radius = { sm: 12, md: 20, lg: 24 };
 
 // Soft, warm-tinted shadow (never pure black)

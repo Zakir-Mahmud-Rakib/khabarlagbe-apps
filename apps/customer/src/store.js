@@ -76,3 +76,6 @@ export const useLoc = create((set) => ({
     } catch {}
   },
 }));
+
+// Which home tab (food | grocery | ride) is open: the bottom bar and some screens follow it.
+export const useMode = create((set) => ({ mode: 'food', setMode: (mode) => set({ mode }) }));

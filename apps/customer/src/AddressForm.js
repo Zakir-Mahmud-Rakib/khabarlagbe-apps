@@ -9,11 +9,12 @@ import { colors } from './theme';
 
 const LABELS = ['Home', 'Work', 'Other'];
 
-export function Chip({ title, on, onPress }) {
+export function Chip({ title, on, onPress, tint }) {
+  const c = tint || colors.primary;
   return (
     <Pressable
       onPress={onPress}
-      style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, marginRight: 8, borderWidth: 1.5, borderColor: on ? colors.primary : '#fff', backgroundColor: on ? colors.primary : '#fff' }}
+      style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, marginRight: 8, borderWidth: 1.5, borderColor: on ? c : '#fff', backgroundColor: on ? c : '#fff' }}
     >
       <Text style={{ fontWeight: '700', color: on ? '#fff' : colors.text }}>{title}</Text>
     </Pressable>
