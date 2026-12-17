@@ -1,10 +1,10 @@
-// Warm-cards design. Deep orange (primary) for buttons and orange text so white text stays readable;
+// Ride design (same blue-teal as the customer Ride tab). Warm cards on a cream page. Deep orange (primary) for buttons and orange text so white text stays readable;
 // the bright logo orange (accent) is for icons and highlights only.
 export const colors = {
-  primary: '#BF5600',
-  primaryDark: '#A34900',
-  accent: '#F0801A',
-  primarySoft: '#FFF0E1',
+  primary: '#1F6F8B',
+  primaryDark: '#12305A',
+  accent: '#1F7A8C',
+  primarySoft: '#E3F1F6',
   text: '#1F1A17',
   muted: '#6B625B',
   border: '#EFE7DF',
@@ -29,3 +29,5 @@ export const shadow = {
 };
 
 export const taka = (n) => `৳${Math.round(n || 0)}`;
+
+export const grad = ['#12305A', '#1F7A8C'];
