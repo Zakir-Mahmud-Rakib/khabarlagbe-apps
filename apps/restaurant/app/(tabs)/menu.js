@@ -6,11 +6,19 @@ import { api, uploadImage } from '../../src/api';
 import { colors, taka } from '../../src/theme';
 import { Button, Card, Empty, ErrorText, Input } from '../../src/ui';
 
+const UNITS = [['kg', 'kg'], ['g', 'gram'], ['l', 'litre'], ['ml', 'ml'], ['pc', 'piece'], ['halli', 'halli (4)'], ['dozen', 'dozen'], ['pack', 'packet']];
+const UNIT_SHORT = { kg: 'kg', g: 'g', l: 'litre', ml: 'ml', pc: 'pc', halli: 'halli', dozen: 'dozen', pack: 'pack' };
+const GROCERY_CATS = ['Vegetables', 'Fruits', 'Rice & Dal', 'Spices', 'Oil & Ghee', 'Meat & Fish', 'Eggs & Dairy', 'Snacks', 'Drinks', 'Household'];
+export const unitText = (f) => (f.unitType ? `${f.unitQty && f.unitQty !== 1 ? f.unitQty + ' ' : ''}${UNIT_SHORT[f.unitType] || f.unitType}` : '');
+
 export default function Menu() {
+  const [grocery, setGrocery] = useState(false);
   const [foods, setFoods] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState(null); // {} = new dish
+
+  useFocusEffect(useCallback(() => { api.get('/restaurants/me/profile').then((d) => setGrocery(d.restaurant?.kind === 'grocery')).catch(() => {}); }, []));
 
   const load = useCallback(async () => {
     try {
@@ -32,52 +40,55 @@ export default function Menu() {
     }
   };
   const remove = (f) =>
-    Alert.alert('Delete dish?', `${f.name} will be removed from your menu.`, [
+    Alert.alert(grocery ? 'Delete product?' : 'Delete dish?', `${f.name} will be removed from your ${grocery ? 'shop' : 'menu'}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.del(`/restaurants/me/foods/${f._id}`); load(); } catch (e) { setError(e.message); } } },
     ]);
 
   const shown = (foods || []).filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()));
   const stock = (foods || []).filter((f) => f.isAvailable).length;
+  const noun = grocery ? 'products' : 'dishes';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 110 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>Menu</Text>
-        <Text style={{ color: '#2F7D16', fontWeight: '700', marginBottom: 12 }}>{foods ? `${foods.length} dishes · ${stock} in stock` : ' '}</Text>
-        <Input value={q} onChangeText={setQ} placeholder="Search dishes" />
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>{grocery ? 'Products' : 'Menu'}</Text>
+        <Text style={{ color: '#2F7D16', fontWeight: '700', marginBottom: 12 }}>{foods ? `${foods.length} ${noun} · ${stock} in stock` : ' '}</Text>
+        <Input value={q} onChangeText={setQ} placeholder={`Search ${noun}`} />
         <ErrorText>{error}</ErrorText>
-        {foods && shown.length === 0 && <Empty icon="🍔" text="No dishes yet. Tap Add dish." />}
+        {foods && shown.length === 0 && <Empty icon={grocery ? '🛒' : '🍔'} text={grocery ? 'No products yet. Tap Add product.' : 'No dishes yet. Tap Add dish.'} />}
         {shown.map((f) => (
           <Card key={f._id} style={{ padding: 12, opacity: f.isAvailable ? 1 : 0.65 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
 {f.image ? <Image source={{ uri: f.image }} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: colors.field }} /> : null}
               <Pressable onPress={() => setEdit(f)} style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{f.name}</Text>
-                <Text style={{ color: colors.muted, marginTop: 2 }}>{f.category} · {taka(f.discountPrice ?? f.price)}{f.discountPrice != null && f.discountPrice < f.price ? `  (was ${taka(f.price)})` : ''}</Text>
+                <Text style={{ color: colors.muted, marginTop: 2 }}>{f.category} · {taka(f.discountPrice ?? f.price)}{f.unitType ? ` / ${unitText(f) || '1'}` : ''}{f.discountPrice != null && f.discountPrice < f.price ? `  (was ${taka(f.price)})` : ''}</Text>
+                {f.stock != null ? <Text style={{ color: f.stock > 0 ? colors.muted : colors.danger, marginTop: 1, fontSize: 12, fontWeight: '700' }}>{f.stock > 0 ? `Stock: ${f.stock}` : 'Out of stock'}</Text> : null}
               </Pressable>
               <Switch value={!!f.isAvailable} onValueChange={() => toggle(f)} trackColor={{ true: colors.primary, false: '#D9D0C7' }} thumbColor="#fff" />
             </View>
             <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
               <Text onPress={() => setEdit(f)} style={{ color: colors.primary, fontWeight: '700' }}>Edit</Text>
               <Text onPress={() => remove(f)} style={{ color: colors.danger, fontWeight: '700' }}>Delete</Text>
-              <Text style={{ color: colors.muted, flex: 1, textAlign: 'right' }}>{f.isAvailable ? 'In stock' : 'Sold out'}</Text>
+              <Text style={{ color: colors.muted, flex: 1, textAlign: 'right' }}>{f.isAvailable && f.stock !== 0 ? 'In stock' : 'Sold out'}</Text>
             </View>
           </Card>
         ))}
       </ScrollView>
       <Pressable onPress={() => setEdit({})} style={{ position: 'absolute', right: 16, bottom: 20, height: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
-        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>+ Add dish</Text>
+        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{grocery ? '+ Add product' : '+ Add dish'}</Text>
       </Pressable>
-      {edit && <DishForm food={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
+      {edit && <DishForm grocery={grocery} food={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
     </View>
   );
 }
 
-function DishForm({ food, onClose, onSaved }) {
+function DishForm({ grocery, food, onClose, onSaved }) {
   const [image, setImage] = useState(food.image || '');
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [f, setF] = useState({ name: food.name || '', category: food.category || '', price: food.price != null ? String(food.price) : '', discountPrice: food.discountPrice != null ? String(food.discountPrice) : '', description: food.description || '' });
+  const [f, setF] = useState({ name: food.name || '', category: food.category || '', price: food.price != null ? String(food.price) : '', discountPrice: food.discountPrice != null ? String(food.discountPrice) : '', description: food.description || '', brand: food.brand || '', unitQty: food.unitQty != null ? String(food.unitQty) : '1', stock: food.stock != null ? String(food.stock) : '' });
+  const [unitType, setUnitType] = useState(food.unitType || 'kg');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
@@ -108,10 +119,17 @@ function DishForm({ food, onClose, onSaved }) {
   const save = async () => {
     setError('');
     if (!f.name.trim() || f.price === '') return setError('Name and price are required');
+    if (grocery && !(Number(f.unitQty) > 0)) return setError('Enter the pack quantity, for example 1 or 500');
     setBusy(true);
     try {
       const body = { name: f.name.trim(), category: f.category.trim() || 'General', price: Number(f.price), description: f.description.trim() };
       body.isAvailable = avail; body.isPopular = popular; body.addonGroups = groups.filter((g) => g.title.trim()).map((g) => ({ title: g.title.trim(), required: g.required, multiple: g.multiple, options: g.options.filter((o) => o.name.trim()).map((o) => ({ name: o.name.trim(), price: Number(o.price) || 0 })) }));
+      if (grocery) {
+        body.unitType = unitType;
+        body.unitQty = Number(f.unitQty) || 1;
+        body.brand = f.brand.trim();
+        body.stock = f.stock === '' ? null : Number(f.stock);
+      }
       if (image) body.image = image;
       else if (food._id) body.image = null;
       if (f.discountPrice !== '') body.discountPrice = Number(f.discountPrice);
@@ -128,7 +146,7 @@ function DishForm({ food, onClose, onSaved }) {
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 20, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 24, fontWeight: '800', marginBottom: 16 }}>{food._id ? 'Edit dish' : 'New dish'}</Text>
+        <Text style={{ fontSize: 24, fontWeight: '800', marginBottom: 16 }}>{food._id ? (grocery ? 'Edit product' : 'Edit dish') : grocery ? 'New product' : 'New dish'}</Text>
   <Text style={{ fontWeight: '700', color: colors.muted, marginBottom: 6 }}>Photo</Text>
   <View style={{ height: 180, borderRadius: 18, backgroundColor: colors.field, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
 {image ? <Image source={{ uri: image }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <Text style={{ fontSize: 40 }}>🍽️</Text>}
@@ -140,16 +158,41 @@ function DishForm({ food, onClose, onSaved }) {
 {image ? <Button title="Remove" variant="danger" small onPress={() => setImage('')} disabled={photoBusy} style={{ flex: 1 }} /> : null}
   </View>
         <Input label="Name" value={f.name} onChangeText={set('name')} />
-        <Input label="Category" value={f.category} onChangeText={set('category')} placeholder="e.g. Beef Burgers" />
-        <Input label="Price (৳)" value={f.price} onChangeText={(v) => set('price')(num(v))} keyboardType="number-pad" />
+        {grocery ? <Input label="Brand (optional)" value={f.brand} onChangeText={set('brand')} placeholder="e.g. Radhuni" /> : null}
+        <Input label="Category" value={f.category} onChangeText={set('category')} placeholder={grocery ? 'e.g. Vegetables' : 'e.g. Beef Burgers'} />
+        {grocery ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, marginTop: -4 }}>
+            {GROCERY_CATS.map((c) => (
+              <Pressable key={c} onPress={() => set('category')(c)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, marginRight: 8, justifyContent: 'center', backgroundColor: f.category === c ? colors.primary : '#fff', borderWidth: 1, borderColor: f.category === c ? colors.primary : colors.border }}>
+                <Text style={{ fontWeight: '700', fontSize: 13, color: f.category === c ? '#fff' : colors.text }}>{c}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        {grocery ? (
+          <View>
+            <Text style={{ fontWeight: '700', color: colors.muted, marginBottom: 6 }}>Unit type</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {UNITS.map(([k, label]) => (
+                <Pressable key={k} onPress={() => setUnitType(k)} style={{ height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center', backgroundColor: unitType === k ? colors.primary : '#fff', borderWidth: 1, borderColor: unitType === k ? colors.primary : colors.border }}>
+                  <Text style={{ fontWeight: '800', color: unitType === k ? '#fff' : colors.text }}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Input label={`Pack quantity (price below is for this many ${UNIT_SHORT[unitType]})`} value={f.unitQty} onChangeText={(v) => set('unitQty')(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" />
+          </View>
+        ) : null}
+        <Input label={grocery ? `Price (৳) for ${f.unitQty && f.unitQty !== '1' ? f.unitQty + ' ' : '1 '}${UNIT_SHORT[unitType]}` : 'Price (৳)'} value={f.price} onChangeText={(v) => set('price')(num(v))} keyboardType="number-pad" />
         <Input label="Offer price (৳, optional)" value={f.discountPrice} onChangeText={(v) => set('discountPrice')(num(v))} keyboardType="number-pad" />
+         {grocery ? <Input label="Stock count (leave empty if you do not track it)" value={f.stock} onChangeText={(v) => set('stock')(num(v))} keyboardType="number-pad" /> : null}
         <Input label="Description (optional)" value={f.description} onChangeText={set('description')} multiline style={{ height: 90, paddingTop: 14 }} />
                                                                                       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Switch value={avail} onValueChange={setAvail} /><Text style={{ marginLeft: 8, fontWeight: '700', flex: 1 }}>Available</Text><Switch value={popular} onValueChange={setPopular} /><Text style={{ marginLeft: 8, fontWeight: '700', flex: 1 }}>Popular</Text></View>
-  <Text style={{ fontSize: 18, fontWeight: '800', marginBottom: 8 }}>Options (size, extras)</Text>
+  <Text style={{ fontSize: 18, fontWeight: '800', marginBottom: 8 }}>{grocery ? 'Other pack sizes (optional)' : 'Options (size, extras)'}</Text>
+  {grocery ? <Text style={{ color: colors.muted, marginBottom: 8 }}>Example: group "Pack", options "500 g" +৳0 and "1 kg" +৳70. The extra amount is added to the price above.</Text> : null}
 {groups.map((g, i) => (<View key={i} style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginBottom: 10 }}><Input label="Group name (e.g. Size)" value={g.title} onChangeText={(v) => upG(i, { title: v })} /><View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}><Switch value={g.required} onValueChange={(v) => upG(i, { required: v })} /><Text style={{ marginLeft: 6, flex: 1 }}>Required</Text><Switch value={g.multiple} onValueChange={(v) => upG(i, { multiple: v })} /><Text style={{ marginLeft: 6, flex: 1 }}>Multiple</Text></View>{g.options.map((o, j) => (<View key={j} style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 2 }}><Input label="Option" value={o.name} onChangeText={(v) => upO(i, j, { name: v })} /></View><View style={{ flex: 1 }}><Input label="+৳" value={o.price} onChangeText={(v) => upO(i, j, { price: num(v) })} keyboardType="number-pad" /></View></View>))}<Button title="+ Add option" variant="outline" small onPress={() => upG(i, { options: [...g.options, { name: '', price: '0' }] })} /><Button title="Remove group" variant="danger" small onPress={() => setGroups((gs) => gs.filter((_, k) => k !== i))} style={{ marginTop: 8 }} /></View>))}
   <Button title="+ Add option group" variant="outline" onPress={() => setGroups((gs) => [...gs, { title: '', required: false, multiple: false, options: [{ name: '', price: '0' }] }])} style={{ marginBottom: 16 }} />
         <ErrorText>{error}</ErrorText>
-        <Button title="Save dish" onPress={save} loading={busy} />
+        <Button title={grocery ? 'Save product' : 'Save dish'} onPress={save} loading={busy} />
         <Button title="Cancel" variant="outline" onPress={onClose} style={{ marginTop: 12 }} />
       </ScrollView>
     </Modal>
