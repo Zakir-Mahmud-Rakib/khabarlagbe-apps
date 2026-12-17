@@ -1,98 +1,91 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { api } from '../../src/api';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../src/store';
 import { useDrive } from '../../src/ride';
-import { colors, radius } from '../../src/theme';
-import { Button, Input } from '../../src/ui';
-import { DocCard, Section, StatusPill } from '../../src/kit';
+import { colors } from '../../src/theme';
+import { StatusPill } from '../../src/kit';
+import { nd, useLang, useT } from '../../src/i18n';
 
-const DOCS = [
-  ['nidFront', 'National ID (front)'], ['nidBack', 'National ID (back)'], ['selfie', 'Your photo (selfie)'],
-  ['license', 'Driving licence'], ['vehiclePapers', 'Vehicle papers'],
-];
+const DOC_KEYS = ['nidFront', 'nidBack', 'selfie', 'license', 'vehiclePapers'];
 
-export default function Profile() {
-  const { user, logout } = useAuth();
+function Row({ icon, bg, title, sub, onPress, danger }) {
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 64 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
+        <Ionicons name={icon} size={20} color="#fff" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '700', fontSize: 15, color: danger ? colors.danger : colors.text }}>{title}</Text>
+        {sub ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{sub}</Text> : null}
+      </View>
+      {onPress && !danger ? <Ionicons name="chevron-forward" size={18} color={colors.muted} /> : null}
+    </Pressable>
+  );
+}
+
+export default function Account() {
+  const t = useT();
   const router = useRouter();
-  const setOnline = useDrive((s) => s.setOnline);
-  const reload = useDrive((s) => s.loadProfile);
-  const [f, setF] = useState(null);
-  const [types, setTypes] = useState([]);
+  const { user, logout } = useAuth();
+  const { profile, loadProfile, setOnline } = useDrive();
+  const { lang, setLang } = useLang();
   const [busy, setBusy] = useState(false);
+  useFocusEffect(useCallback(() => { loadProfile(); }, []));
 
-  useEffect(() => {
-    api.get('/driver/profile').then((p) => {
-      const d = p.driver || {};
-      setTypes(p.vehicleTypes || []);
-      setF({
-        vehicleTypeId: d.vehicleType?._id || d.vehicleType || '', plate: d.plate || '', vehicleModel: d.vehicleModel || '',
-        homeAddress: d.homeAddress || '', emergencyPhone: d.emergencyPhone || '', payout: d.payout || '',
-        rating: d.rating || 0, ratingCount: d.ratingCount || 0,
-        kyc: { nidFront: '', nidBack: '', selfie: '', license: '', vehiclePapers: '', ...(d.kyc || {}) },
-      });
-    }).catch((e) => Alert.alert('Could not load', e.message));
-  }, []);
-
-  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
-  const setDoc = (k, v) => setF((p) => ({ ...p, kyc: { ...p.kyc, [k]: v } }));
-
-  const save = async (submit) => {
-    setBusy(true);
-    try {
-      const d = await api.put('/driver/profile', {
-        vehicleTypeId: f.vehicleTypeId || undefined, plate: f.plate, vehicleModel: f.vehicleModel, homeAddress: f.homeAddress, emergencyPhone: f.emergencyPhone, payout: f.payout,
-        docs: Object.fromEntries(DOCS.map(([k]) => [k, f.kyc[k]])), submit: !!submit,
-      });
-      setF((p) => ({ ...p, kyc: { ...p.kyc, status: d.driver.kyc?.status, note: d.driver.kyc?.note } }));
-      reload();
-      Alert.alert(submit ? 'Sent for review' : 'Saved', submit ? 'We will check your documents soon.' : 'Your profile is updated.');
-    } catch (e) { Alert.alert('Could not save', e.message); } finally { setBusy(false); }
-  };
+  const d = profile?.driver || {};
+  const kyc = d.kyc || {};
+  const status = kyc.status || 'none';
+  const doneN = DOC_KEYS.filter((k) => kyc[k]).length;
   const out = () => { setOnline(false).catch(() => {}); logout(); };
-
-  if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
-  const status = f.kyc.status || 'none';
-  const locked = status === 'pending' || status === 'approved';
-  const ready = DOCS.every(([k]) => f.kyc[k]) && f.vehicleTypeId && f.plate.trim();
+  const typeName = d.vehicleType?.nameBn || d.vehicleType?.name || '';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Text style={{ fontSize: 26, fontWeight: '800', marginBottom: 14, color: colors.text }}>Profile</Text>
-      <View style={{ backgroundColor: '#fff', borderRadius: radius.md, padding: 18, alignItems: 'center', marginBottom: 14 }}>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{user?.name}</Text>
-        <Text style={{ color: colors.muted, marginBottom: 8 }}>{user?.phone}</Text>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={busy} onRefresh={async () => { setBusy(true); await loadProfile(); setBusy(false); }} />}>
+      <View style={{ backgroundColor: '#fff', padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
+          <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>{(user?.name || 'D').trim().charAt(0).toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{user?.name}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 4 }}>{user?.phone}</Text>
+          {d.ratingCount > 0 ? <Text style={{ color: '#7A5200', fontWeight: '700', fontSize: 12 }}>★ {nd(Number(d.rating).toFixed(2))} · {nd(d.ratingCount)} {t('ratings')}</Text> : null}
+        </View>
         <StatusPill status={status} />
-        {f.ratingCount > 0 ? <Text style={{ marginTop: 8, color: colors.text, fontWeight: '700' }}>★ {Number(f.rating).toFixed(1)} · {f.ratingCount} ratings</Text> : null}
-        {status === 'rejected' && f.kyc.note ? <Text style={{ color: colors.danger, marginTop: 8, textAlign: 'center' }}>{f.kyc.note}</Text> : null}
       </View>
+      {status === 'rejected' && kyc.note ? <Text style={{ color: colors.danger, marginHorizontal: 16, marginTop: 10 }}>{kyc.note}</Text> : null}
 
-      <Section title="Your vehicle" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-        {types.map((t) => {
-          const on = f.vehicleTypeId === t._id;
-          return (
-            <Pressable key={t._id} disabled={status === 'approved'} onPress={() => set('vehicleTypeId', t._id)} style={{ paddingHorizontal: 18, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : '#fff', borderWidth: 1, borderColor: on ? colors.primary : colors.border, opacity: status === 'approved' && !on ? 0.4 : 1 }}>
-              <Text style={{ fontWeight: '700', color: on ? '#fff' : colors.text }}>{t.nameBn || t.name}</Text>
-            </Pressable>
-          );
-        })}
+      <Pressable onPress={() => router.push('/documents')} style={{ margin: 16, marginBottom: 12, padding: 14, borderRadius: 16, backgroundColor: '#E3F5EA', borderWidth: 1.5, borderColor: '#BEE3CC', flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <Ionicons name="document-text" size={24} color="#fff" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '800', fontSize: 16, color: '#0E5A33' }}>{t('docsCard')}</Text>
+          <Text style={{ color: '#0E5A33', fontSize: 12 }}>{t('docsCardSub', { n: doneN })}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color="#0E5A33" />
+      </Pressable>
+
+      <View style={{ backgroundColor: '#fff' }}>
+        <Row icon="bicycle" bg="#4F6470" title={d.plate || t('vehicle')} sub={[typeName, d.vehicleModel].filter(Boolean).join(' · ') || t('setUp')} onPress={() => router.push('/documents')} />
+        <Row icon="cash" bg="#B31942" title={t('payout')} sub={d.payout || t('setUp')} onPress={() => router.push('/documents')} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
+            <Ionicons name="language" size={20} color="#fff" />
+          </View>
+          <Text style={{ flex: 1, fontWeight: '700', fontSize: 15, color: colors.text }}>{t('language')}</Text>
+          <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 999, padding: 3 }}>
+            {[['bn', 'বাংলা'], ['en', 'English']].map(([k, l]) => (
+              <Pressable key={k} onPress={() => setLang(k)} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, justifyContent: 'center', backgroundColor: lang === k ? colors.primary : 'transparent' }}>
+                <Text style={{ fontWeight: '700', color: lang === k ? '#fff' : colors.muted }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <Row icon="chatbubble-ellipses" bg="#2B7BE0" title={t('chatAdmin')} onPress={() => router.push('/support')} />
+        <Row icon="log-out" bg={colors.danger} title={t('logout')} onPress={out} danger />
       </View>
-      <Input label="Plate number" value={f.plate} onChangeText={(v) => set('plate', v)} placeholder="e.g. Dhaka Metro-Tha 11-1234" />
-      <Input label="Vehicle model (optional)" value={f.vehicleModel} onChangeText={(v) => set('vehicleModel', v)} />
-      <Input label="Home address" value={f.homeAddress} onChangeText={(v) => set('homeAddress', v)} />
-      <Input label="Emergency contact phone" value={f.emergencyPhone} onChangeText={(v) => set('emergencyPhone', v.replace(/[^0-9+]/g, ''))} keyboardType="phone-pad" />
-      <Input label="bKash / Nagad number for payouts" value={f.payout} onChangeText={(v) => set('payout', v)} keyboardType="phone-pad" />
-
-      <Section title="Documents" />
-      {DOCS.map(([k, label]) => <DocCard key={k} title={label} value={f.kyc[k]} onChange={(u) => setDoc(k, u)} locked={locked} />)}
-
-      <Button title="Save changes" variant="outline" onPress={() => save(false)} loading={busy} style={{ marginBottom: 10 }} />
-      {status !== 'approved' && status !== 'pending' ? <Button title={status === 'rejected' ? 'Send again for review' : 'Send for review'} onPress={() => save(true)} loading={busy} disabled={!ready} style={{ marginBottom: 14 }} /> : null}
-
-      <Button title="Chat with admin" variant="outline" onPress={() => router.push('/support')} style={{ marginBottom: 10 }} />
-      <Button title="Log out" variant="danger" onPress={out} />
     </ScrollView>
   );
 }

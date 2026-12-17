@@ -1,12 +1,15 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
 import { useAuth } from '../../src/store';
+import { useT } from '../../src/i18n';
+import Header from '../../src/Header';
 import { useDriveLive, useDrive } from '../../src/ride';
 import { startRing, stopRing } from '../../src/sound';
 
 export default function TabsLayout() {
+  const t = useT();
   const token = useAuth((s) => s.token);
   useDriveLive(token);
   const n = useDrive((s) => s.requests.filter((r) => !r.myBid).length);
@@ -20,16 +23,18 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        headerShown: true,
+        header: () => <Header />,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontWeight: '700' },
-        tabBarStyle: { height: 64, paddingBottom: 8, paddingTop: 6, borderTopColor: colors.border },
+        tabBarStyle: { height: 66, paddingBottom: 8, paddingTop: 6, borderTopColor: colors.border },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Rides', tabBarIcon: icon('car'), tabBarBadge: n > 0 && !busy ? n : undefined }} />
-      <Tabs.Screen name="earnings" options={{ title: 'Earnings', tabBarIcon: icon('wallet') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person') }} />
+      <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home'), tabBarBadge: n > 0 && !busy ? n : undefined }} />
+      <Tabs.Screen name="leaderboard" options={{ title: t('leaderboard'), tabBarIcon: icon('trophy') }} />
+      <Tabs.Screen name="earnings" options={{ title: t('earnings'), tabBarIcon: icon('wallet') }} />
+      <Tabs.Screen name="profile" options={{ title: t('account'), tabBarIcon: icon('person') }} />
     </Tabs>
   );
 }
