@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from './api';
 import { useAuth } from './store';
+import { useMed } from './med';
 import { colors, modes, radius, taka } from './theme';
 import { useT } from './i18n';
 
@@ -27,7 +28,7 @@ export default function MedicineHome() {
         <Ionicons name="search" size={20} color={colors.muted} />
         <Text style={{ marginLeft: 10, color: colors.muted, fontSize: 15 }}>{t('Search medicine by brand or generic name')}</Text>
       </Pressable>
-      <Pressable onPress={need(() => router.push('/medicine/new'))} style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#D9D6EE', borderLeftWidth: 4, borderLeftColor: M.accent, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable onPress={need(() => { useMed.getState().clear(); router.push('/medicine/new'); })} style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#D9D6EE', borderLeftWidth: 4, borderLeftColor: M.accent, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="document-text" size={28} color={M.accent} />
         </View>
