@@ -33,7 +33,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
         <Image source={require('../assets/logo.png')} style={{ width: 200, height: 167, alignSelf: 'center' }} resizeMode="contain" />
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>{ROLE === 'rider' ? 'Rider login' : 'Restaurant login'}</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>{ROLE === 'rider' ? 'Rider login' : 'Shop login'}</Text>
         <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>
           {ROLE === 'rider' ? 'Log in to start receiving delivery orders.' : 'Log in to receive and manage your orders.'}
         </Text>
