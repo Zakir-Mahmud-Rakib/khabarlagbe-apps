@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { api } from '../../src/api';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
@@ -177,6 +178,7 @@ function Riders({ rid, month, go }) {
 }
 
 function Expenses() {
+  const router = useRouter();
   const [ym, setYm] = useState(dhaka().toISOString().slice(0, 7));
   const [y, m] = ym.split('-').map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -217,7 +219,13 @@ function Expenses() {
                   <Text style={{ fontWeight: '800', color: colors.text }}>{e.category}</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>{[e.paidTo, new Date(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')}</Text>
                 </View>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: isOut ? RED : GREEN }}>{isOut ? '−' : '+'}{taka(e.amount)}</Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: isOut ? RED : GREEN }}>{isOut ? '−' : '+'}{taka(e.amount)}</Text>
+                  <View style={{ flexDirection: 'row', gap: 14, marginTop: 4 }}>
+                    <Text onPress={() => router.push({ pathname: '/entry-form', params: { kind: e.kind, edit: JSON.stringify({ _id: e._id, amount: e.amount, category: e.category, date: String(e.date).slice(0, 10), method: e.method, paidTo: e.paidTo, note: e.note }) } })} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>Edit</Text>
+                    <Text onPress={() => Alert.alert('Delete this entry?', `${e.category} · ${taka(e.amount)}`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.del(`/admin/accounts/expenses/${e._id}`); ex.refresh && ex.refresh(); } catch (err) { Alert.alert('Could not delete', err.message); } } }])} style={{ color: RED, fontWeight: '800', fontSize: 12 }}>Delete</Text>
+                  </View>
+                </View>
               </View>
             );
           })}

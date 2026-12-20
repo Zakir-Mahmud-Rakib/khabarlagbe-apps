@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
 import { Linking, Pressable, Switch, Text, View } from 'react-native';
 import { Ionicons } from '../../src/Icon';
 import { WebView } from 'react-native-webview';
@@ -38,7 +39,9 @@ const ago = (at, now) => {
 };
 
 export default function Riders() {
-  const { data, error, refreshing, refresh } = useLoad('/admin/riders/live', 8000);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  const { data, error, refreshing, refresh } = useLoad('/admin/riders/live', focused ? 8000 : 0);
   const params = useLocalSearchParams();
   const [onlyOn, setOnlyOn] = useState(false);
   useEffect(() => {
@@ -50,6 +53,7 @@ export default function Riders() {
   const rank = ['live', 'stale', 'offline', 'none'];
   const list = (data?.riders || []).filter((r) => !onlyOn || r.online).sort((a, b) => rank.indexOf(stateOf(a, now)) - rank.indexOf(stateOf(b, now)));
 
+  useEffect(() => { if (!focused) setReady(false); }, [focused]);
   useEffect(() => {
     if (!ready || !web.current) return;
     const pts = list.filter((r) => r.lat != null).map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, color: COLOR[stateOf(r, now)], busy: !!r.job }));
@@ -59,7 +63,7 @@ export default function Riders() {
   return (
     <Screen title="Riders" sub="Live map, updates every 8 seconds" refreshing={refreshing} onRefresh={refresh}>
       <View style={{ height: 320, borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: '#E9EFE4' }}>
-        <WebView ref={web} originWhitelist={['*']} source={{ html: HTML }} onLoadEnd={() => setReady(true)} javaScriptEnabled nestedScrollEnabled />
+        {focused ? <WebView ref={web} originWhitelist={['*']} source={{ html: HTML }} onLoadEnd={() => setReady(true)} onRenderProcessGone={() => setReady(false)} javaScriptEnabled nestedScrollEnabled /> : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
         <Text style={{ flex: 1, color: colors.muted, fontSize: 12 }}>Red ring = carrying an order</Text>
