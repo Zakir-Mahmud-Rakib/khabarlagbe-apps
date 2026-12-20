@@ -24,6 +24,7 @@ export const modes = {
   food: { grad: gradient, accent: colors.primary, soft: colors.primarySoft },
   grocery: { grad: ['#1E5A32', '#4F8F3A'], accent: '#2F6B3A', soft: '#E6F1E4' },
   ride: { grad: ['#12305A', '#1F7A8C'], accent: '#1F6F8B', soft: '#E3F1F6' },
+  medicine: { grad: ['#25236B', '#3D3A9E'], accent: '#3D3A9E', soft: '#EEEDF8' },
 };
 
 export const radius = { sm: 12, md: 20, lg: 24 };
