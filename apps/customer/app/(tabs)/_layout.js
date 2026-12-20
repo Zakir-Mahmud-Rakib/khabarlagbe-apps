@@ -25,8 +25,8 @@ function Bar({ state, navigation }) {
   const count = useCart((s) => s.items.reduce((n, x) => n + x.quantity, 0));
   const current = state.routes[state.index]?.name;
   const mode = useMode((s) => s.mode);
-  const A = modes[current === 'home' ? mode : 'food'].accent; // the bar takes the tab's colour on the home screen
-  const order = current === 'home' && mode === 'ride' ? RIDE_ORDER : current === 'home' && mode === 'medicine' ? MED_ORDER : ORDER;
+  const A = modes[mode].accent; // the bar takes the current mode's colour
+  const order = mode === 'ride' ? RIDE_ORDER : mode === 'medicine' ? MED_ORDER : ORDER;
 
   const go = (name) => {
     if (name === 'basket') return router.push('/cart');

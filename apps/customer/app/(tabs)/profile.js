@@ -150,7 +150,7 @@ export default function Profile() {
 
         <Group>
           <Row icon="location-outline" label={t('Saved addresses')} sub={t('Home, work and more')} onPress={() => router.push('/addresses')} />
-          <Row icon="receipt-outline" label={t('Order history')} sub={t('Track and reorder')} onPress={() => router.push('/orders')} />
+          <Row icon="receipt-outline" label={t('Order history')} sub={t('Track and reorder')} onPress={() => router.push('/order-history')} />
           <Row icon="gift-outline" label={t('Birthday')} sub={bday} open={panel === 'bday'} onPress={() => toggle('bday')} last={panel !== 'bday'} />
           {panel === 'bday' ? (
             <View style={{ paddingBottom: 16 }}>
