@@ -292,4 +292,6 @@ export default {
   'Could not read any medicine. The pharmacist will read the photo.': 'কোনো ওষুধ পড়া যায়নি। ফার্মাসিস্ট ছবি দেখে পড়বেন।',
   'Tap to add. Please check the name and strength.': 'ট্যাপ করে যোগ করুন। নাম ও পাওয়ার মিলিয়ে নিন।',
   'Read': 'পড়া হয়েছে',
+  'Read from your prescription: {n} days. You can change it.': 'প্রেসক্রিপশন থেকে পড়া: {n} দিন। চাইলে বদলান।',
+  '{n} per day': 'দিনে {n}টি', 'days': 'দিন',
 };
