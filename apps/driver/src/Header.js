@@ -1,4 +1,5 @@
 import { Alert, Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from './store';
@@ -14,6 +15,10 @@ export default function Header() {
   const { lang, setLang } = useLang();
   const kyc = profile?.driver?.kyc?.status || 'none';
   const toggle = async () => {
+    if (!online && kyc !== 'approved') {
+      Alert.alert(t('offline'), t('needApproval'), [{ text: t('cancel') || 'OK', style: 'cancel' }, { text: t('documents') || 'Documents', onPress: () => router.push('/documents') }]);
+      return;
+    }
     try { await setOnline(!online); } catch (e) { Alert.alert(t('couldNotUpdate'), e.message); }
   };
   return (
@@ -23,7 +28,7 @@ export default function Header() {
       </View>
       <Pressable
         onPress={toggle}
-        disabled={!!active || (!online && kyc !== 'approved')}
+        disabled={!!active}
         accessibilityRole="switch"
         accessibilityState={{ checked: online }}
         style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: online ? '#2E7D4F' : '#0F2A4D', borderRadius: 999, paddingLeft: 20, paddingRight: 5, height: 46, opacity: !online && kyc !== 'approved' ? 0.75 : 1 }}
