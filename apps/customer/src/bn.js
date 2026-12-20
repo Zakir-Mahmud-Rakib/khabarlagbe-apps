@@ -286,4 +286,5 @@ export default {
   'Could not cancel': 'বাতিল হয়নি',
   'Cancel request': 'অনুরোধ বাতিল',
   '{n} days': '{n} দিন',
+  'Requests': 'অনুরোধ',
 };
