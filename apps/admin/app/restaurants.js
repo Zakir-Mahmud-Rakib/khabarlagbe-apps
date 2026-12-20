@@ -33,6 +33,37 @@ function Pricing({ r, onDone }) {
   );
 }
 
+function Details({ r, onDone }) {
+  const [f, setF] = useState({ name: r.name || '', ownerName: r.owner?.name || '', phone: r.phone || '', address: r.address || '', cuisines: (r.cuisines || []).join(', '), openingTime: r.openingTime || '', closingTime: r.closingTime || '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => setF({ ...f, [k]: v });
+  const save = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      await api.patch(`/admin/restaurants/${r._id}/details`, f);
+      onDone();
+    } catch (e) {
+      setErr(e.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
+      <Input label="Shop name" value={f.name} onChangeText={set('name')} />
+      <Input label="Owner name" value={f.ownerName} onChangeText={set('ownerName')} />
+      <Input label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+      <Input label="Address" value={f.address} onChangeText={set('address')} />
+      <Input label="Cuisines / categories (comma separated)" value={f.cuisines} onChangeText={set('cuisines')} />
+      <Input label="Opening time (HH:MM)" value={f.openingTime} onChangeText={set('openingTime')} />
+      <Input label="Closing time (HH:MM)" value={f.closingTime} onChangeText={set('closingTime')} />
+      <ErrorText>{err}</ErrorText>
+      <Button small title="Save details" onPress={save} loading={busy} />
+    </View>
+  );
+}
+
 export default function Restaurants() {
   const router = useRouter();
   const { data, error, refreshing, refresh, reload } = useLoad('/admin/restaurants');
@@ -66,8 +97,12 @@ export default function Restaurants() {
             </View>
             <Switch value={!!r.isApproved} onValueChange={() => toggle(r)} trackColor={{ true: colors.primary }} />
           </View>
-          <Text onPress={() => setOpen(open === r._id ? null : r._id)} style={{ color: colors.primary, fontWeight: '800', marginTop: 10 }}>{open === r._id ? 'Close' : 'Commission and type'}</Text>
-          {open === r._id && <Pricing r={r} onDone={() => { setOpen(null); reload(); }} />}
+          <View style={{ flexDirection: 'row', gap: 20, marginTop: 10 }}>
+            <Text onPress={() => setOpen(open === r._id + 'p' ? null : r._id + 'p')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'p' ? 'Close' : 'Commission and type'}</Text>
+            <Text onPress={() => setOpen(open === r._id + 'd' ? null : r._id + 'd')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'd' ? 'Close' : 'Edit details'}</Text>
+          </View>
+          {open === r._id + 'p' && <Pricing r={r} onDone={() => { setOpen(null); reload(); }} />}
+          {open === r._id + 'd' && <Details r={r} onDone={() => { setOpen(null); reload(); }} />}
         </Card>
       ))}
     </SubScreen>
