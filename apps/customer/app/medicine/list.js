@@ -9,7 +9,7 @@ import { useT } from '../../src/i18n';
 const M = modes.medicine;
 const ST = { open: 'Waiting for prices', accepted: 'Ordered', cancelled: 'Cancelled', expired: 'Expired' };
 
-export default function MedicineList() {
+export default function MedicineList({ tab }) {
   const t = useT();
   const router = useRouter();
   const [list, setList] = useState(null);
@@ -18,7 +18,7 @@ export default function MedicineList() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View style={{ paddingTop: 52, paddingHorizontal: 12, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>
+        {tab ? <View style={{ width: 8 }} /> : <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>}
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{t('Your medicine requests')}</Text>
       </View>
       {list === null ? <ActivityIndicator color={M.accent} style={{ marginTop: 40 }} /> : (
