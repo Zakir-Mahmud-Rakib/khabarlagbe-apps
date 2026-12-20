@@ -320,5 +320,6 @@ export default {
   'Not this one? Choose another match': 'এটা নয়? অন্য মিল বাছুন',
   'Remove': 'মুছুন',
   'Done': 'ঠিক আছে',
-  'Not found in the list. The pharmacist will read it from the photo.': 'তালিকায় পাওয়া যায়নি। ফার্মাসিস্ট ছবি থেকে পড়ে নেবেন।',
+  'New medicine': 'নতুন ওষুধ',
+  'Medicine name': 'ওষুধের নাম',
 };
