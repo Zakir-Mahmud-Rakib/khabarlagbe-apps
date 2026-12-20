@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { api } from '../../src/api';
@@ -22,25 +22,28 @@ export default function NewMedicineRequest() {
   const setQty = useMed((s) => s.setQty);
   const remove = useMed((s) => s.remove);
   const clear = useMed((s) => s.clear);
+  const patch = useMed((s) => s.patch);
+  const swap = useMed((s) => s.swap);
+  const add = useMed((s) => s.add);
+  const [step, setStep] = useState(wanted.length ? 2 : 1);
   const [photos, setPhotos] = useState([]); // [{id,url}]
   const [busy, setBusy] = useState(false);
   const [days, setDays] = useState(7);
+  const [customDays, setCustomDays] = useState(false);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
-  const [scan, setScan] = useState(null); // null | 'busy' | list | {error}
-  const [perDay, setPerDay] = useState({}); // medicineId -> doses per day read from the prescription
-  const [daysRead, setDaysRead] = useState(0); // days found on the prescription
-  const add = useMed((st) => st.add);
+  const [scan, setScan] = useState(null); // null | 'busy' | 'done' | {error}
+  const [edit, setEdit] = useState(null); // medicineId being edited
   const needsRx = wanted.some((w) => w.rx);
+  const counted = (m) => /tab|cap/i.test(m.form || ''); // tablets and capsules are counted per day
+  const dose = (p) => String(p || '').split('+').reduce((a, x) => a + (Number(x) || 0), 0);
+  const daysOf = (w) => w.days || days;
+  const qtyOf = (w) => (w.pattern && counted(w) && dose(w.pattern) > 0 ? Math.max(1, Math.min(999, Math.ceil(dose(w.pattern) * daysOf(w)))) : w.qty);
+  const mealText = (x) => (x === 'before' ? t('Before meal') : x === 'after' ? t('After meal') : x === 'with' ? t('With food') : '');
+  const lineText = (w) => [w.pattern, mealText(w.meal), w.pattern || w.days ? t('{n} days', { n: daysOf(w) }) : ''].filter(Boolean).join(' · ') || t('Tap the pencil to add dose and days');
 
-  const addPhoto = async () => {
+  const addPhoto = async (camera) => {
     if (photos.length >= 5) return;
-    const camera = await new Promise((res) => Alert.alert(t('Prescription photo'), t('Where is the photo?'), [
-      { text: t('Take photo'), onPress: () => res(true) },
-      { text: t('Gallery'), onPress: () => res(false) },
-      { text: t('Cancel'), style: 'cancel', onPress: () => res(null) },
-    ], { cancelable: true, onDismiss: () => res(null) }));
-    if (camera === null) return;
     try {
       const uri = await choosePhoto({ camera });
       if (!uri) return;
@@ -55,29 +58,29 @@ export default function NewMedicineRequest() {
     setScan('busy');
     try {
       const d = await api.post('/rx/scan', { imageId });
-      setScan(d.items.filter((i) => i.matches.length));
-      if (d.days) { setDays(d.days); setDaysRead(d.days); }
+      if (d.days) { setDays(d.days); setCustomDays(![7, 15, 30].includes(d.days)); }
+      for (const it of d.items.filter((i) => i.matches.length)) {
+        add(it.matches[0], { pattern: it.pattern || '', meal: it.meal || '', days: it.days || 0, alts: it.matches.slice(1), readAs: it.read });
+      }
+      setScan('done');
     } catch (e) { setScan({ error: e.message }); }
   };
-  const counted = (m) => /tab|cap/i.test(m.form || ''); // tablets and capsules are counted per day
-  const pick = (m, pd) => {
-    add(m);
-    if (pd && counted(m)) { setPerDay((x) => ({ ...x, [m.id]: pd })); setQty(m.id, pd * days); }
-  };
-  const chooseDays = (d) => {
-    setDays(d);
-    wanted.forEach((w) => { if (perDay[w.medicineId] && counted(w)) setQty(w.medicineId, perDay[w.medicineId] * d); });
+
+  const goNext = () => {
+    if (!photos.length && !wanted.length) return Alert.alert(t('Add a prescription photo or choose medicines'));
+    setStep(2);
   };
 
   const send = async () => {
     if (!loc) return Alert.alert(t('Choose your delivery address first'));
     if (!photos.length && !wanted.length) return Alert.alert(t('Add a prescription photo or choose medicines'));
-    if (needsRx && !photos.length) return Alert.alert(t('A prescription photo is needed for medicines marked Rx'));
+    if (needsRx && !photos.length) return Alert.alert(t('A prescription photo is needed for: {names}', { names: wanted.filter((w) => w.rx).map((w) => w.name).slice(0, 4).join(', ') }));
+    if (scan === 'busy') return Alert.alert(t('Reading the prescription…'));
     setSending(true);
     try {
       const d = await api.post('/rx', {
         images: photos.map((p) => p.id), days: photos.length ? days : undefined, note: note.trim(),
-        wanted: wanted.map((w) => ({ medicineId: w.medicineId, qty: w.qty })),
+        wanted: wanted.map((w) => ({ medicineId: w.medicineId, qty: qtyOf(w), instruction: [w.pattern, mealText(w.meal), w.pattern || w.days ? `${daysOf(w)} days` : ''].filter(Boolean).join(' · ') })),
         address: { line: loc.label, lat: loc.lat, lng: loc.lng, phone: user?.phone },
       });
       clear();
@@ -85,105 +88,165 @@ export default function NewMedicineRequest() {
     } catch (e) { Alert.alert(t('Could not send'), e.message); } finally { setSending(false); }
   };
 
-  const Sec = ({ n, title, children }) => (
-    <View style={{ marginBottom: 20 }}>
-      <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 8 }}>{n}. {title}</Text>
-      {children}
+  const ed = wanted.find((w) => w.medicineId === edit);
+  const PATTERNS = ['1+0+0', '0+0+1', '1+0+1', '1+1+1', '0+1+0'];
+  const Chip = ({ on, label, onPress }) => (
+    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, marginRight: 8, marginBottom: 8, backgroundColor: on ? M.accent : '#fff', borderWidth: 1, borderColor: on ? M.accent : '#E2E0F0' }}>
+      <Text style={{ fontWeight: on ? '700' : '500', color: on ? '#fff' : colors.text, fontSize: 14 }}>{label}</Text>
+    </Pressable>
+  );
+  const Round = ({ icon, onPress, solid }) => (
+    <Pressable onPress={onPress} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: solid ? M.accent : M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={20} color={solid ? '#fff' : M.accent} /></Pressable>
+  );
+  const Header = ({ title, n, back }) => (
+    <View style={{ paddingTop: 52, paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#ECE9E3' }}>
+      <Pressable onPress={back} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>
+      <View style={{ marginLeft: 4 }}>
+        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{title}</Text>
+        <Text style={{ fontSize: 12.5, color: colors.muted }}>{t('Step {n} of 4', { n })}</Text>
+      </View>
     </View>
   );
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
-      <View style={{ paddingTop: 52, paddingHorizontal: 12, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginLeft: 4 }}>{t('Medicine request')}</Text>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
-        <Sec n={1} title={t('Prescription photo')}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+  const Btn = ({ label, onPress, disabled, loading }) => (
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 26, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Pressable disabled={disabled} onPress={onPress} style={{ height: 50, borderRadius: 16, backgroundColor: disabled ? '#A9A7D4' : M.accent, alignItems: 'center', justifyContent: 'center' }}>
+        {loading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{label}</Text>}
+      </Pressable>
+    </View>
+  );
+
+  if (step === 1) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.page }}>
+        <Header title={t('Upload prescription')} n={1} back={() => router.back()} />
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
             {photos.map((p, i) => (
               <View key={p.id} style={{ marginRight: 10 }}>
-                <Image source={authSource(p.url)} style={{ width: 96, height: 120, borderRadius: 12, backgroundColor: '#EEE' }} />
-                <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={14} color="#fff" /></Pressable>
+                <Image source={authSource(p.url)} style={{ width: 150, height: 200, borderRadius: 18, backgroundColor: '#E6EEDA' }} />
+                <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} style={{ position: 'absolute', top: -6, right: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={15} color="#fff" /></Pressable>
               </View>
             ))}
             {photos.length < 5 && (
-              <Pressable onPress={addPhoto} style={{ width: 96, height: 120, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: M.accent, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}>
-                {busy ? <ActivityIndicator color={M.accent} /> : <><Ionicons name="camera" size={28} color={M.accent} /><Text style={{ color: M.accent, fontWeight: '700', fontSize: 12, marginTop: 4 }}>{t('Add photo')}</Text></>}
-              </Pressable>
+              <View style={{ width: photos.length ? 150 : 330, height: 200, borderRadius: 18, backgroundColor: '#E6EEDA', alignItems: 'center', justifyContent: 'center' }}>
+                {busy ? <ActivityIndicator color={M.accent} /> : <><Ionicons name="document-text-outline" size={44} color="#7E946A" /><Text style={{ color: '#5E7350', marginTop: 8, fontWeight: '600', textAlign: 'center', paddingHorizontal: 12 }}>{t('Clear photo. The doctor’s name and date should be visible.')}</Text></>}
+              </View>
             )}
           </ScrollView>
-          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>{t('Clear photo. The doctor’s name and date should be visible. Only pharmacies that can bid on your request see it.')}</Text>
-        </Sec>
-        {scan ? (
-          <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#D9D6EE', borderLeftWidth: 4, borderLeftColor: M.accent, padding: 14, marginBottom: 20 }}>
-            <Text style={{ fontWeight: '800', color: colors.text }}>{t('Medicines read from your prescription')}</Text>
-            {scan && scan.error ? <Text style={{ color: colors.muted, marginTop: 6 }}>{scan.error}</Text> : scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : scan.length === 0 ? <Text style={{ color: colors.muted, marginTop: 6 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : (
-              <>
-                <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2, marginBottom: 6 }}>{t('Tap to add. Please check the name and strength.')}</Text>
-                {scan.map((it, k) => (
-                  <View key={k} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#EFEAF6', paddingVertical: 8 }}>
-                    <Text style={{ fontSize: 12, color: colors.muted }}>{t('Read')}: {it.read}{it.perDay ? ` · ${t('{n} per day', { n: it.perDay })} × ${days} ${t('days')} = ${it.perDay * days}` : ''}</Text>
-                    {it.matches.slice(0, 3).map((m) => {
-                      const on = wanted.some((w) => w.medicineId === m.id);
-                      return (
-                        <Pressable key={m.id} onPress={() => (on ? remove(m.id) : pick(m, it.perDay))} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
-                          <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={M.accent} />
-                          <View style={{ flex: 1, marginLeft: 8 }}>
-                            <Text style={{ fontWeight: '700', color: colors.text }}>{m.brand} <Text style={{ fontWeight: '400', color: colors.muted }}>{m.strength}</Text></Text>
-                            <Text style={{ fontSize: 12, color: colors.muted }}>{m.generic} · {m.form}</Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ))}
-              </>
-            )}
+          <View style={{ flexDirection: 'row', marginBottom: 18 }}>
+            {[[true, 'camera-outline', 'Camera'], [false, 'images-outline', 'Gallery']].map(([cam, ic, lb]) => (
+              <Pressable key={lb} disabled={busy || photos.length >= 5} onPress={() => addPhoto(cam)} style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: M.accent, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginRight: cam ? 10 : 0 }}>
+                <Ionicons name={ic} size={20} color={M.accent} /><Text style={{ color: M.accent, fontWeight: '700', marginLeft: 8 }}>{t(lb)}</Text>
+              </Pressable>
+            ))}
           </View>
-        ) : null}
-        {photos.length > 0 && (
-          <Sec n={2} title={t('How many days of medicine?')}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {DAYS.map((d) => (
-                <Pressable key={d} onPress={() => chooseDays(d)} style={{ minWidth: 54, height: 42, borderRadius: 12, marginRight: 8, marginBottom: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: days === d ? M.accent : '#fff', borderWidth: 1, borderColor: days === d ? M.accent : '#E7E3EE' }}>
-                  <Text style={{ fontWeight: '700', color: days === d ? '#fff' : colors.text }}>{d}</Text>
-                </Pressable>
-              ))}
+          <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 10 }}>{t('How many days of medicine?')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {[7, 15, 30].map((d) => <Chip key={d} on={!customDays && days === d} label={t('{n} days', { n: d })} onPress={() => { setCustomDays(false); setDays(d); }} />)}
+            <Chip on={customDays} label={t('Other')} onPress={() => setCustomDays(true)} />
+          </View>
+          {customDays ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+              <Round icon="remove" onPress={() => setDays(Math.max(1, days - 1))} />
+              <Text style={{ width: 90, textAlign: 'center', fontWeight: '800', fontSize: 16 }}>{t('{n} days', { n: days })}</Text>
+              <Round icon="add" solid onPress={() => setDays(Math.min(90, days + 1))} />
             </View>
-            <Text style={{ fontSize: 12, color: colors.muted }}>{daysRead && days === daysRead ? t('Read from your prescription: {n} days. You can change it.', { n: daysRead }) : t('The pharmacist works out the quantity from the prescription and these days.')}</Text>
-          </Sec>
-        )}
-        <Sec n={photos.length ? 3 : 2} title={t('Medicines you chose')}>
-          {wanted.length === 0 ? <Text style={{ color: colors.muted }}>{t('None. You can search and add medicines.')}</Text> : wanted.map((w) => (
-            <View key={w.medicineId} style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E7E3EE', padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: colors.text }}>{w.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{w.strength}</Text></Text>
-                <Text style={{ fontSize: 12, color: colors.muted }}>{w.generic} · {w.form}{w.rx ? ' · Rx' : ''}</Text>
-              </View>
-              <Pressable onPress={() => setQty(w.medicineId, w.qty - 1)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={18} color={M.accent} /></Pressable>
-              <Text style={{ width: 34, textAlign: 'center', fontWeight: '800' }}>{w.qty}</Text>
-              <Pressable onPress={() => setQty(w.medicineId, w.qty + 1)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: M.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={18} color="#fff" /></Pressable>
-              <Pressable onPress={() => remove(w.medicineId)} style={{ marginLeft: 8 }}><Ionicons name="trash-outline" size={20} color={colors.danger} /></Pressable>
+          ) : null}
+          <TextInput value={note} onChangeText={setNote} placeholder={t('Tell the pharmacy anything (optional)')} placeholderTextColor={colors.muted} multiline style={{ backgroundColor: '#fff', borderRadius: 14, minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, marginTop: 6 }} />
+          <Pressable onPress={() => router.push('/medicine/search')} style={{ marginTop: 18 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center' }}>{t('No prescription? Choose medicines from the list')}</Text></Pressable>
+        </ScrollView>
+        <Btn label={t('Next: read the photo')} onPress={goNext} disabled={busy} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
+      <Header title={t('What was read from the photo')} n={2} back={() => (photos.length || !wanted.length ? setStep(1) : router.back())} />
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
+        <View style={{ backgroundColor: '#FFF3CD', borderRadius: 14, padding: 12, flexDirection: 'row', marginBottom: 12 }}>
+          <Ionicons name="alert-circle-outline" size={20} color="#6B5200" />
+          <Text style={{ flex: 1, marginLeft: 8, fontSize: 12.5, lineHeight: 18, color: '#6B5200' }}>{t('AI can misread. If something is wrong, tap the pencil to fix it. The pharmacy will also check.')}</Text>
+        </View>
+        {scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : null}
+        {scan && scan.error ? <Text style={{ color: colors.muted, padding: 8 }}>{scan.error}</Text> : null}
+        {scan === 'done' && wanted.length === 0 ? <Text style={{ color: colors.muted, padding: 8 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : null}
+        {wanted.map((w) => (
+          <View key={w.medicineId} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', elevation: 1 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EDECF8', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="medical-outline" size={20} color={M.accent} /></View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{w.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{w.strength}</Text>{w.rx ? <Text style={{ color: colors.danger, fontSize: 12 }}>  Rx</Text> : null}</Text>
+              <Text style={{ fontSize: 12.5, color: colors.muted, marginTop: 1 }}>{lineText(w)}</Text>
+              <Text style={{ fontSize: 12, color: M.accent, marginTop: 1 }}>{t('Quantity: {n}', { n: qtyOf(w) })}</Text>
             </View>
-          ))}
-          <Pressable onPress={() => router.push('/medicine/search')}><Text style={{ color: M.accent, fontWeight: '700', marginTop: 4 }}>+ {t('Search and add medicine')}</Text></Pressable>
-        </Sec>
-        <Sec n={photos.length ? 4 : 3} title={t('Note (optional)')}>
-          <TextInput value={note} onChangeText={setNote} placeholder={t('e.g. Square brand if possible')} placeholderTextColor={colors.muted} style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E7E3EE', height: 48, paddingHorizontal: 14, color: colors.text }} />
-        </Sec>
-        <Sec n={photos.length ? 5 : 4} title={t('Deliver to')}>
-          <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E7E3EE', padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable onPress={() => setEdit(w.medicineId)} style={{ padding: 8 }}><Ionicons name="create-outline" size={22} color={colors.muted} /></Pressable>
+          </View>
+        ))}
+        <Pressable onPress={() => router.push('/medicine/search')} style={{ padding: 8 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center', fontSize: 13 }}>+ {t('Add a medicine yourself')}</Text></Pressable>
+        <View style={{ marginTop: 14 }}>
+          <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 8 }}>{t('Deliver to')}</Text>
+          <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
             <Ionicons name="location" size={22} color={M.accent} />
             <Text style={{ marginLeft: 10, flex: 1, color: colors.text }} numberOfLines={2}>{loc?.label || t('Finding you…')}</Text>
           </View>
           <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>{t('Change the address from the Home screen.')}</Text>
-        </Sec>
+        </View>
       </ScrollView>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 26, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <Pressable disabled={sending || busy} onPress={send} style={{ height: 52, borderRadius: 12, backgroundColor: sending || busy ? '#A9A7D4' : M.accent, alignItems: 'center', justifyContent: 'center' }}>
-          {sending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{t('Send to nearby pharmacies')}</Text>}
-        </Pressable>
-      </View>
+      <Btn label={t('Send to nearby pharmacies')} onPress={send} disabled={sending || busy} loading={sending} />
+      <Modal visible={!!ed} transparent animationType="slide" onRequestClose={() => setEdit(null)}>
+        <Pressable onPress={() => setEdit(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.4)' }} />
+        {ed ? (
+          <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30, maxHeight: '80%' }}>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{ed.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{ed.strength}</Text></Text>
+              <Text style={{ fontSize: 12.5, color: colors.muted, marginBottom: 12 }}>{ed.generic} · {ed.form}{ed.readAs ? `  ·  ${t('Read')}: ${ed.readAs}` : ''}</Text>
+              {counted(ed) ? (
+                <>
+                  <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t('How to take (morning + noon + night)')}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {PATTERNS.map((p) => <Chip key={p} on={ed.pattern === p} label={p} onPress={() => patch(ed.medicineId, { pattern: ed.pattern === p ? '' : p })} />)}
+                  </View>
+                  <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t('With food')}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {[['before', 'Before meal'], ['after', 'After meal'], ['with', 'With food']].map(([k, lb]) => <Chip key={k} on={ed.meal === k} label={t(lb)} onPress={() => patch(ed.medicineId, { meal: ed.meal === k ? '' : k })} />)}
+                  </View>
+                  <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t('Days')}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
+                    <Round icon="remove" onPress={() => patch(ed.medicineId, { days: Math.max(1, daysOf(ed) - 1) })} />
+                    <Text style={{ width: 90, textAlign: 'center', fontWeight: '800', fontSize: 16 }}>{t('{n} days', { n: daysOf(ed) })}</Text>
+                    <Round icon="add" solid onPress={() => patch(ed.medicineId, { days: Math.min(90, daysOf(ed) + 1) })} />
+                  </View>
+                </>
+              ) : null}
+              {!(ed.pattern && counted(ed)) ? (
+                <>
+                  <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t('Quantity')}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
+                    <Round icon="remove" onPress={() => setQty(ed.medicineId, ed.qty - 1)} />
+                    <Text style={{ width: 60, textAlign: 'center', fontWeight: '800', fontSize: 16 }}>{ed.qty}</Text>
+                    <Round icon="add" solid onPress={() => setQty(ed.medicineId, ed.qty + 1)} />
+                  </View>
+                </>
+              ) : <Text style={{ color: M.accent, fontWeight: '700', marginBottom: 14 }}>{t('Quantity: {n}', { n: qtyOf(ed) })}</Text>}
+              {(ed.alts || []).length ? (
+                <>
+                  <Text style={{ fontWeight: '700', marginBottom: 6 }}>{t('Not this one? Choose another match')}</Text>
+                  {ed.alts.map((m) => (
+                    <Pressable key={m.id} onPress={() => { swap(ed.medicineId, m); patch(m.id, { alts: [] }); setEdit(m.id); }} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EFEAF6' }}>
+                      <Text style={{ fontWeight: '700', color: colors.text }}>{m.brand} <Text style={{ fontWeight: '400', color: colors.muted }}>{m.strength}</Text></Text>
+                      <Text style={{ fontSize: 12, color: colors.muted }}>{m.generic} · {m.form}</Text>
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
+              <View style={{ flexDirection: 'row', marginTop: 16 }}>
+                <Pressable onPress={() => { remove(ed.medicineId); setEdit(null); }} style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: colors.danger, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ color: colors.danger, fontWeight: '700' }}>{t('Remove')}</Text></Pressable>
+                <Pressable onPress={() => setEdit(null)} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: M.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{t('Done')}</Text></Pressable>
+              </View>
+            </ScrollView>
+          </View>
+        ) : null}
+      </Modal>
     </View>
   );
 }
