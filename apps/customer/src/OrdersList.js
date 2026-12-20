@@ -122,7 +122,7 @@ export default function OrdersList({ all: showAll = false }) {
               <Text style={{ textAlign: 'center', marginTop: 10, color: error ? colors.danger : colors.muted }}>{error || (filter === 'all' ? 'No orders yet. Your first order will show up here.' : 'Nothing here')}</Text>
               {filter === 'all' && !error ? (
                 <Pressable onPress={() => router.push('/home')} style={{ marginTop: 14, height: 44, paddingHorizontal: 22, borderRadius: radius.md, backgroundColor: colors.primary, justifyContent: 'center' }}>
-                  <Text style={{ color: '#fff', fontWeight: '800' }}>Browse restaurants</Text>
+                  <Text style={{ color: '#fff', fontWeight: '800' }}>{showAll || mode === 'food' || mode === 'ride' ? 'Browse restaurants' : mode === 'grocery' ? 'Browse shops' : 'Request medicine'}</Text>
                 </Pressable>
               ) : null}
             </View>
