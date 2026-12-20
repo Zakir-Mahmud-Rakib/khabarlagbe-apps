@@ -27,7 +27,9 @@ export default function NewMedicineRequest() {
   const [days, setDays] = useState(7);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
-  const [scan, setScan] = useState(null); // null | 'busy' | {items}
+  const [scan, setScan] = useState(null); // null | 'busy' | list | {error}
+  const [perDay, setPerDay] = useState({}); // medicineId -> doses per day read from the prescription
+  const [daysRead, setDaysRead] = useState(0); // days found on the prescription
   const add = useMed((st) => st.add);
   const needsRx = wanted.some((w) => w.rx);
 
@@ -51,9 +53,21 @@ export default function NewMedicineRequest() {
 
   const readRx = async (imageId) => {
     setScan('busy');
-    try { setScan((await api.post('/rx/scan', { imageId })).items.filter((i) => i.matches.length)); } catch { setScan(null); }
+    try {
+      const d = await api.post('/rx/scan', { imageId });
+      setScan(d.items.filter((i) => i.matches.length));
+      if (d.days) { setDays(d.days); setDaysRead(d.days); }
+    } catch (e) { setScan({ error: e.message }); }
   };
-  const pick = (m) => { add(m); };
+  const counted = (m) => /tab|cap/i.test(m.form || ''); // tablets and capsules are counted per day
+  const pick = (m, pd) => {
+    add(m);
+    if (pd && counted(m)) { setPerDay((x) => ({ ...x, [m.id]: pd })); setQty(m.id, pd * days); }
+  };
+  const chooseDays = (d) => {
+    setDays(d);
+    wanted.forEach((w) => { if (perDay[w.medicineId] && counted(w)) setQty(w.medicineId, perDay[w.medicineId] * d); });
+  };
 
   const send = async () => {
     if (!loc) return Alert.alert(t('Choose your delivery address first'));
@@ -103,16 +117,16 @@ export default function NewMedicineRequest() {
         {scan ? (
           <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#D9D6EE', borderLeftWidth: 4, borderLeftColor: M.accent, padding: 14, marginBottom: 20 }}>
             <Text style={{ fontWeight: '800', color: colors.text }}>{t('Medicines read from your prescription')}</Text>
-            {scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : scan.length === 0 ? <Text style={{ color: colors.muted, marginTop: 6 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : (
+            {scan && scan.error ? <Text style={{ color: colors.muted, marginTop: 6 }}>{scan.error}</Text> : scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : scan.length === 0 ? <Text style={{ color: colors.muted, marginTop: 6 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : (
               <>
                 <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2, marginBottom: 6 }}>{t('Tap to add. Please check the name and strength.')}</Text>
                 {scan.map((it, k) => (
                   <View key={k} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#EFEAF6', paddingVertical: 8 }}>
-                    <Text style={{ fontSize: 12, color: colors.muted }}>{t('Read')}: {it.read}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{t('Read')}: {it.read}{it.perDay ? ` · ${t('{n} per day', { n: it.perDay })} × ${days} ${t('days')} = ${it.perDay * days}` : ''}</Text>
                     {it.matches.slice(0, 3).map((m) => {
                       const on = wanted.some((w) => w.medicineId === m.id);
                       return (
-                        <Pressable key={m.id} onPress={() => (on ? remove(m.id) : pick(m))} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                        <Pressable key={m.id} onPress={() => (on ? remove(m.id) : pick(m, it.perDay))} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                           <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={M.accent} />
                           <View style={{ flex: 1, marginLeft: 8 }}>
                             <Text style={{ fontWeight: '700', color: colors.text }}>{m.brand} <Text style={{ fontWeight: '400', color: colors.muted }}>{m.strength}</Text></Text>
@@ -131,12 +145,12 @@ export default function NewMedicineRequest() {
           <Sec n={2} title={t('How many days of medicine?')}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {DAYS.map((d) => (
-                <Pressable key={d} onPress={() => setDays(d)} style={{ minWidth: 54, height: 42, borderRadius: 12, marginRight: 8, marginBottom: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: days === d ? M.accent : '#fff', borderWidth: 1, borderColor: days === d ? M.accent : '#E7E3EE' }}>
+                <Pressable key={d} onPress={() => chooseDays(d)} style={{ minWidth: 54, height: 42, borderRadius: 12, marginRight: 8, marginBottom: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: days === d ? M.accent : '#fff', borderWidth: 1, borderColor: days === d ? M.accent : '#E7E3EE' }}>
                   <Text style={{ fontWeight: '700', color: days === d ? '#fff' : colors.text }}>{d}</Text>
                 </Pressable>
               ))}
             </View>
-            <Text style={{ fontSize: 12, color: colors.muted }}>{t('The pharmacist works out the quantity from the prescription and these days.')}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{daysRead && days === daysRead ? t('Read from your prescription: {n} days. You can change it.', { n: daysRead }) : t('The pharmacist works out the quantity from the prescription and these days.')}</Text>
           </Sec>
         )}
         <Sec n={photos.length ? 3 : 2} title={t('Medicines you chose')}>
