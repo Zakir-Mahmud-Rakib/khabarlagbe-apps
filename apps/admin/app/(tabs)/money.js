@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
@@ -10,7 +10,7 @@ import { colors, taka } from '../../src/theme';
 
 const RED = '#B3282D';
 const GREEN = '#0A6B37';
-const TABS = [['overview', 'Overview'], ['restaurants', 'Restaurants'], ['riders', 'Riders'], ['expenses', 'Expenses'], ['ledger', 'Ledger']];
+const TABS = [['overview', 'Overview'], ['restaurants', 'Restaurants'], ['riders', 'Riders'], ['expenses', 'Expenses'], ['ledger', 'Recent']];
 const dhaka = () => new Date(Date.now() + 6 * 3600 * 1000);
 
 function IconLine({ icon, tint, bg, label, value }) {
@@ -85,43 +85,55 @@ function Overview({ sum, rest }) {
   );
 }
 
-function Restaurants({ rest, go, setTab, setQ }) {
-  const rs = rest.data?.restaurants;
-  if (!rs) return <Empty icon="⏳" text="Loading…" />;
-  const owe = rs.reduce((t, r) => t + Math.max(0, r.balance), 0);
-  const paid = rs.reduce((t, r) => t + (r.paid || 0), 0);
+function Restaurants({ rest, go }) {
+  const router = useRouter();
+  const [find, setFind] = useState('');
+  const all = rest.data?.restaurants;
+  if (!all) return <Empty icon="⏳" text="Loading…" />;
+  const owe = all.reduce((t, r) => t + Math.max(0, r.balance), 0);
+  const paid = all.reduce((t, r) => t + (r.paid || 0), 0);
+  const rs = [...all].filter((r) => !find.trim() || r.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => b.balance - a.balance);
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
-        <Mini label="We owe restaurants" value={taka(owe)} />
+        <Mini label="We owe shops" value={taka(owe)} color={colors.primary} />
         <Mini label="Paid so far" value={taka(paid)} />
       </View>
-      {rs.map((r) => (
-        <Card key={r._id}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="storefront" size={22} color={colors.primary} />
+      <TextInput value={find} onChangeText={setFind} placeholder="Search shop" placeholderTextColor={colors.muted} style={{ height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 12, marginBottom: 10, color: colors.text }} />
+      {rs.map((r) => {
+        const due = Math.max(0, r.balance);
+        return (
+          <Card key={r._id} style={{ padding: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 15 }}>{(r.name || '?').trim().charAt(0).toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: colors.text }} numberOfLines={1}>{r.name}</Text>
+                <Text style={{ fontSize: 11, color: colors.muted }}>Commission {r.effectivePct}%</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 10, color: colors.muted }}>We owe</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: due ? colors.primary : colors.muted }}>{taka(due)}</Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', color: colors.text }}>{r.name}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>Commission {r.effectivePct}%</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <Pressable onPress={due ? () => go({ kind: 'restaurant', id: r._id, name: r.name, owe: String(due) }) : undefined} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: due ? colors.primary : '#F3EEE8' }}>
+                <Text style={{ fontWeight: '800', fontSize: 13, color: due ? '#fff' : '#B5ABA1' }}>Pay</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push({ pathname: '/ledger', params: { party: 'restaurant', id: r._id, name: r.name } })} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
+                <Text style={{ fontWeight: '800', fontSize: 13, color: colors.primary }}>Ledger</Text>
+              </Pressable>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontSize: 12, color: colors.muted }}>We owe</Text>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{taka(Math.max(0, r.balance))}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-            <Btn solid title="Pay restaurant" onPress={() => go({ kind: 'restaurant', id: r._id, name: r.name, owe: String(Math.max(0, r.balance)) })} />
-            <Btn title="Ledger" onPress={() => { setQ(r.name); setTab('ledger'); }} />
-          </View>
-        </Card>
-      ))}
+          </Card>
+        );
+      })}
     </>
   );
 }
 
-function Riders({ rid, month, go, setTab, setQ }) {
+function Riders({ rid, month, go }) {
+  const router = useRouter();
   const rs = rid.data?.riders;
   if (!rs) return <Empty icon="⏳" text="Loading…" />;
   const cash = rs.reduce((t, r) => t + Math.max(0, r.cashOwed || 0), 0);
@@ -154,7 +166,8 @@ function Riders({ rid, month, go, setTab, setQ }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-            <Btn title="Cash handed in" onPress={() => go({ kind: 'collect', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
+            <Btn title="Ledger" onPress={() => router.push({ pathname: '/ledger', params: { party: 'rider', id: r._id, name: r.name } })} />
+            <Btn title="Cash in" onPress={() => go({ kind: 'collect', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
             <Btn solid title="Pay monthly" onPress={() => go({ kind: 'payout', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
           </View>
         </Card>
@@ -291,11 +304,11 @@ export default function Money() {
         <Chips items={TABS} value={tab} onChange={setTab} />
         <ErrorText>{sum.error}</ErrorText>
         {tab === 'overview' && <Overview sum={sum} rest={rest} />}
-        {tab === 'restaurants' && <Restaurants rest={rest} go={go} setTab={setTab} setQ={setQ} />}
-        {tab === 'riders' && <Riders rid={rid} month={month} go={go} setTab={setTab} setQ={setQ} />}
+        {tab === 'restaurants' && <Restaurants rest={rest} go={go} />}
+        {tab === 'riders' && <Riders rid={rid} month={month} go={go} />}
         {tab === 'expenses' && <Expenses />}
         {tab === 'ledger' && <Ledger q={q} setQ={setQ} />}
-        <View style={{ height: 72 }} />
+        <View style={{ height: 96 }} />
       </Screen>
       <Pressable
         onPress={() => router.push('/entry')}
