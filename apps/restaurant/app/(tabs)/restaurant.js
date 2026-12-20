@@ -1,3 +1,5 @@
+import { useLabels, useShop } from '../../src/shop';
+import LocationPick from '../../src/LocationPick';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -64,6 +66,9 @@ export default function RestaurantTab() {
   const [busy, setBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState('');
   const [panel, setPanel] = useState('');
+  const [picking, setPicking] = useState(false);
+  const L = useLabels();
+  const pin = useShop((st) => st.loc);
 
   useFocusEffect(useCallback(() => {
     api.get('/restaurants/me/profile').then((d) => {
@@ -107,12 +112,14 @@ export default function RestaurantTab() {
         cuisines: r.cuisines.split(',').map((x) => x.trim()).filter(Boolean),
         minOrder: Number(r.minOrder) || 0, avgPrepMinutes: Number(r.avgPrepMinutes) || 25,
         logo: r.logo, cover: r.cover,
+        ...(r.newLoc ? { location: { type: 'Point', coordinates: [r.newLoc.lng, r.newLoc.lat] } } : {}),
         ...(r.hasHours ? { hours: r.hours } : {}),
         kyc: { ...r.kyc, submit: !!submitKyc },
       });
       const k = d.restaurant.kyc || {};
-      setR((p) => ({ ...p, kyc: { ...p.kyc, status: k.status, note: k.note }, isOpen: d.restaurant.isOpen }));
-      Alert.alert(submitKyc ? 'Sent for review' : 'Saved', submitKyc ? 'We will check your documents soon.' : 'Your restaurant is updated.');
+      setR((p) => ({ ...p, newLoc: null, kyc: { ...p.kyc, status: k.status, note: k.note }, isOpen: d.restaurant.isOpen }));
+      useShop.getState().load();
+      Alert.alert(submitKyc ? 'Sent for review' : 'Saved', submitKyc ? 'We will check your documents soon.' : L.updated);
     } catch (e) { Alert.alert('Could not save', e.message); }
     finally { setBusy(false); }
   };
@@ -164,7 +171,7 @@ export default function RestaurantTab() {
             </Pressable>
             <View style={{ flex: 1, marginLeft: 14 }}>
               <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }} numberOfLines={1}>{r.name}</Text>
-              <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>{r.cuisines || 'Add cuisines'}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>{r.cuisines || L.addCat}</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -183,7 +190,7 @@ export default function RestaurantTab() {
                 <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={{ fontWeight: '800', color: colors.text }}>Verify your restaurant</Text>
+                <Text style={{ fontWeight: '800', color: colors.text }}>{L.verify}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of 3 documents added</Text>
               </View>
               <StatusPill status={status} />
@@ -200,19 +207,23 @@ export default function RestaurantTab() {
 
         {/* settings rows */}
         <View style={cardStyle}>
-          <Row icon="storefront-outline" label="Restaurant info" sub="Name, phone, address, cuisine" open={panel === 'info'} onPress={() => toggle('info')} last={panel !== 'info' && false} />
+          <Row icon="storefront-outline" label={L.info} sub={L.catSub} open={panel === 'info'} onPress={() => toggle('info')} last={panel !== 'info' && false} />
           {panel === 'info' ? (
             <View style={{ padding: 14, paddingTop: 6 }}>
-              <Input label="Restaurant name" value={r.name} onChangeText={(v) => set('name', v)} />
+              <Input label={L.nameL} value={r.name} onChangeText={(v) => set('name', v)} />
               <Input label="Phone" value={r.phone} onChangeText={(v) => set('phone', v)} keyboardType="phone-pad" />
               <Input label="Address" value={r.address} onChangeText={(v) => set('address', v)} />
-              <Input label="Cuisine (comma separated)" value={r.cuisines} onChangeText={(v) => set('cuisines', v)} />
+              <Pressable onPress={() => setPicking(true)} style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, justifyContent: 'center', marginBottom: 12 }}>
+                <Ionicons name="search" size={18} color={colors.primary} />
+                <Text style={{ marginLeft: 8, color: colors.primary, fontWeight: '800' }}>{r.newLoc ? 'Location changed. Save to apply' : 'Search address / move map pin'}</Text>
+              </Pressable>
+              <Input label={L.catL} value={r.cuisines} onChangeText={(v) => set('cuisines', v)} />
               <Input label="About" value={r.description} onChangeText={(v) => set('description', v)} multiline style={{ height: 80, textAlignVertical: 'top', paddingTop: 12 }} />
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}><Input label="Minimum order (৳)" value={r.minOrder} onChangeText={(v) => set('minOrder', v)} keyboardType="number-pad" /></View>
                 <View style={{ flex: 1 }}><Input label="Prep time (min)" value={r.avgPrepMinutes} onChangeText={(v) => set('avgPrepMinutes', v)} keyboardType="number-pad" /></View>
               </View>
-              <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>To move the map pin, use the web panel (panel.khabarlagbe.com).</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>Shop type: {L.noun} (set by Khabar Lagbe admin).</Text>
               {SaveBtn}
             </View>
           ) : null}
@@ -276,6 +287,7 @@ export default function RestaurantTab() {
           <Row icon="trash-outline" label="Delete account" danger onPress={deleteAccount} last />
         </View>
       </View>
+      <LocationPick visible={picking} start={r.newLoc || pin} onClose={() => setPicking(false)} onPick={(p) => { setR((prev) => ({ ...prev, address: p.label || prev.address, newLoc: { lat: p.lat, lng: p.lng } })); setPicking(false); }} />
     </ScrollView>
   );
 }
