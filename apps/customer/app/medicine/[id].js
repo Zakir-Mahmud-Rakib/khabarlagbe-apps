@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { api } from '../../src/api';
+import { colors, modes, taka } from '../../src/theme';
+import { useT } from '../../src/i18n';
+
+const M = modes.medicine;
+const SORTS = [['price', 'Lowest price'], ['eta', 'Fastest'], ['rating', 'Top rated']];
+
+const mmss = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export default function MedicineRequest() {
+  const t = useT();
+  const router = useRouter();
+  const { id } = useLocalSearchParams();
+  const [r, setR] = useState(null);
+  const [err, setErr] = useState('');
+  const [sort, setSort] = useState('price');
+  const [open, setOpen] = useState(null); // bid _id being viewed
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const timer = useRef();
+
+  const load = useCallback(async () => {
+    try { setR((await api.get('/rx/' + id)).request); setErr(''); } catch (e) { setErr(e.message); }
+  }, [id]);
+  useFocusEffect(useCallback(() => {
+    load();
+    timer.current = setInterval(() => { load(); }, 8000);
+    return () => clearInterval(timer.current);
+  }, [load]));
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+
+  if (!r) return <View style={{ flex: 1, backgroundColor: colors.page, justifyContent: 'center' }}>{err ? <Text style={{ textAlign: 'center', color: colors.danger, padding: 24 }}>{err}</Text> : <ActivityIndicator color={M.accent} />}</View>;
+
+  const bidding = r.status === 'open' && now < new Date(r.biddingEndsAt).getTime();
+  const bids = r.bids.filter((b) => b.status === 'active').slice().sort((a, b) => sort === 'price' ? a.total - b.total : sort === 'eta' ? (a.etaMinutes || 999) - (b.etaMinutes || 999) : (b.pharmacy.rating || 0) - (a.pharmacy.rating || 0));
+  const lowest = bids.length ? Math.min(...bids.map((b) => b.total)) : null;
+  const chosen = r.bids.find((b) => b.status === 'chosen');
+
+  const accept = (b) => Alert.alert(t('Take this offer?'), `${b.pharmacy.name} · ${taka(b.total)} · ${t('Cash on delivery')}`, [
+    { text: t('Cancel'), style: 'cancel' },
+    { text: t('Confirm'), onPress: async () => {
+      setBusy(true);
+      try { const d = await api.post(`/rx/${r._id}/accept`, { bidId: b._id }); router.replace(`/order/${d.order._id}`); }
+      catch (e) { Alert.alert(t('Could not order'), e.message); load(); } finally { setBusy(false); }
+    } },
+  ]);
+  const cancel = () => Alert.alert(t('Cancel this request?'), '', [
+    { text: t('No'), style: 'cancel' },
+    { text: t('Yes, cancel'), style: 'destructive', onPress: async () => { try { await api.post(`/rx/${r._id}/cancel`); load(); } catch (e) { Alert.alert(t('Could not cancel'), e.message); } } },
+  ]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
+      <View style={{ paddingTop: 52, paddingHorizontal: 12, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>
+        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginLeft: 4 }}>{r.reqNo}</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <View style={{ backgroundColor: '#25236B', borderRadius: 12, padding: 18 }}>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{r.images.length ? t('Prescription') : t('Medicine list')}{r.days ? ` · ${t('{n} days', { n: r.days })}` : ''}</Text>
+          <Text style={{ color: '#fff', fontSize: 19, fontWeight: '800', marginTop: 4 }}>
+            {r.status === 'accepted' ? t('You ordered this') : r.status === 'cancelled' ? t('Cancelled') : r.status === 'expired' ? t('Time is over') : bidding ? t('Pharmacies are sending prices') : t('Choose an offer')}
+          </Text>
+          {r.status === 'open' ? (
+            <View style={{ marginTop: 12, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 10, padding: 10, flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: '#fff', fontSize: 13 }}>{bidding ? t('Time left to get prices') : t('Pick before')}</Text>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{mmss(new Date(bidding ? r.biddingEndsAt : r.chooseUntil).getTime() - now)}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {r.wanted.length > 0 && (
+          <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E7E3EE', padding: 12, marginTop: 12 }}>
+            <Text style={{ fontWeight: '700', marginBottom: 4 }}>{t('You asked for')}</Text>
+            {r.wanted.map((w, i) => <Text key={i} style={{ color: colors.muted, fontSize: 13 }}>{w.qty} × {w.name} {w.strength} {w.form}</Text>)}
+          </View>
+        )}
+
+        {r.status === 'accepted' && chosen ? (
+          <Pressable onPress={() => router.replace(`/order/${chosen.order || r.order}`)} style={{ marginTop: 14, height: 50, borderRadius: 12, backgroundColor: M.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Track your order')}</Text>
+          </Pressable>
+        ) : null}
+
+        {r.status === 'open' || r.status === 'expired' ? (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, marginBottom: 8 }}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{t('{n} offers', { n: bids.length })}</Text>
+              {bidding ? <Text style={{ fontSize: 12, color: colors.muted }}>{t('More may arrive')}</Text> : null}
+            </View>
+            {bids.length > 1 && (
+              <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+                {SORTS.map(([k, lb]) => (
+                  <Pressable key={k} onPress={() => setSort(k)} style={{ paddingHorizontal: 14, height: 36, borderRadius: 8, marginRight: 8, justifyContent: 'center', backgroundColor: sort === k ? M.accent : '#fff', borderWidth: 1, borderColor: sort === k ? M.accent : '#E7E3EE' }}>
+                    <Text style={{ fontWeight: sort === k ? '700' : '400', color: sort === k ? '#fff' : colors.text, fontSize: 13 }}>{t(lb)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {bids.length === 0 ? <Text style={{ color: colors.muted, marginTop: 6 }}>{r.status === 'expired' ? t('No pharmacy sent a price in time.') : t('Waiting for the first price…')}</Text> : null}
+            {bids.map((b) => {
+              const expanded = open === b._id;
+              return (
+                <View key={b._id} style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: b.total === lowest ? 2 : 1, borderColor: b.total === lowest ? M.accent : '#E7E3EE', padding: 14, marginBottom: 12 }}>
+                  {b.total === lowest && bids.length > 1 ? <Text style={{ position: 'absolute', top: -10, left: 14, backgroundColor: M.accent, color: '#fff', fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' }}>{t('Lowest price')}</Text> : null}
+                  <Pressable onPress={() => setOpen(expanded ? null : b._id)} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={22} color={M.accent} /></View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={{ fontWeight: '700', color: colors.text }}>{b.pharmacy.name}</Text>
+                      <Text style={{ fontSize: 12, color: colors.muted }}>{b.pharmacy.rating ? `★ ${Number(b.pharmacy.rating).toFixed(1)} · ` : ''}{b.pharmacy.distanceKm != null ? `${b.pharmacy.distanceKm} km · ` : ''}{t('Delivery')} {b.etaMinutes} {t('min')}</Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#25236B' }}>{taka(b.total)}</Text>
+                      <Text style={{ fontSize: 11, color: colors.muted }}>{t('with delivery')}</Text>
+                    </View>
+                  </Pressable>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: b.allAvailable ? '#14633A' : '#7A5200', backgroundColor: b.allAvailable ? '#E6F3EC' : '#FFF1D6', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>{b.allAvailable ? t('All medicines available') : t('{n} substitute', { n: b.substitutes })}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{t('Medicines')} {taka(b.medicineTotal)} + {t('Delivery')} {taka(b.deliveryFee)}</Text>
+                  </View>
+                  {expanded && (
+                    <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE7DF', paddingTop: 8 }}>
+                      {b.items.map((i, k) => (
+                        <View key={k} style={{ flexDirection: 'row', paddingVertical: 6 }}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontWeight: '600', color: colors.text }}>{i.qty} × {i.name} {i.strength}{i.substitute ? `  (${t('substitute')})` : ''}</Text>
+                            {i.instruction ? <Text style={{ fontSize: 12, color: colors.muted }}>{i.instruction}</Text> : null}
+                          </View>
+                          <Text style={{ fontWeight: '700' }}>{taka(i.unitPrice * i.qty)}</Text>
+                        </View>
+                      ))}
+                      {b.note ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{b.note}</Text> : null}
+                    </View>
+                  )}
+                  <Pressable disabled={busy} onPress={() => accept(b)} style={{ marginTop: 12, height: 46, borderRadius: 12, backgroundColor: busy ? '#A9A7D4' : M.accent, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Take this offer')} · {taka(b.total)}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+            {r.status === 'open' ? (
+              <Pressable onPress={cancel} style={{ alignItems: 'center', padding: 14 }}><Text style={{ color: colors.danger, fontWeight: '700' }}>{t('Cancel request')}</Text></Pressable>
+            ) : null}
+          </>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
