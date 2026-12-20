@@ -8,6 +8,7 @@ import { useT } from '../../src/i18n';
 // Visible order. The Cart sits in the middle as a floating button.
 const ORDER = ['home', 'offers', 'basket', 'orders', 'profile'];
 const RIDE_ORDER = ['home', 'myrides', 'profile']; // Ride has no cart or offers
+const MED_ORDER = ['home', 'myrx', 'orders', 'profile']; // Medicine has no cart or food offers
 const META = {
   home: ['Home', 'home-outline', 'home'],
   offers: ['Offers', 'pricetag-outline', 'pricetag'],
@@ -15,6 +16,7 @@ const META = {
   orders: ['Orders', 'receipt-outline', 'receipt'],
   profile: ['Profile', 'person-outline', 'person'],
   myrides: ['My rides', 'car-outline', 'car'],
+  myrx: ['Requests', 'medkit-outline', 'medkit'],
 };
 
 function Bar({ state, navigation }) {
@@ -24,11 +26,12 @@ function Bar({ state, navigation }) {
   const current = state.routes[state.index]?.name;
   const mode = useMode((s) => s.mode);
   const A = modes[current === 'home' ? mode : 'food'].accent; // the bar takes the tab's colour on the home screen
-  const order = current === 'home' && mode === 'ride' ? RIDE_ORDER : ORDER;
+  const order = current === 'home' && mode === 'ride' ? RIDE_ORDER : current === 'home' && mode === 'medicine' ? MED_ORDER : ORDER;
 
   const go = (name) => {
     if (name === 'basket') return router.push('/cart');
     if (name === 'myrides') return router.push('/ride/history');
+    if (name === 'myrx') return router.push('/medicine/list');
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
