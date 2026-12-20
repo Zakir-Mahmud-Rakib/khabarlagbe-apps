@@ -32,12 +32,13 @@ export default function EntryForm() {
   const isRider = kind === 'collect' || kind === 'payout';
   const isMoney = kind === 'expense' || kind === 'income';
   const [party, setParty] = useState(p.id ? { id: String(p.id), name: String(p.name || '') } : null);
-  const [amount, setAmount] = useState(kind === 'payout' && p.due ? String(p.due) : kind === 'collect' && p.cash ? String(p.cash) : '');
-  const [method, setMethod] = useState('cash');
-  const [note, setNote] = useState('');
-  const [category, setCategory] = useState('');
-  const [date, setDate] = useState(dhakaDay());
-  const [paidTo, setPaidTo] = useState('');
+  const edit = (() => { try { return p.edit ? JSON.parse(String(p.edit)) : null; } catch { return null; } })();
+  const [amount, setAmount] = useState(edit ? String(edit.amount) : kind === 'payout' && p.due ? String(p.due) : kind === 'collect' && p.cash ? String(p.cash) : '');
+  const [method, setMethod] = useState(edit?.method || 'cash');
+  const [note, setNote] = useState(edit?.note || '');
+  const [category, setCategory] = useState(edit?.category || '');
+  const [date, setDate] = useState(edit?.date || dhakaDay());
+  const [paidTo, setPaidTo] = useState(edit?.paidTo || '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +46,7 @@ export default function EntryForm() {
   const choices = isParty && !party ? (kind === 'restaurant' ? list.data?.restaurants : list.data?.riders) || [] : [];
 
   const owe = kind === 'restaurant' ? Number(p.owe || 0) : 0;
-  const title = kind === 'restaurant' ? `Pay ${party?.name || 'a restaurant'}` : kind === 'collect' ? `${party?.name || 'Rider'}: cash in` : kind === 'payout' ? `${party?.name || 'Rider'}: monthly pay` : kind === 'income' ? 'New income' : 'New expense';
+  const title = kind === 'restaurant' ? `Pay ${party?.name || 'a restaurant'}` : kind === 'collect' ? `${party?.name || 'Rider'}: cash in` : kind === 'payout' ? `${party?.name || 'Rider'}: monthly pay` : kind === 'income' ? (edit ? 'Edit income' : 'New income') : edit ? 'Edit expense' : 'New expense';
 
   const save = async () => {
     setError('');
@@ -59,7 +60,8 @@ export default function EntryForm() {
       if (isParty) {
         await api.post('/admin/accounts/settlements', { [kind === 'restaurant' ? 'restaurant' : 'rider']: party.id, kind: isRider ? kind : undefined, amount: n, method, note: note.trim() || undefined });
       } else {
-        await api.post('/admin/accounts/expenses', { kind, amount: n, category: category.trim(), date, method, paidTo: paidTo.trim() || undefined, note: note.trim() || undefined });
+        const body = { kind, amount: n, category: category.trim(), date, method, paidTo: paidTo.trim() || undefined, note: note.trim() || undefined };
+        if (edit) await api.put(`/admin/accounts/expenses/${edit._id}`, body); else await api.post('/admin/accounts/expenses', body);
       }
       const left = kind === 'restaurant' && owe ? Math.max(0, owe - n) : null;
       const line =
