@@ -35,7 +35,6 @@ export default function NewMedicineRequest() {
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [scan, setScan] = useState(null); // null | 'busy' | 'done' | {error}
-  const [missed, setMissed] = useState([]); // lines the AI read that are not in the medicine list
   const [edit, setEdit] = useState(null); // medicineId being edited
   const needsRx = wanted.some((w) => w.rx);
   const counted = (m) => /tab|cap/i.test(m.form || ''); // tablets and capsules are counted per day
@@ -65,7 +64,10 @@ export default function NewMedicineRequest() {
       for (const it of d.items.filter((i) => i.matches.length)) {
         add(it.matches[0], { pattern: it.pattern || '', meal: it.meal || '', days: it.days || 0, alts: it.matches.slice(1), readAs: it.read });
       }
-      setMissed((m) => [...m, ...d.items.filter((i) => !i.matches.length).map((i) => ({ read: i.read, pattern: i.pattern || '', days: i.days || 0 }))]);
+      d.items.filter((i) => !i.matches.length && String(i.read || '').trim()).forEach((i, n) => {
+        // not in our medicine list: keep it as a new medicine with the name as read, the customer can fix the spelling
+        add({ id: `c${Date.now()}${n}`, brand: String(i.read).trim().slice(0, 60), generic: '', form: 'Tab', strength: '', company: '', rx: false }, { custom: true, pattern: i.pattern || '', meal: i.meal || '', days: i.days || 0, alts: [], readAs: i.read });
+      });
       setScan('done');
     } catch (e) { setScan({ error: e.message }); }
   };
@@ -84,8 +86,8 @@ export default function NewMedicineRequest() {
     try {
       const d = await api.post('/rx', {
         images: photos.map((p) => p.id), days: photos.length ? days : undefined,
-        note: [note.trim(), missed.length ? `Also on the prescription (not in the list): ${missed.map((m) => [m.read, m.pattern].filter(Boolean).join(' ')).join('; ')}` : ''].filter(Boolean).join('\n').slice(0, 450),
-        wanted: wanted.map((w) => ({ medicineId: w.medicineId, qty: qtyOf(w), instruction: [w.pattern, mealText(w.meal), w.pattern || w.days ? `${daysOf(w)} days` : ''].filter(Boolean).join(' · ') })),
+        note: note.trim(),
+        wanted: wanted.map((w) => ({ medicineId: w.custom ? undefined : w.medicineId, ...(w.custom ? { name: w.name, form: w.form, strength: w.strength } : {}), qty: qtyOf(w), instruction: [w.pattern, mealText(w.meal), w.pattern || w.days ? `${daysOf(w)} days` : ''].filter(Boolean).join(' · ') })),
         address: { line: loc.label, lat: loc.lat, lng: loc.lng, phone: user?.phone },
       });
       clear();
@@ -175,27 +177,16 @@ export default function NewMedicineRequest() {
         </View>
         {scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : null}
         {scan && scan.error ? <Text style={{ color: colors.muted, padding: 8 }}>{scan.error}</Text> : null}
-        {scan === 'done' && wanted.length === 0 && !missed.length ? <Text style={{ color: colors.muted, padding: 8 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : null}
+        {scan === 'done' && wanted.length === 0 ? <Text style={{ color: colors.muted, padding: 8 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : null}
         {wanted.map((w) => (
           <View key={w.medicineId} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', elevation: 1 }}>
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EDECF8', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="medical-outline" size={20} color={M.accent} /></View>
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{w.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{w.strength}</Text>{w.rx ? <Text style={{ color: colors.danger, fontSize: 12 }}>  Rx</Text> : null}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{w.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{w.strength}</Text>{w.rx ? <Text style={{ color: colors.danger, fontSize: 12 }}>  Rx</Text> : null}{w.custom ? <Text style={{ color: '#8A6D00', fontSize: 12 }}>  {t('New medicine')}</Text> : null}</Text>
               <Text style={{ fontSize: 12.5, color: colors.muted, marginTop: 1 }}>{lineText(w)}</Text>
               <Text style={{ fontSize: 12, color: M.accent, marginTop: 1 }}>{t('Quantity: {n}', { n: qtyOf(w) })}</Text>
             </View>
             <Pressable onPress={() => setEdit(w.medicineId)} style={{ padding: 8 }}><Ionicons name="create-outline" size={22} color={colors.muted} /></Pressable>
-          </View>
-        ))}
-        {missed.map((m, i) => (
-          <View key={`m${i}`} style={{ backgroundColor: '#FFF8E6', borderRadius: 18, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#FBEFC9', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="help-outline" size={22} color="#8A6D00" /></View>
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{m.read}</Text>
-              <Text style={{ fontSize: 12.5, color: colors.muted, marginTop: 1 }}>{[m.pattern, t('Not found in the list. The pharmacist will read it from the photo.')].filter(Boolean).join(' · ')}</Text>
-            </View>
-            <Pressable onPress={() => router.push('/medicine/search')} style={{ padding: 8 }}><Ionicons name="search" size={21} color={M.accent} /></Pressable>
-            <Pressable onPress={() => setMissed((x) => x.filter((_, j) => j !== i))} style={{ padding: 8 }}><Ionicons name="close" size={21} color={colors.muted} /></Pressable>
           </View>
         ))}
         <Pressable onPress={() => router.push('/medicine/search')} style={{ padding: 8 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center', fontSize: 13 }}>+ {t('Add a medicine yourself')}</Text></Pressable>
@@ -216,6 +207,12 @@ export default function NewMedicineRequest() {
             <ScrollView keyboardShouldPersistTaps="handled">
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{ed.name} <Text style={{ fontWeight: '400', color: colors.muted }}>{ed.strength}</Text></Text>
               <Text style={{ fontSize: 12.5, color: colors.muted, marginBottom: 12 }}>{ed.generic} · {ed.form}{ed.readAs ? `  ·  ${t('Read')}: ${ed.readAs}` : ''}</Text>
+              {ed.custom ? (
+                <>
+                  <Text style={{ fontWeight: '700', marginBottom: 6 }}>{t('Medicine name')}</Text>
+                  <TextInput value={ed.name} onChangeText={(v) => patch(ed.medicineId, { name: v.slice(0, 60) })} style={{ borderWidth: 1, borderColor: '#E2E0F0', borderRadius: 12, paddingHorizontal: 12, height: 44, marginBottom: 14, fontSize: 15 }} />
+                </>
+              ) : null}
               {counted(ed) ? (
                 <>
                   <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t('How to take (morning + noon + night)')}</Text>
