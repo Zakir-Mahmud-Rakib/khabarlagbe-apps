@@ -287,4 +287,9 @@ export default {
   'Cancel request': 'অনুরোধ বাতিল',
   '{n} days': '{n} দিন',
   'Requests': 'অনুরোধ',
+  'Medicines read from your prescription': 'প্রেসক্রিপশন থেকে পড়া ওষুধ',
+  'Reading the prescription…': 'প্রেসক্রিপশন পড়া হচ্ছে…',
+  'Could not read any medicine. The pharmacist will read the photo.': 'কোনো ওষুধ পড়া যায়নি। ফার্মাসিস্ট ছবি দেখে পড়বেন।',
+  'Tap to add. Please check the name and strength.': 'ট্যাপ করে যোগ করুন। নাম ও পাওয়ার মিলিয়ে নিন।',
+  'Read': 'পড়া হয়েছে',
 };
