@@ -27,6 +27,8 @@ export default function NewMedicineRequest() {
   const [days, setDays] = useState(7);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+  const [scan, setScan] = useState(null); // null | 'busy' | {items}
+  const add = useMed((st) => st.add);
   const needsRx = wanted.some((w) => w.rx);
 
   const addPhoto = async () => {
@@ -43,8 +45,15 @@ export default function NewMedicineRequest() {
       setBusy(true);
       const up = await uploadPrivate(uri);
       setPhotos((p) => [...p, up]);
+      readRx(up.id);
     } catch (e) { Alert.alert(t('Could not upload'), e.message); } finally { setBusy(false); }
   };
+
+  const readRx = async (imageId) => {
+    setScan('busy');
+    try { setScan((await api.post('/rx/scan', { imageId })).items.filter((i) => i.matches.length)); } catch { setScan(null); }
+  };
+  const pick = (m) => { add(m); };
 
   const send = async () => {
     if (!loc) return Alert.alert(t('Choose your delivery address first'));
@@ -91,6 +100,33 @@ export default function NewMedicineRequest() {
           </ScrollView>
           <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>{t('Clear photo. The doctor’s name and date should be visible. Only pharmacies that can bid on your request see it.')}</Text>
         </Sec>
+        {scan ? (
+          <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#D9D6EE', borderLeftWidth: 4, borderLeftColor: M.accent, padding: 14, marginBottom: 20 }}>
+            <Text style={{ fontWeight: '800', color: colors.text }}>{t('Medicines read from your prescription')}</Text>
+            {scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : scan.length === 0 ? <Text style={{ color: colors.muted, marginTop: 6 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : (
+              <>
+                <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2, marginBottom: 6 }}>{t('Tap to add. Please check the name and strength.')}</Text>
+                {scan.map((it, k) => (
+                  <View key={k} style={{ borderTopWidth: k ? 1 : 0, borderTopColor: '#EFEAF6', paddingVertical: 8 }}>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{t('Read')}: {it.read}</Text>
+                    {it.matches.slice(0, 3).map((m) => {
+                      const on = wanted.some((w) => w.medicineId === m.id);
+                      return (
+                        <Pressable key={m.id} onPress={() => (on ? remove(m.id) : pick(m))} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                          <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={M.accent} />
+                          <View style={{ flex: 1, marginLeft: 8 }}>
+                            <Text style={{ fontWeight: '700', color: colors.text }}>{m.brand} <Text style={{ fontWeight: '400', color: colors.muted }}>{m.strength}</Text></Text>
+                            <Text style={{ fontSize: 12, color: colors.muted }}>{m.generic} · {m.form}</Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </>
+            )}
+          </View>
+        ) : null}
         {photos.length > 0 && (
           <Sec n={2} title={t('How many days of medicine?')}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
