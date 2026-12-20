@@ -24,7 +24,7 @@ function Pricing({ r, onDone }) {
   };
   return (
     <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery']]} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} />
+      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery'], ['pharmacy', 'Pharmacy']]} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} />
       <Input label="Commission % (empty = default)" value={f.commissionPct} onChangeText={(v) => setF({ ...f, commissionPct: v })} keyboardType="numeric" />
       <Input label="Hidden menu markup % (empty = none)" value={f.markupPct} onChangeText={(v) => setF({ ...f, markupPct: v })} keyboardType="numeric" />
       <ErrorText>{err}</ErrorText>
@@ -62,7 +62,7 @@ export default function Restaurants() {
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.text }}>{r.name}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>{r.phone || r.address || ''}</Text>
-              <Text style={{ color: r.isApproved ? colors.success : colors.danger, fontSize: 12, fontWeight: '700', marginTop: 2 }}>{r.isApproved ? 'Approved' : 'Waiting approval'} · {r.kind === 'grocery' ? 'Grocery' : 'Restaurant'} · {r.commissionPct != null ? `${r.commissionPct}%` : 'default commission'}</Text>
+              <Text style={{ color: r.isApproved ? colors.success : colors.danger, fontSize: 12, fontWeight: '700', marginTop: 2 }}>{r.isApproved ? 'Approved' : 'Waiting approval'} · {r.kind === 'grocery' ? 'Grocery' : r.kind === 'pharmacy' ? 'Pharmacy' : 'Restaurant'} · {r.commissionPct != null ? `${r.commissionPct}%` : 'default commission'}</Text>
             </View>
             <Switch value={!!r.isApproved} onValueChange={() => toggle(r)} trackColor={{ true: colors.primary }} />
           </View>

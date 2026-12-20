@@ -44,7 +44,7 @@ export default function RestaurantNew() {
       <Input label="Owner phone (login)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Input label="Password (6+ characters)" value={f.password} onChangeText={set('password')} autoCapitalize="none" />
       <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 8 }}>Type and commission</Text>
-      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery store']]} value={f.kind} onChange={set('kind')} />
+      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery store'], ['pharmacy', 'Pharmacy']]} value={f.kind} onChange={set('kind')} />
       <Input label="Commission % (empty = default)" value={f.commissionPct} onChangeText={set('commissionPct')} keyboardType="decimal-pad" />
       {f.kind === 'grocery' ? <Input label="Hidden markup %" value={f.markupPct} onChangeText={set('markupPct')} keyboardType="decimal-pad" /> : null}
       <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 8 }}>Shop details</Text>
