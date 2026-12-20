@@ -31,7 +31,7 @@ export default function RxDetail() {
         setLines(request.mine.items.map((i, k) => ({ key: 'm' + k, medicineId: i.medicineId, name: i.name, strength: i.strength, form: i.form, qty: i.qty, price: String(i.unitPrice), instruction: i.instruction || '', substitute: !!i.substitute })));
         setFee(String(request.mine.deliveryFee)); setEta(String(request.mine.etaMinutes)); setNote(request.mine.note || '');
       } else {
-        setLines(request.wanted.map((w, k) => ({ key: 'w' + k, medicineId: w.medicineId, name: w.name, strength: w.strength, form: w.form, qty: w.qty || 1, price: w.unitPrice ? String(w.unitPrice) : '', instruction: '', substitute: false })));
+        setLines(request.wanted.map((w, k) => ({ key: 'w' + k, medicineId: w.medicineId, name: w.name, strength: w.strength, form: w.form, qty: w.qty || 1, price: w.unitPrice ? String(w.unitPrice) : '', instruction: w.instruction || '', substitute: false })));
       }
     }).catch((e) => setErr(e.message));
   }, [id]);
