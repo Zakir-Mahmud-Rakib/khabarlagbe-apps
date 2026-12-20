@@ -6,12 +6,16 @@ export const useAuth = create((set) => ({
   user: null,
   ready: false,
   load: async () => {
-    try {
-      const token = await SecureStore.getItemAsync('token');
-      const u = await SecureStore.getItemAsync('user');
-      set({ token, user: u ? JSON.parse(u) : null, ready: true });
-    } catch {
-      set({ ready: true });
+    // the phone's secure storage can answer late or fail once right after the app starts: try a few times before giving up
+    for (let i = 0; i < 4; i++) {
+      try {
+        const token = await SecureStore.getItemAsync('token');
+        const u = await SecureStore.getItemAsync('user');
+        if (token || i === 3) { set({ token, user: u ? JSON.parse(u) : null, ready: true }); return; }
+      } catch {
+        if (i === 3) { set({ ready: true }); return; }
+      }
+      await new Promise((r) => setTimeout(r, 400));
     }
   },
   setAuth: async (token, user) => {
