@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors, gradient, modes, radius, shadow, taka } from '../../src/theme';
 import { useT, useLang } from '../../src/i18n';
 import { isGrocery, unitText } from '../../src/units';
+import MedicineHome from '../../src/MedicineHome';
 
 const TILES = [['#FFE3C7', '#F0801A'], ['#FFF0E1', '#BF5600'], ['#E4F1E1', '#2DB36B'], ['#FBE0E6', '#B31942'], ['#E3EEF2', '#3A5FA8']];
 const ICONS = [['burger', 'fast-food'], ['biryani', 'restaurant'], ['rice', 'restaurant'], ['bangla', 'restaurant'], ['pizza', 'pizza'], ['chicken', 'nutrition'], ['fish', 'fish'], ['dessert', 'ice-cream'], ['cake', 'ice-cream'], ['drink', 'cafe'], ['juice', 'cafe'], ['coffee', 'cafe'], ['tea', 'cafe'], ['salad', 'leaf'], ['health', 'leaf']];
@@ -147,6 +148,7 @@ export default function Home() {
   const setMode = useMode((s) => s.setMode);
   const ride = mode === 'ride';
   const grocery = mode === 'grocery';
+  const medicine = mode === 'medicine';
   const M = modes[mode];
   const lang = useLang((s) => s.lang);
   const [types, setTypes] = useState(DEFAULT_TYPES);
@@ -165,7 +167,7 @@ export default function Home() {
   }, [ride, token]));
 
   const load = useCallback(async () => {
-    if (!loc || ride) return;
+    if (!loc || ride || medicine) return;
     setError('');
     try {
       const params = new URLSearchParams({ lat: loc.lat, lng: loc.lng, radiusKm: 50 });
@@ -218,14 +220,14 @@ export default function Home() {
         </Pressable>
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 18, padding: 4, marginBottom: 12 }}>
-          {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport']].map(([k, label, ic]) => (
+          {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport'], ['medicine', 'Medicine', 'medkit']].map(([k, label, ic]) => (
             <Pressable key={k} onPress={() => { if (k === mode) return; setMode(k); setCuisine(''); setQ(''); setOpenNow(false); setSort('nearest'); setData(null); }} style={{ flex: 1, height: 38, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }}>
               <Ionicons name={ic} size={16} color={mode === k ? M.accent : '#fff'} />
               <Text style={{ marginLeft: 6, fontWeight: '800', color: mode === k ? M.accent : '#fff' }}>{t(label)}</Text>
             </Pressable>
           ))}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, height: 52, shadowColor: M.accent, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2, marginBottom: 16 }}>
+        {medicine ? <View style={{ height: 4 }} /> : <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, height: 52, shadowColor: M.accent, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2, marginBottom: 16 }}>
           <Ionicons name={ride ? 'navigate' : 'search'} size={18} color={ride ? M.accent : colors.muted} />
           {ride ? (
             <Pressable onPress={() => openRide()} style={{ flex: 1, marginLeft: 8, height: 52, justifyContent: 'center' }}>
@@ -245,7 +247,7 @@ export default function Home() {
               <Ionicons name="close-circle" size={18} color={colors.muted} />
             </Pressable>
           ) : null}
-        </View>
+        </View>}
       </LinearGradient>
   );
 
@@ -337,6 +339,16 @@ export default function Home() {
       ))}
     </ScrollView>
   );
+
+  if (medicine) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.page }}>
+        {TopBar}
+        <MedicineHome />
+        <LocationSheet visible={sheet} onClose={() => setSheet(false)} loc={loc} useGpsNow={useGpsNow} />
+      </View>
+    );
+  }
 
   if (ride) {
     return (
