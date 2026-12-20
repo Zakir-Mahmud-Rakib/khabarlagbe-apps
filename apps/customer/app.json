@@ -25,6 +25,13 @@
             "./assets/sounds/new_order.wav"
           ]
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Khabar Lagbe to choose your prescription photo",
+          "cameraPermission": "Allow Khabar Lagbe to take a photo of your prescription"
+        }
       ]
     ],
     "ios": {
