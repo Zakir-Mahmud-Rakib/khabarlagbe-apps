@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -25,6 +25,8 @@ export default function NewMedicineRequest() {
   const patch = useMed((s) => s.patch);
   const swap = useMed((s) => s.swap);
   const add = useMed((s) => s.add);
+  // leaving this screen (back button, finished or not) starts the next request from scratch
+  useEffect(() => () => useMed.getState().clear(), []);
   const [step, setStep] = useState(wanted.length ? 2 : 1);
   const [photos, setPhotos] = useState([]); // [{id,url}]
   const [busy, setBusy] = useState(false);
