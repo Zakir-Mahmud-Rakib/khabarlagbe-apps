@@ -11,7 +11,7 @@ export default function JobMap({ rc, cc, pickup }) {
   const ready = useRef(false);
   useEffect(() => { let sub = null; let dead = false; (async () => { try { let p = await Location.getForegroundPermissionsAsync(); if (p.status !== 'granted') p = await Location.requestForegroundPermissionsAsync(); if (p.status !== 'granted' || dead) return; sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, timeInterval: 5000, distanceInterval: 10 }, (l) => setMe({ lat: l.coords.latitude, lng: l.coords.longitude })); } catch {} })(); return () => { dead = true; if (sub) sub.remove(); }; }, []);
   const c = pickup ? rc : cc;
-  const target = c ? { lat: c[1], lng: c[0], color: pickup ? '#F0801A' : '#C93A3F', label: pickup ? 'Restaurant' : 'Customer' } : null;
+  const target = c ? { lat: c[1], lng: c[0], color: pickup ? '#F0801A' : '#C93A3F', label: pickup ? 'Pickup' : 'Customer' } : null;
   const markers = [...(me ? [{ ...me, color: '#2563EB', label: 'You' }] : []), ...(target ? [target] : [])];
   const km = me && target ? (6371 * 2 * Math.asin(Math.sqrt(Math.sin(((target.lat - me.lat) * Math.PI) / 360) ** 2 + Math.cos((me.lat * Math.PI) / 180) * Math.cos((target.lat * Math.PI) / 180) * Math.sin(((target.lng - me.lng) * Math.PI) / 360) ** 2))).toFixed(1) : null;
   const key = JSON.stringify(markers);
