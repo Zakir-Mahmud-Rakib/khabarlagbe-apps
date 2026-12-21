@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, modes } from '../../src/theme';
+import { colors } from '../../src/theme';
+import { useKind } from '../../src/kind';
 import { useCart, useMode } from '../../src/store';
 import { useT } from '../../src/i18n';
 
@@ -25,7 +26,8 @@ function Bar({ state, navigation }) {
   const count = useCart((s) => s.items.reduce((n, x) => n + x.quantity, 0));
   const current = state.routes[state.index]?.name;
   const mode = useMode((s) => s.mode);
-  const A = modes[mode].accent; // the bar takes the current mode's colour
+  useKind();
+  const A = colors.primary; // the bar takes the current mode's colour
   const order = mode === 'ride' ? RIDE_ORDER : mode === 'medicine' ? MED_ORDER : ORDER;
 
   const go = (name) => {
@@ -47,7 +49,7 @@ function Bar({ state, navigation }) {
           alignItems: 'center',
           borderTopLeftRadius: 24,
           borderTopRightRadius: 24,
-          shadowColor: '#A05010',
+          shadowColor: colors.shade,
           shadowOpacity: 0.12,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: -4 },
@@ -108,6 +110,7 @@ function Bar({ state, navigation }) {
 }
 
 export default function TabsLayout() {
+  useKind();
   return (
     <Tabs tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="home" options={{ title: 'Home' }} />

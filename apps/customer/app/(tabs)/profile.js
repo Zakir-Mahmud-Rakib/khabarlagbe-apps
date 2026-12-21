@@ -11,6 +11,7 @@ import Guest from '../../src/Guest';
 import LangSwitch from '../../src/LangSwitch';
 import { useT } from '../../src/i18n';
 import { colors, gradient, radius, shadow } from '../../src/theme';
+import { useKind } from '../../src/kind';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -35,6 +36,7 @@ const Group = ({ children }) => (
 );
 
 export default function Profile() {
+  useKind();
   const t = useT();
   const { user, token, logout, setAuth } = useAuth();
   const router = useRouter();
@@ -116,7 +118,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 56, height: 170, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
+      <LinearGradient colors={[...gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 56, height: 170, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 20, textAlign: 'center' }}>{t('Profile')}</Text>
       </LinearGradient>
 

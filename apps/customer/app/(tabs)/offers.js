@@ -8,10 +8,12 @@ import useBrowseLoc from '../../src/useBrowseLoc';
 import { colors, modes, radius, shadow, taka } from '../../src/theme';
 import { useMode } from '../../src/store';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const CUTS = [[0, 'All'], [10, '10%+'], [25, '25%+'], [40, '40%+']];
 
 export default function Offers() {
+  useKind();
   const router = useRouter();
   const t = useT();
   const mode = useMode((s) => s.mode);

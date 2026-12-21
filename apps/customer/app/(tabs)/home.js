@@ -17,6 +17,7 @@ import { colors, gradient, modes, radius, shadow, taka } from '../../src/theme';
 import { useT, useLang } from '../../src/i18n';
 import { isGrocery, unitText } from '../../src/units';
 import MedicineHome from '../../src/MedicineHome';
+import { useKind } from '../../src/kind';
 
 const TILES = [['#FFE3C7', '#F0801A'], ['#FFF0E1', '#BF5600'], ['#E4F1E1', '#2DB36B'], ['#FBE0E6', '#B31942'], ['#E3EEF2', '#3A5FA8']];
 const ICONS = [['burger', 'fast-food'], ['biryani', 'restaurant'], ['rice', 'restaurant'], ['bangla', 'restaurant'], ['pizza', 'pizza'], ['chicken', 'nutrition'], ['fish', 'fish'], ['dessert', 'ice-cream'], ['cake', 'ice-cream'], ['drink', 'cafe'], ['juice', 'cafe'], ['coffee', 'cafe'], ['tea', 'cafe'], ['salad', 'leaf'], ['health', 'leaf']];
@@ -40,10 +41,10 @@ function CategoryTile({ name, i, on, onPress, accent }) {
 function HeroCard({ name, onPress, grocery }) {
   const t = useT();
   return (
-    <LinearGradient colors={grocery ? ['#B85200', '#D98A12'] : gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginHorizontal: 16, borderRadius: radius.md, padding: 20, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }}>
+    <LinearGradient colors={[...gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ marginHorizontal: 16, borderRadius: radius.md, padding: 20, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ position: 'absolute', right: -30, top: -30, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.14)' }} />
       <View style={{ flex: 1, paddingRight: 8 }}>
-        <Text style={{ color: '#FFD9A8', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{t('NEAR YOU')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{t('NEAR YOU')}</Text>
         <Text style={{ color: '#fff', fontSize: 21, fontWeight: '800', marginTop: 4, lineHeight: 26 }}>{grocery ? t('What do you need today?') : name ? t('Hungry, {name}?', { name }) : t('What are you craving today?')}</Text>
         <Pressable onPress={onPress} style={{ alignSelf: 'flex-start', marginTop: 12, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: '#fff', justifyContent: 'center' }}>
           <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>{t('Order now')}</Text>
@@ -115,6 +116,7 @@ function DishCard({ f, onPress }) {
 }
 
 export default function Home() {
+  useKind();
   const t = useT();
   const router = useRouter();
   const user = useAuth((s) => s.user);
