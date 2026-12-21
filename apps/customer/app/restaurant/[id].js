@@ -8,6 +8,7 @@ import CartBar from '../../src/CartBar';
 import { Button } from '../../src/ui';
 import { colors, radius, shadow, taka } from '../../src/theme';
 import { isGrocery, isFractional, stepOf, minQty, maxQty, outOfStock, unitText, qtyText } from '../../src/units';
+import { useKind, shopKind } from '../../src/kind';
 
 function FoodSheet({ food, onClose, onAdd }) {
   const [picked, setPicked] = useState({}); // groupTitle -> [option names]
@@ -123,6 +124,7 @@ export default function RestaurantScreen() {
   const clear = useCart((s) => s.clear);
   const conflicts = useCart((s) => s.conflicts);
   const [data, setData] = useState(null);
+  useKind(shopKind(data?.restaurant?.kind));
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState(null);
   const [query, setQuery] = useState('');
