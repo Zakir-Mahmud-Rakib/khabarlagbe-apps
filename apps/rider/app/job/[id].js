@@ -59,6 +59,8 @@ export default function Job() {
 
   if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
 
+  const resto = !order.restaurant?.kind || order.restaurant.kind === 'restaurant';
+  const shopWord = resto ? 'restaurant' : order.restaurant.kind === 'pharmacy' ? 'pharmacy' : 'shop';
   const cooking = order.status === 'preparing';
   const pickup = order.status === 'ready' || cooking;
   const delivered = order.status === 'delivered';
@@ -100,7 +102,7 @@ export default function Job() {
         {!!order.note && !pickup && <Card style={{ marginTop: 12, backgroundColor: '#fff' }}><Text><Text style={{ fontWeight: '800' }}>Note: </Text>{order.note}</Text></Card>}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
-          <Action icon="call" label={pickup ? 'Call restaurant' : 'Call customer'} onPress={() => call(pickup ? order.restaurant?.phone : order.deliveryAddress?.phone || order.customer?.phone)} />
+          <Action icon="call" label={pickup ? `Call ${shopWord}` : 'Call customer'} onPress={() => call(pickup ? order.restaurant?.phone : order.deliveryAddress?.phone || order.customer?.phone)} />
         </View>
         {!delivered && (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
@@ -112,8 +114,8 @@ export default function Job() {
 
         {cooking && (
           <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
-            <Text style={{ fontWeight: '800', color: colors.primary }}>Food is being cooked</Text>
-            <Text style={{ color: colors.muted, marginTop: 4 }}>Head to the restaurant now. You get a ring the moment the food is ready, then slide to confirm pickup.</Text>
+            <Text style={{ fontWeight: '800', color: colors.primary }}>{resto ? 'Food is being cooked' : 'Order is being packed'}</Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>Head to the {shopWord} now. You get a ring the moment the order is ready, then slide to confirm pickup.</Text>
           </Card>
         )}
 
@@ -121,7 +123,7 @@ export default function Job() {
           <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.primary }}>{cod ? 'Collect cash' : 'Already paid online'}</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>Food {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.tip ? ` · Tip ${taka(order.tip)}` : ''}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{resto ? 'Food' : 'Items'} {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.tip ? ` · Tip ${taka(order.tip)}` : ''}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
             </View>
             <Text style={{ fontSize: 30, fontWeight: '800' }}>{cod ? taka(order.total) : taka(0)}</Text>
           </View>
