@@ -1,9 +1,10 @@
 // Grocery units. A grocery product's price is for one pack of (unitQty x unitType).
+// Whole packs by default. Half / quarter packs only when the shop turns on allowFraction for the product.
 const NAMES = { kg: 'kg', g: 'g', l: 'litre', ml: 'ml', pc: 'pc', halli: 'halli', dozen: 'dozen', pack: 'pack' };
 const NAMES_BN = { kg: 'কেজি', g: 'গ্রাম', l: 'লিটার', ml: 'মিলি', pc: 'পিস', halli: 'হালি', dozen: 'ডজন', pack: 'প্যাকেট' };
 
 export const isGrocery = (f) => !!(f && f.unitType);
-export const isFractional = (f) => !!f && (f.unitType === 'kg' || f.unitType === 'l');
+export const isFractional = (f) => !!f && f.allowFraction === true && (f.unitType === 'kg' || f.unitType === 'l');
 export const stepOf = (f) => (isFractional(f) ? 0.5 : 1);
 export const minQty = (f) => stepOf(f);
 export const maxQty = (f) => (f && f.stock != null ? f.stock : 999);

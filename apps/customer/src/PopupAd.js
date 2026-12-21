@@ -774,7 +774,7 @@ export default function PopupAd() {
   const H = (w * 5) / 4;
   const Brand = ({ s }) => (
     <Pressable onPress={() => go(() => router.push('/offers'))} style={{ width: w, height: H, justifyContent: 'center' }}>
-      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 12 }}>
+      <LinearGradient colors={[...gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 12 }}>
         <View style={{ borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)', paddingVertical: 20, paddingHorizontal: 14, alignItems: 'center' }}>
           <Text style={{ position: 'absolute', top: 8, left: 12, color: '#fff', fontSize: 16 }}>✦</Text>
           <Text style={{ position: 'absolute', top: 14, right: 16, color: '#fff', fontSize: 12 }}>✦</Text>

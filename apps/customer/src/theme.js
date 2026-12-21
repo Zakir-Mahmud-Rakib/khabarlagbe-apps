@@ -1,6 +1,8 @@
 // Warm-cards design. Deep orange (primary) for buttons and orange text so white text stays readable;
 // the bright logo orange (accent) is for icons and highlights only.
 export const colors = {
+  disabled: '#E3B58C',
+  shade: '#A05010',
   primary: '#BF5600',
   primaryDark: '#A34900',
   accent: '#F0801A',
@@ -17,14 +19,32 @@ export const colors = {
   field: '#FAFAFA',
 };
 
-export const gradient = ['#B31942', '#F0801A']; // website hero gradient
+export const gradient = ['#B31942', '#F0801A']; // website hero gradient (changed in place by applyKind)
+
+// One palette per kind of service. Food and Ride share the warm orange, Grocery is green, Medicine is indigo.
+// `colors` is changed in place by applyKind(), so every screen that calls useKind() paints in the right family.
+const GRADS = { food: ['#B31942', '#F0801A'], grocery: ['#14532B', '#34B35A'], medicine: ['#25236B', '#3A3596'] };
+const PALETTES = {
+  food: { ...colors },
+  grocery: { primary: '#1E7A3C', primaryDark: '#176230', accent: '#34B35A', primarySoft: '#E6F5EA', text: '#18211B', muted: '#5C6B60', border: '#DDEBE0', page: '#F4F9F5', brand: '#14532B', field: '#EAF3EC', disabled: '#9CCBAA', shade: '#1E7A3C' },
+  medicine: { primary: '#3A3596', primaryDark: '#2E2A7E', accent: '#5A55C0', primarySoft: '#EDECF8', text: '#1B1A2E', muted: '#6B6A7A', border: '#E2E0F0', page: '#FAF7F2', brand: '#2E2A7E', field: '#F0EEF8', disabled: '#A9A7D3', shade: '#2E2A7E' },
+};
+PALETTES.ride = PALETTES.food;
+PALETTES.pharmacy = PALETTES.medicine;
+export function applyKind(kind) {
+  Object.assign(colors, PALETTES[kind] || PALETTES.food);
+  const g = GRADS[kind === 'pharmacy' ? 'medicine' : kind] || GRADS.food;
+  gradient[0] = g[0];
+  gradient[1] = g[1];
+  shadow.shadowColor = colors.shade;
+}
 
 // One colour family per tab: Food keeps the warm orange, Grocery turns green, Ride turns deep teal-blue.
 export const modes = {
   food: { grad: gradient, accent: colors.primary, soft: colors.primarySoft },
-  grocery: { grad: ['#1E5A32', '#4F8F3A'], accent: '#2F6B3A', soft: '#E6F1E4' },
-  ride: { grad: ['#12305A', '#1F7A8C'], accent: '#1F6F8B', soft: '#E3F1F6' },
-  medicine: { grad: ['#25236B', '#3D3A9E'], accent: '#3D3A9E', soft: '#EEEDF8' },
+  grocery: { grad: ['#14532B', '#34B35A'], accent: '#1E7A3C', soft: '#E6F5EA' },
+  ride: { grad: gradient, accent: '#BF5600', soft: '#FFF0E1' },
+  medicine: { grad: ['#25236B', '#3A3596'], accent: '#3A3596', soft: '#EDECF8' },
 };
 
 export const radius = { sm: 12, md: 20, lg: 24 };

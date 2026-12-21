@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, gradient, radius, shadow } from './theme';
@@ -12,7 +12,7 @@ export function Button({ title, onPress, loading, disabled, variant = 'solid', s
       onPress={off ? undefined : onPress}
       style={({ pressed }) => [
         s.btn,
-        outline ? s.btnOutline : { backgroundColor: off ? '#E3B58C' : colors.primary },
+        outline ? s.btnOutline : { backgroundColor: off ? colors.disabled : colors.primary },
         pressed && { opacity: 0.85 },
         style,
       ]}
@@ -43,8 +43,8 @@ export function ErrorText({ children }) {
   return children ? <Text style={{ color: colors.danger, marginBottom: 10 }}>{children}</Text> : null;
 }
 
-const s = StyleSheet.create({
-  btn: { height: 52, shadowColor: '#A05010', shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+const styles = () => ({
+  btn: { height: 52, shadowColor: colors.shade, shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   btnOutline: { shadowOpacity: 0, elevation: 0, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: '#fff' },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontWeight: '600' },
@@ -53,12 +53,13 @@ const s = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: colors.field,
     paddingHorizontal: 16,
     fontSize: 16,
     color: colors.text,
   },
 });
+const s = new Proxy({}, { get: (_, k) => styles()[k] });
 
 // "Sponsored" label for boosted restaurants and dishes (always shown, so customers can trust the list).
 export function Sponsored({ style }) {
@@ -77,7 +78,7 @@ export function Sponsored({ style }) {
 // Gradient header used by login / sign up: back button, title, subtitle. Cards overlap it by 32px.
 export function AuthHeader({ title, subtitle, onBack, logo }) {
   return (
-    <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 56, paddingHorizontal: 24, paddingBottom: 56, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
+    <LinearGradient colors={[...gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 56, paddingHorizontal: 24, paddingBottom: 56, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', left: -60, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.12)' }} />
       {onBack ? (
         <Pressable onPress={onBack} accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
