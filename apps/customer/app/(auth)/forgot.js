@@ -6,9 +6,11 @@ import { api } from '../../src/api';
 import { AuthCard, AuthHeader, Button, ErrorText, Input, PasswordInput } from '../../src/ui';
 import { colors } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 // Forgot password: 1) phone  2) SMS code + new password  3) done, back to login
 export default function Forgot() {
+  useKind();
   const t = useT();
   const router = useRouter();
   const { next } = useLocalSearchParams();

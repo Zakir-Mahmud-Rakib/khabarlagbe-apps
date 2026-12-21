@@ -7,8 +7,10 @@ import { AuthCard, AuthHeader, Button, ErrorText, Input, PasswordInput } from '.
 import { Ionicons } from '@expo/vector-icons';
 import SocialButtons from '../../src/SocialButtons';
 import { colors } from '../../src/theme';
+import { useKind } from '../../src/kind';
 
 export default function Register() {
+  useKind();
   const setAuth = useAuth((s) => s.setAuth);
   const router = useRouter();
   const { next } = useLocalSearchParams();

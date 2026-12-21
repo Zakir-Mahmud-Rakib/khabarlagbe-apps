@@ -8,8 +8,10 @@ import SocialButtons from '../../src/SocialButtons';
 import { colors } from '../../src/theme';
 import { useT } from '../../src/i18n';
 import LangSwitch from '../../src/LangSwitch';
+import { useKind } from '../../src/kind';
 
 export default function Login() {
+  useKind();
   const t = useT();
   const setAuth = useAuth((s) => s.setAuth);
   const router = useRouter();
