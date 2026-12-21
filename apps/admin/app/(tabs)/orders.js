@@ -11,7 +11,7 @@ import { Card, Empty, ErrorText, Pill } from '../../src/ui';
 import { when } from '../../src/ui';
 import { colors, taka } from '../../src/theme';
 
-const FILTERS = [['', 'All'], ['pending', 'New'], ['preparing', 'Cooking'], ['ready', 'Ready'], ['picked_up', 'On the way'], ['delivered', 'Done'], ['cancelled', 'Cancelled']];
+const FILTERS = [['', 'All'], ['pending', 'New'], ['preparing', 'Preparing'], ['ready', 'Ready'], ['picked_up', 'On the way'], ['delivered', 'Done'], ['cancelled', 'Cancelled']];
 const LOOK = {
   pending: ['New', '#7A4100', '#FDE9D4'],
   accepted: ['Accepted', '#7A4100', '#FDE9D4'],
@@ -23,11 +23,13 @@ const LOOK = {
   rejected: ['Rejected', '#791F1F', '#FCEBEB'],
 };
 
+const PREP = { restaurant: 'Cooking', grocery: 'Packing', pharmacy: 'Preparing' };
+const KIND_TAG = { grocery: 'Grocery', pharmacy: 'Pharmacy' };
 const STEP = { pending: 0, accepted: 1, preparing: 1, ready: 2, picked_up: 3, delivered: 4 };
-function Timeline({ status }) {
+function Timeline({ status, kind }) {
   const at = STEP[status];
   if (at == null) return null;
-  const names = ['Placed', 'Cooking', 'Ready', 'Pickup', 'Done'];
+  const names = ['Placed', PREP[kind] || 'Cooking', 'Ready', 'Pickup', 'Done'];
   return (
     <View style={{ marginTop: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -61,7 +63,7 @@ export default function Orders() {
   const orders = data?.orders;
   return (
     <Screen title="Orders" sub={orders ? `${orders.length} shown` : ''} refreshing={refreshing} onRefresh={refresh}>
-      <FilterBar q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} placeholder="Order number, customer, phone or restaurant" />
+      <FilterBar q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} placeholder="Order number, customer, phone or shop" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 6 }}>
         {FILTERS.map(([k, l]) => (
           <Pressable key={k} onPress={() => setF(k)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: f === k ? colors.primary : '#fff', shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
@@ -73,7 +75,8 @@ export default function Orders() {
       {!orders && !error && <Empty icon="⏳" text="Loading…" />}
       {orders && !orders.length && <Empty icon="🧾" text="No orders" />}
       {orders?.map((o) => {
-        const [l, fg, bg] = LOOK[o.status] || [o.status, '#444', '#EFEFEF'];
+        let [l, fg, bg] = LOOK[o.status] || [o.status, '#444', '#EFEFEF'];
+        if (o.status === 'preparing' && PREP[o.restaurant?.kind]) l = PREP[o.restaurant.kind];
         return (
           <Card key={o._id}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -82,12 +85,12 @@ export default function Orders() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', color: colors.text }}>{o.customer?.name || 'Customer'}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>#{o.orderNo} · {o.restaurant?.name}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>#{o.orderNo} · {o.restaurant?.name}{KIND_TAG[o.restaurant?.kind] ? ` · ${KIND_TAG[o.restaurant.kind]}` : ''}</Text>
                 {o.scheduledFor ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Scheduled for {new Date(o.scheduledFor).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text> : null}
               </View>
               <Pill text={l} color={fg} bg={bg} />
             </View>
-            <Timeline status={o.status} />
+            <Timeline status={o.status} kind={o.restaurant?.kind} />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{taka(o.total)}</Text>
               <Text style={{ flex: 1, fontSize: 12, marginLeft: 12, color: o.rider ? colors.muted : colors.danger, fontWeight: o.rider ? '400' : '700' }}>
