@@ -6,11 +6,13 @@ import { api } from '../../src/api';
 import { getSocket } from '../../src/socket';
 import { colors } from '../../src/theme';
 import { STATUS_LABEL } from '../../src/status';
+import { useKind } from '../../src/kind';
 
 const QUICK = ['Where are you?', 'Please call me', "I'm at the gate", 'Leave it at the door'];
 const hm = (d) => new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 export default function Chat() {
+  useKind();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [msgs, setMsgs] = useState(null);
