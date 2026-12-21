@@ -32,7 +32,7 @@ export default function Home() {
     }
   };
 
-  const stage = job ? (job.status === 'preparing' ? 'Food is being cooked' : job.status === 'ready' ? 'Go pick up' : 'Out for delivery') : '';
+  const stage = job ? (job.status === 'preparing' ? (job.restaurant?.kind && job.restaurant.kind !== 'restaurant' ? 'Order is being packed' : 'Food is being cooked') : job.status === 'ready' ? 'Go pick up' : 'Out for delivery') : '';
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 30 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
@@ -92,7 +92,7 @@ export default function Home() {
             <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>Ring is on</Text>
           </View>
           <Text style={{ fontWeight: '800', fontSize: 16, marginVertical: 8, color: colors.text }}>Orders waiting for a rider</Text>
-          {available.length === 0 && <Empty icon="🛵" text="No orders yet. They show here the moment a restaurant starts cooking." />}
+          {available.length === 0 && <Empty icon="🛵" text="No orders yet. They show here the moment a shop starts preparing one." />}
           {available.map((o) => (
             <Card key={o._id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
