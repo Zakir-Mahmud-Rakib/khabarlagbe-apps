@@ -80,7 +80,7 @@ export default function NewMedicineRequest() {
   const send = async () => {
     if (!loc) return Alert.alert(t('Choose your delivery address first'));
     if (!photos.length && !wanted.length) return Alert.alert(t('Add a prescription photo or choose medicines'));
-    if (needsRx && !photos.length) return Alert.alert(t('A prescription photo is needed for: {names}', { names: wanted.filter((w) => w.rx).map((w) => w.name).slice(0, 4).join(', ') }));
+    if (needsRx && !photos.length) return Alert.alert(t('A prescription photo is needed for: {names}', { names: wanted.filter((w) => w.rx).map((w) => w.name).slice(0, 4).join(', ') }), '', [{ text: t('Cancel'), style: 'cancel' }, { text: t('Add photo'), onPress: () => setStep(1) }]);
     if (scan === 'busy') return Alert.alert(t('Reading the prescription…'));
     setSending(true);
     try {
@@ -178,6 +178,11 @@ export default function NewMedicineRequest() {
         {scan === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}><ActivityIndicator color={M.accent} /><Text style={{ marginLeft: 10, color: colors.muted }}>{t('Reading the prescription…')}</Text></View> : null}
         {scan && scan.error ? <Text style={{ color: colors.muted, padding: 8 }}>{scan.error}</Text> : null}
         {scan === 'done' && wanted.length === 0 ? <Text style={{ color: colors.muted, padding: 8 }}>{t('Could not read any medicine. The pharmacist will read the photo.')}</Text> : null}
+        <Pressable onPress={() => setStep(1)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: photos.length ? '#E8F5EA' : needsRx ? '#FDECEC' : '#fff', borderRadius: 14, padding: 12, marginBottom: 10 }}>
+          <Ionicons name={photos.length ? 'checkmark-circle' : 'camera-outline'} size={22} color={photos.length ? '#1E7A3C' : needsRx ? colors.danger : M.accent} />
+          <Text style={{ flex: 1, marginLeft: 10, color: colors.text, fontWeight: '700' }}>{photos.length ? t('Prescription photo added') + ` (${photos.length})` : needsRx ? t('Prescription photo needed') : t('Add a prescription photo (optional)')}</Text>
+          <Text style={{ color: M.accent, fontWeight: '800' }}>{photos.length ? t('Add more') : t('Add photo')}</Text>
+        </Pressable>
         {wanted.map((w) => (
           <View key={w.medicineId} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', elevation: 1 }}>
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EDECF8', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="medical-outline" size={20} color={M.accent} /></View>
