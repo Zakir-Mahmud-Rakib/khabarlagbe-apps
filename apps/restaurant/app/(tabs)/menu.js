@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { api, uploadImage } from '../../src/api';
@@ -89,6 +89,7 @@ function DishForm({ grocery, food, onClose, onSaved }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [f, setF] = useState({ name: food.name || '', category: food.category || '', price: food.price != null ? String(food.price) : '', discountPrice: food.discountPrice != null ? String(food.discountPrice) : '', description: food.description || '', brand: food.brand || '', unitQty: food.unitQty != null ? String(food.unitQty) : '1', stock: food.stock != null ? String(food.stock) : '' });
   const [unitType, setUnitType] = useState(food.unitType || 'kg');
+  const [allowFraction, setAllowFraction] = useState(food.allowFraction === true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
@@ -127,6 +128,7 @@ function DishForm({ grocery, food, onClose, onSaved }) {
       if (grocery) {
         body.unitType = unitType;
         body.unitQty = Number(f.unitQty) || 1;
+        body.allowFraction = (unitType === 'kg' || unitType === 'l') && allowFraction;
         body.brand = f.brand.trim();
         body.stock = f.stock === '' ? null : Number(f.stock);
       }
@@ -144,8 +146,10 @@ function DishForm({ grocery, food, onClose, onSaved }) {
     }
   };
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 20, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
+    <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+     <View style={{ flex: 1, backgroundColor: colors.page }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 56, paddingBottom: 160 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator>
         <Text style={{ fontSize: 24, fontWeight: '800', marginBottom: 16 }}>{food._id ? (grocery ? 'Edit product' : 'Edit dish') : grocery ? 'New product' : 'New dish'}</Text>
   <Text style={{ fontWeight: '700', color: colors.muted, marginBottom: 6 }}>Photo</Text>
   <View style={{ height: 180, borderRadius: 18, backgroundColor: colors.field, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
@@ -180,6 +184,15 @@ function DishForm({ grocery, food, onClose, onSaved }) {
               ))}
             </View>
             <Input label={`Pack quantity (price below is for this many ${UNIT_SHORT[unitType]})`} value={f.unitQty} onChangeText={(v) => set('unitQty')(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" />
+            {unitType === 'kg' || unitType === 'l' ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, marginBottom: 4 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={{ fontWeight: '800', color: colors.text }}>Customers can buy part of a pack</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Off: whole packs only (1, 2, 3). On: also half packs (0.5, 1.5) for loose items.</Text>
+                </View>
+                <Switch value={allowFraction} onValueChange={setAllowFraction} trackColor={{ true: colors.primary, false: '#D9D0C7' }} thumbColor="#fff" />
+              </View>
+            ) : null}
           </View>
         ) : null}
         <Input label={grocery ? `Price (৳) for ${f.unitQty && f.unitQty !== '1' ? f.unitQty + ' ' : '1 '}${UNIT_SHORT[unitType]}` : 'Price (৳)'} value={f.price} onChangeText={(v) => set('price')(num(v))} keyboardType="number-pad" />
@@ -195,6 +208,8 @@ function DishForm({ grocery, food, onClose, onSaved }) {
         <Button title={grocery ? 'Save product' : 'Save dish'} onPress={save} loading={busy} />
         <Button title="Cancel" variant="outline" onPress={onClose} style={{ marginTop: 12 }} />
       </ScrollView>
+      </KeyboardAvoidingView>
+     </View>
     </Modal>
   );
 }

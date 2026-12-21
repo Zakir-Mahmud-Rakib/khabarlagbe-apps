@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Switch, Text, View, Pressable } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { useShop } from '../../src/shop';
 import { api } from '../../src/api';
 import { colors, taka } from '../../src/theme';
 import { Button, Card, Empty, ErrorText, Pill, RingBanner, Segment, when } from '../../src/ui';
 import { BUCKETS, setStatus, useOrders } from '../../src/orders';
 
-const PILL = { pending: ['New', colors.brand, '#FDEBEF'], accepted: ['Accepted', colors.primary, colors.primarySoft], preparing: ['Cooking', colors.primary, colors.primarySoft], ready: ['Ready, waiting for rider', '#1F6F94', '#EAF3F8'], picked_up: ['Picked up', '#1F6F94', '#EAF3F8'], delivered: ['Delivered', '#2F7D16', '#F1F9EC'], rejected: ['Rejected', colors.muted, colors.field], cancelled: ['Cancelled', colors.muted, colors.field] };
+const pills = (prep) => ({ pending: ['New', colors.brand, '#FDEBEF'], accepted: ['Accepted', colors.primary, colors.primarySoft], preparing: [prep, colors.primary, colors.primarySoft], ready: ['Ready, waiting for rider', '#1F6F94', '#EAF3F8'], picked_up: ['Picked up', '#1F6F94', '#EAF3F8'], delivered: ['Delivered', '#2F7D16', '#F1F9EC'], rejected: ['Rejected', colors.muted, colors.field], cancelled: ['Cancelled', colors.muted, colors.field] });
+
+const WORDS = {
+  restaurant: { seg: 'Kitchen', prep: 'Cooking', start: 'Start cooking', items: 'Food', rej: 'Restaurant could not accept' },
+  grocery: { seg: 'Packing', prep: 'Packing', start: 'Start packing', items: 'Items', rej: 'Shop could not accept' },
+  pharmacy: { seg: 'Preparing', prep: 'Preparing', start: 'Start preparing', items: 'Items', rej: 'Pharmacy could not accept' },
+};
 
 export default function Orders() {
+  const kind = useShop((s) => s.kind) || 'restaurant';
+  const W = WORDS[kind] || WORDS.restaurant;
+  const PILL = pills(W.prep);
   const { orders, error, load, silenced, setSilenced } = useOrders();
   const [tab, setTab] = useState('new');
   const [rest, setRest] = useState(null);
@@ -62,7 +72,7 @@ export default function Orders() {
       </View>
       {waiting > 0 && <RingBanner text={`${waiting} new order${waiting > 1 ? 's' : ''} waiting`} silenced={silenced} onSilence={() => setSilenced(true)} />}
       <ErrorText>{error || err}</ErrorText>
-      <Segment value={tab} onChange={setTab} items={[{ key: 'new', label: 'New', count: count('new') }, { key: 'kitchen', label: 'Kitchen', count: count('kitchen') }, { key: 'ready', label: 'Ready', count: count('ready') }, { key: 'done', label: 'Done' }]} />
+      <Segment value={tab} onChange={setTab} items={[{ key: 'new', label: 'New', count: count('new') }, { key: 'kitchen', label: W.seg, count: count('kitchen') }, { key: 'ready', label: 'Ready', count: count('ready') }, { key: 'done', label: 'Done' }]} />
       <Card style={{ backgroundColor: colors.primarySoft, flexDirection: 'row', justifyContent: 'space-between' }}>
         <View><Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Today</Text><Text style={{ fontWeight: '800', fontSize: 18 }}>{doneToday.length} delivered</Text></View>
         <View style={{ alignItems: 'flex-end' }}><Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Sales</Text><Text style={{ fontWeight: '800', fontSize: 18 }}>{taka(doneToday.reduce((a, o) => a + (o.subtotal || 0), 0))}</Text></View>
@@ -89,14 +99,14 @@ export default function Orders() {
               ))}
             </View>
             {!!o.note && <Text style={{ color: colors.muted }}>Note: {o.note}</Text>}
-            <Text style={{ color: colors.muted, fontSize: 12 }}>Food <Text style={{ color: colors.text, fontWeight: '800' }}>{taka(o.subtotal)}</Text> · {o.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{W.items} <Text style={{ color: colors.text, fontWeight: '800' }}>{taka(o.subtotal)}</Text> · {o.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'}</Text>
             {o.rider && (o.status === 'ready' || o.status === 'picked_up') && <Text style={{ color: colors.text, fontWeight: '700' }}>Rider: {o.rider.name}</Text>}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
               {o.status === 'pending' && (<>
                 <Button small title="Accept" style={{ flex: 1 }} loading={busy === o._id} onPress={() => act(o, 'accepted', { prepMinutes: 15 })} />
-                <Button small variant="danger" title="Reject" style={{ width: 104 }} onPress={() => act(o, 'rejected', { reason: 'Restaurant could not accept' })} />
+                <Button small variant="danger" title="Reject" style={{ width: 104 }} onPress={() => act(o, 'rejected', { reason: W.rej })} />
               </>)}
-              {o.status === 'accepted' && <Button small title="Start cooking" style={{ flex: 1 }} loading={busy === o._id} onPress={() => act(o, 'preparing')} />}
+              {o.status === 'accepted' && <Button small title={W.start} style={{ flex: 1 }} loading={busy === o._id} onPress={() => act(o, 'preparing')} />}
               {o.status === 'preparing' && <Button small title="Mark ready for pickup" style={{ flex: 1 }} loading={busy === o._id} onPress={() => act(o, 'ready')} />}
             </View>
           </Card>
