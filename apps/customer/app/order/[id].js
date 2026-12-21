@@ -11,6 +11,8 @@ import { PAYMENT_RETURN } from '../../src/config';
 import { STATUS_COLOR, STATUS_LABEL, STEPS, isActive } from '../../src/status';
 import { Button } from '../../src/ui';
 import { colors, radius, taka } from '../../src/theme';
+import { useKind, shopKind } from '../../src/kind';
+import { wordsOf } from '../../src/words';
 
 const toLatLng = (p) => (p?.coordinates ? { lat: p.coordinates[1], lng: p.coordinates[0] } : null);
 
@@ -18,6 +20,7 @@ export default function OrderScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [order, setOrder] = useState(null);
+  useKind(shopKind(order?.restaurant?.kind));
   const trackAd = useTrackingAd();
   const [error, setError] = useState('');
   const [riderPos, setRiderPos] = useState(null);
@@ -38,7 +41,7 @@ export default function OrderScreen() {
   useFocusEffect(useCallback(() => { loadUnread(); }, [loadUnread]));
 
   const submitReview = async () => {
-    if (!rr) return Alert.alert('Rating', 'Please rate the restaurant first');
+    if (!rr) return Alert.alert('Rating', 'Please rate the shop first');
     setSending(true);
     try {
       const { order: o } = await api.post(`/orders/${id}/review`, { restaurantRating: rr, riderRating: dr || undefined, comment });
@@ -107,7 +110,7 @@ export default function OrderScreen() {
   };
 
   const cancel = () =>
-    Alert.alert('Cancel order?', 'You can only cancel before the restaurant accepts it.', [
+    Alert.alert('Cancel order?', 'You can only cancel before the shop accepts it.', [
       { text: 'Keep order', style: 'cancel' },
       {
         text: 'Cancel order',
@@ -137,15 +140,16 @@ export default function OrderScreen() {
   };
 
 
-  const SHORT = ['Placed', 'Accepted', 'Cooking', 'Ready', 'On way', 'Done'];
-  const STEP_ICON = ['receipt-outline', 'checkmark', 'restaurant-outline', 'bag-handle-outline', 'bicycle', 'checkmark-done'];
+  const W = wordsOf(order.restaurant?.kind);
+  const SHORT = ['Placed', 'Accepted', W.prep, 'Ready', 'On way', 'Done'];
+  const STEP_ICON = ['receipt-outline', 'checkmark', W.icon, 'bag-handle-outline', 'bicycle', 'checkmark-done'];
   const HEAD = {
-    pending: ['Waiting for the restaurant', 'We sent your order, hang tight', 'time-outline'],
-    accepted: ['Order accepted', 'The restaurant is getting started', 'checkmark-circle-outline'],
-    preparing: ['Preparing your food', 'The kitchen is cooking your order', 'restaurant-outline'],
-    ready: ['Ready for pickup', order.rider ? 'Your rider is heading to the restaurant' : 'Looking for a rider', 'bag-handle-outline'],
-    picked_up: ['On the way', `${order.rider?.name || 'Your rider'} is bringing your food`, 'bicycle'],
-    delivered: ['Delivered', 'Enjoy your meal!', 'checkmark-done-circle-outline'],
+    pending: [W.waiting, 'We sent your order, hang tight', 'time-outline'],
+    accepted: ['Order accepted', W.started, 'checkmark-circle-outline'],
+    preparing: [W.doing, W.doingSub, W.icon],
+    ready: ['Ready for pickup', order.rider ? W.toShop : 'Looking for a rider', 'bag-handle-outline'],
+    picked_up: ['On the way', `${order.rider?.name || 'Your rider'} ${W.bring}`, 'bicycle'],
+    delivered: ['Delivered', W.done, 'checkmark-done-circle-outline'],
   }[order.status];
   const elapsed = Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000);
   const remaining = order.etaMinutes ? order.etaMinutes - elapsed : null;
@@ -172,9 +176,9 @@ export default function OrderScreen() {
               center={dest}
               fit
               markers={[
-                ...(rest ? [{ id: 'r', ...rest, color: '#B31942', label: 'Restaurant', line: true }] : []),
+                ...(rest ? [{ id: 'r', ...rest, color: colors.primaryDark, label: 'Shop', line: true }] : []),
                 { id: 'd', ...dest, color: '#1F1A17', label: 'You', line: true },
-                ...(riderPos && active ? [{ id: 'rider', ...riderPos, color: '#F0801A', label: 'Rider' }] : []),
+                ...(riderPos && active ? [{ id: 'rider', ...riderPos, color: colors.accent, label: 'Rider' }] : []),
               ]}
             />
             {dKm ? (
@@ -282,7 +286,7 @@ export default function OrderScreen() {
           {order.items.map((i, k) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
               <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#F5C4B3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-                {i.image ? <Image source={{ uri: i.image }} style={{ width: 52, height: 52 }} /> : <Ionicons name="restaurant-outline" size={24} color="#712B13" />}
+                {i.image ? <Image source={{ uri: i.image }} style={{ width: 52, height: 52 }} /> : <Ionicons name={wordsOf(order.restaurant?.kind).icon} size={24} color="#712B13" />}
               </View>
               <View style={{ flex: 1, marginHorizontal: 12 }}>
                 <Text style={{ color: colors.text, fontSize: 15 }} numberOfLines={2}>
@@ -316,14 +320,14 @@ export default function OrderScreen() {
             {order.review?.restaurantRating ? (
               <View>
                 <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 6 }}>Thanks for your review!</Text>
-                <Stars value={order.review.restaurantRating} label="Restaurant" />
+                <Stars value={order.review.restaurantRating} label="Shop" />
                 {order.review.riderRating ? <Stars value={order.review.riderRating} label="Rider" /> : null}
                 {order.review.comment ? <Text style={{ color: colors.muted, marginTop: 6 }}>{order.review.comment}</Text> : null}
               </View>
             ) : (
               <View>
                 <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 10 }}>How was your order?</Text>
-                <Stars value={rr} onChange={setRr} label={order.restaurant?.name || 'Restaurant'} />
+                <Stars value={rr} onChange={setRr} label={order.restaurant?.name || 'Shop'} />
                 {order.rider ? <Stars value={dr} onChange={setDr} label={`Rider · ${order.rider.name}`} /> : null}
                 <TextInput
                   value={comment}
