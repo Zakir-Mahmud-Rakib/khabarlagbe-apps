@@ -5,6 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { colors, modes, taka } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.medicine;
 const SORTS = [['price', 'Lowest price'], ['eta', 'Fastest'], ['rating', 'Top rated']];
@@ -15,6 +16,7 @@ const mmss = (ms) => {
 };
 
 export default function MedicineRequest() {
+  useKind('medicine');
   const t = useT();
   const router = useRouter();
   const { id } = useLocalSearchParams();

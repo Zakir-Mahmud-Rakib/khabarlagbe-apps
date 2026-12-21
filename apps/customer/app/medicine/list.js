@@ -5,11 +5,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { colors, modes, taka } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.medicine;
 const ST = { open: 'Waiting for prices', accepted: 'Ordered', cancelled: 'Cancelled', expired: 'Expired' };
 
 export default function MedicineList({ tab }) {
+  useKind('medicine');
   const t = useT();
   const router = useRouter();
   const [list, setList] = useState(null);

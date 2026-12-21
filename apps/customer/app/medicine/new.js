@@ -9,11 +9,13 @@ import useBrowseLoc from '../../src/useBrowseLoc';
 import { authSource, choosePhoto, uploadPrivate } from '../../src/photo';
 import { colors, modes } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.medicine;
 const DAYS = [3, 5, 7, 10, 15, 30];
 
 export default function NewMedicineRequest() {
+  useKind('medicine');
   const t = useT();
   const router = useRouter();
   const user = useAuth((s) => s.user);

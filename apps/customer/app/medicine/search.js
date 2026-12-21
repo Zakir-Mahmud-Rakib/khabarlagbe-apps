@@ -6,10 +6,12 @@ import { api } from '../../src/api';
 import { useMed } from '../../src/med';
 import { colors, modes } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.medicine;
 
 export default function MedicineSearch() {
+  useKind('medicine');
   const t = useT();
   const router = useRouter();
   const [q, setQ] = useState('');
