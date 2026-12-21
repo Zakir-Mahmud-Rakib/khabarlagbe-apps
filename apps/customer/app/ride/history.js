@@ -8,11 +8,13 @@ import Guest from '../../src/Guest';
 import RideIcon from '../../src/RideIcon';
 import { colors, modes, radius, shadow, taka } from '../../src/theme';
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.ride;
 const STATUS = { searching: 'Finding your driver…', accepted: 'Your driver is on the way', arrived: 'Your driver has arrived', ongoing: 'On your trip', completed: 'Completed', cancelled: 'Cancelled', expired: 'No driver found' };
 
 export default function MyRides() {
+  useKind('ride');
   const t = useT();
   const router = useRouter();
   const token = useAuth((s) => s.token);

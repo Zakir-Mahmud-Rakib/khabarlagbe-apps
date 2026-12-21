@@ -10,11 +10,13 @@ import { colors, modes, radius, taka } from '../../src/theme';
 
 const M = modes.ride;
 import { useT } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const ll = (p) => (p?.coordinates ? { lat: p.coordinates[1], lng: p.coordinates[0] } : null);
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
 export default function RideScreen() {
+  useKind('ride');
   const t = useT();
   const { id } = useLocalSearchParams();
   const router = useRouter();

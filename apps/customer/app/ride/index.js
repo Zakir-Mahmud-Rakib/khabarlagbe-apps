@@ -13,11 +13,13 @@ import RideIcon, { DEFAULT_TYPES } from '../../src/RideIcon';
 import { ErrorText } from '../../src/ui';
 import { colors, modes, radius, shadow } from '../../src/theme';
 import { useT, useLang } from '../../src/i18n';
+import { useKind } from '../../src/kind';
 
 const M = modes.ride;
 
 // The passenger only says where from and where to. No fare here: every driver quotes his own.
 export default function RideStart() {
+  useKind('ride');
   const t = useT();
   const lang = useLang((s) => s.lang);
   const router = useRouter();
