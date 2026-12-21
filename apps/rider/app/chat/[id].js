@@ -6,7 +6,7 @@ import { api } from '../../src/api';
 import { getSocket } from '../../src/socket';
 import { colors } from '../../src/theme';
 
-const QUICK = ["I'm at the restaurant", 'On my way', "I'm outside", 'Please come to the gate'];
+const QUICK = ["I'm at the shop", 'On my way', "I'm outside", 'Please come to the gate'];
 const hm = (d) => new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 export default function Chat() {
