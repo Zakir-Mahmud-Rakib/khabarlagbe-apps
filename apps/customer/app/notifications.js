@@ -7,9 +7,10 @@ import { getSocket } from '../src/socket';
 import { useAuth } from '../src/store';
 import { colors } from '../src/theme';
 import { useT } from '../src/i18n';
+import { useKind } from '../src/kind';
 
 const KIND = {
-  order: ['receipt-outline', '#FFF0E1', '#BF5600'],
+  order: ['receipt-outline', '#FFF0E1', '#BF5600'], // order and promo take the current colour family, see kindOf
   delivered: ['checkmark-circle-outline', '#EAF3DE', '#3B6D11'],
   rider: ['bicycle', '#E1F5EE', '#0F6E56'],
   promo: ['pricetag-outline', '#FFF0E1', '#BF5600'],
@@ -22,7 +23,8 @@ const kindOf = (n) => {
     if (t.includes('deliver')) return KIND.delivered;
     if (t.includes('way') || t.includes('rider') || t.includes('picked')) return KIND.rider;
   }
-  return KIND[n.type] || KIND.order;
+  const k = KIND[n.type] || KIND.order;
+  return n.type === 'order' || n.type === 'promo' || !KIND[n.type] ? [k[0], colors.primarySoft, colors.primary] : k;
 };
 const ago = (d, t) => {
   const m = Math.floor((Date.now() - new Date(d).getTime()) / 60000);
@@ -36,6 +38,7 @@ const ago = (d, t) => {
 const isToday = (d) => new Date(d).toDateString() === new Date().toDateString();
 
 export default function Notifications() {
+  useKind();
   const tr = useT();
   const router = useRouter();
   const token = useAuth((s) => s.token);

@@ -5,10 +5,12 @@ import { useAuth, useCart } from '../src/store';
 import { Button } from '../src/ui';
 import { colors, taka } from '../src/theme';
 import { isGrocery, stepOf, minQty, maxQty, qtyText, unitText } from '../src/units';
+import { useKind, shopKind } from '../src/kind';
 
 export default function Cart() {
   const router = useRouter();
   const { items, restaurant, setQty, clear } = useCart();
+  useKind(shopKind(restaurant?.kind));
   const token = useAuth((s) => s.token);
   const subtotal = items.reduce((s, x) => s + x.unitPrice * x.quantity, 0);
 
@@ -37,7 +39,7 @@ export default function Cart() {
           <View style={{ alignItems: 'center', marginTop: 80 }}>
             <Ionicons name="bag-outline" size={56} color={colors.muted} />
             <Text style={{ color: colors.muted, marginTop: 10 }}>Your cart is empty</Text>
-          <Text style={{ color: colors.muted, marginTop: 4, textAlign: 'center' }}>Add dishes from a restaurant to get started</Text><Pressable onPress={() => router.back()} style={{ marginTop: 18, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>Browse restaurants</Text></Pressable>
+          <Text style={{ color: colors.muted, marginTop: 4, textAlign: 'center' }}>Add items from a store to get started</Text><Pressable onPress={() => router.back()} style={{ marginTop: 18, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>Browse restaurants</Text></Pressable>
           </View>
         }
         renderItem={({ item }) => (

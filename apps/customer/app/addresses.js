@@ -7,8 +7,10 @@ import { useAuth } from '../src/store';
 import AddressForm from '../src/AddressForm';
 import { Button } from '../src/ui';
 import { colors, radius } from '../src/theme';
+import { useKind } from '../src/kind';
 
 export default function Addresses() {
+  useKind();
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const [list, setList] = useState(null);

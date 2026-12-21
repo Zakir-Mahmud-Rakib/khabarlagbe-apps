@@ -3,9 +3,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import OrdersList from '../src/OrdersList';
 import { colors } from '../src/theme';
+import { useKind } from '../src/kind';
 
 // Profile > Order history: food, grocery and medicine orders all together.
 export default function OrderHistory() {
+  useKind();
   const router = useRouter();
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>

@@ -14,9 +14,10 @@ import MapPin from '../src/MapPin';
 import { Chip } from '../src/AddressForm';
 import { colors, radius, shadow, taka } from '../src/theme';
 import { useT } from '../src/i18n';
+import { useKind, shopKind } from '../src/kind';
 
 const METHODS = [
-  { id: 'cod', title: 'Cash on delivery', sub: 'Pay the rider when food arrives', icon: 'cash-outline' },
+  { id: 'cod', title: 'Cash on delivery', sub: 'Pay the rider when your order arrives', icon: 'cash-outline' },
   { id: 'eps', title: 'Pay online (EPS)', sub: 'Card, mobile banking, net banking', icon: 'card-outline' },
 ];
 
@@ -29,6 +30,7 @@ export default function Checkout() {
   const token = useAuth((s) => s.token);
   const ready = useAuth((s) => s.ready);
   const { items, restaurant, clear } = useCart();
+  useKind(shopKind(restaurant?.kind));
   const subtotal = items.reduce((s, x) => s + x.unitPrice * x.quantity, 0);
 
   const [loc, setLoc] = useState(null);
@@ -323,7 +325,7 @@ export default function Checkout() {
           </View>
         )}
         <Input value={phone} onChangeText={setPhone} placeholder={t('Contact phone')} keyboardType="phone-pad" />
-        <Input value={note} onChangeText={setNote} placeholder={t('Note for restaurant or rider (optional)')} />
+        <Input value={note} onChangeText={setNote} placeholder={t('Note for the shop or rider (optional)')} />
 
         <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>{t('Delivery time')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -332,7 +334,7 @@ export default function Checkout() {
         </View>
         {later ? (
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginTop: 4, marginBottom: 8 }}>
-            <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{t('Choose a day and time. The restaurant will confirm your order.')}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{t('Choose a day and time. The shop will confirm your order.')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginBottom: 12 }}>
               {days.map((d, i) => {
                 const on = dayIdx === i;
