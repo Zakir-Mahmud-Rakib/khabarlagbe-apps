@@ -9,7 +9,7 @@ import { useAuth, useLoc } from '../../src/store';
 import { getLocation, addressFor } from '../../src/location';
 import MapPin from '../../src/MapPin';
 import Guest from '../../src/Guest';
-import RideIcon, { DEFAULT_TYPES } from '../../src/RideIcon';
+import RideIcon, { DEFAULT_TYPES, seatLabel } from '../../src/RideIcon';
 import { ErrorText } from '../../src/ui';
 import { colors, modes, radius, shadow } from '../../src/theme';
 import { useT, useLang } from '../../src/i18n';
@@ -156,7 +156,7 @@ export default function RideStart() {
               <Pressable key={v._id} onPress={() => setVt(v._id)} style={{ width: 104, marginRight: 10, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, backgroundColor: on ? M.soft : '#fff', borderWidth: 2, borderColor: on ? M.accent : '#fff' }}>
                 <RideIcon name={v.icon} size={32} color={M.accent} />
                 <Text style={{ marginTop: 6, fontWeight: '800', fontSize: 13, color: colors.text }} numberOfLines={1}>{nameOf(v)}</Text>
-                <Text style={{ fontSize: 11, color: colors.muted }}>{v.seats} {t('seats')}</Text>
+                {v.showSeats === false ? null : <Text style={{ fontSize: 11, color: colors.muted }}>{seatLabel(v, t)}</Text>}
               </Pressable>
             );
           })}

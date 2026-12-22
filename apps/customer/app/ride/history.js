@@ -28,7 +28,7 @@ export default function MyRides() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 52, paddingHorizontal: 12, paddingBottom: 10 }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={() => router.replace('/home')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
         <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text, marginLeft: 4 }}>{t('My rides')}</Text>
