@@ -24,7 +24,7 @@ export function ErrorBoundary({ error, retry }) {
 }
 
 export default function Root() {
-  const [fontsLoaded] = useFonts({ NotoSansBengali_400Regular, NotoSansBengali_500Medium, NotoSansBengali_600SemiBold, NotoSansBengali_700Bold });
+  useFonts({ NotoSansBengali_400Regular, NotoSansBengali_500Medium, NotoSansBengali_600SemiBold, NotoSansBengali_700Bold });
   const { token, ready, load } = useAuth();
   const loadLang = useLang((s) => s.load);
   const segments = useSegments();
@@ -47,7 +47,7 @@ export default function Root() {
     }
   }, [token, ready, segments]);
 
-  if (!fontsLoaded) return null;
+  // Always render the navigator on the first render (returning null here crashed the app on start).
   return (
     <>
       <StatusBar style={segments[0] === '(tabs)' ? 'light' : 'dark'} />
