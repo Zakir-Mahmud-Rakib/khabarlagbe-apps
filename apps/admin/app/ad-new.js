@@ -64,7 +64,7 @@ export default function AdNew() {
       {popup ? (
         <>
           <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 4 }}>Show in</Text>
-          <Text style={{ color: colors.muted, marginBottom: 8, fontSize: 12 }}>Each section shows its own popups the first time a customer opens it. Pick none to show in every section.</Text>
+          <Text style={{ color: colors.muted, marginBottom: 8, fontSize: 12 }}>Each section shows its own popups the first time a customer opens it. Pick none and it shows in Food only.</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
             {[['food', 'Food'], ['grocery', 'Grocery'], ['medicine', 'Medicine'], ['ride', 'Ride']].map(([id, label]) => {
               const on = f.modes.includes(id);
