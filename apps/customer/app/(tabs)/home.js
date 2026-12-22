@@ -7,7 +7,7 @@ import useBrowseLoc from '../../src/useBrowseLoc';
 import LocationSheet from '../../src/LocationSheet';
 import { useAuth, useMode } from '../../src/store';
 import * as SecureStore from 'expo-secure-store';
-import RideIcon, { DEFAULT_TYPES } from '../../src/RideIcon';
+import RideIcon, { DEFAULT_TYPES, seatLabel } from '../../src/RideIcon';
 import { getSocket } from '../../src/socket';
 import Banners from '../../src/Banners';
 import { Sponsored } from '../../src/ui';
@@ -325,7 +325,7 @@ export default function Home() {
               <RideIcon name={v.icon} size={32} color={M.accent} />
             </View>
             <Text style={{ marginTop: 6, fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' }} numberOfLines={1}>{nameOf(v)}</Text>
-            <Text style={{ fontSize: 11, color: colors.muted }}>{v.seats} {t('seats')}</Text>
+            {v.showSeats === false ? null : <Text style={{ fontSize: 11, color: colors.muted }}>{seatLabel(v, t)}</Text>}
           </Pressable>
         ))}
       </View>

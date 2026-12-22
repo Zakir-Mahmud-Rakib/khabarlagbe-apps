@@ -32,7 +32,6 @@ function Bar({ state, navigation }) {
 
   const go = (name) => {
     if (name === 'basket') return router.push('/cart');
-    if (name === 'myrides') return router.push('/ride/history');
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -118,6 +117,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
       <Tabs.Screen name="basket" options={{ title: 'Cart' }} />
       <Tabs.Screen name="myrx" options={{ title: 'Requests' }} />
+      <Tabs.Screen name="myrides" options={{ title: 'My rides' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
