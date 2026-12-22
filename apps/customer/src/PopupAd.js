@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { api } from './api';
 import useBrowseLoc from './useBrowseLoc';
+import { useMode } from './store';
 import { colors, gradient } from './theme';
 
 
@@ -715,13 +716,16 @@ function TplSlide({ s, w, H, active, onGo, router }) {
 }
 const TPL = { plate: PlateAd, rider: RiderAd, spin: SpinAd, tag: TagAd, flash: FlashAd, coupon: CouponAd, combo: ComboAd, freedelivery: FreeDeliveryAd, bogo: BogoAd, festival: FestivalAd, happyhour: HappyHourAd, opening: OpeningAd, weekend: WeekendAd, gift: GiftAd, lunch: LunchAd, toprated: TopRatedAd, cashback: CashbackAd, night: NightAd };
 
-// Shown once each time the app is opened from closed (module flag resets on a cold start, not on resume).
-let tried = false;
+// Shown once per section (food, grocery, medicine, ride) each time the app is opened from closed.
+// The set resets on a cold start, not on resume.
+const shown = new Set();
+const KIND_OF = { food: 'restaurant', grocery: 'grocery', medicine: 'pharmacy', ride: 'restaurant' };
 
 export default function PopupAd() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { loc } = useBrowseLoc();
+  const mode = useMode((st) => st.mode);
   const [slides, setSlides] = useState(null);
   const [i, setI] = useState(0);
   const ref = useRef(null);
@@ -734,26 +738,27 @@ export default function PopupAd() {
   });
 
   useEffect(() => {
-    if (tried || !loc) return;
-    tried = true;
+    if (!loc || shown.has(mode)) return;
+    shown.add(mode);
     let dead = false;
+    let finished = false;
     (async () => {
       try {
-        const d = await api.get(`/home?lat=${loc.lat}&lng=${loc.lng}&radiusKm=50`);
+        const d = await api.get(`/home?lat=${loc.lat}&lng=${loc.lng}&radiusKm=50&kind=${KIND_OF[mode]}&popupMode=${mode}`);
         const logos = (d.restaurants || []).filter((r) => r.logo).slice(0, 6);
         const off = Math.max(0, ...(d.foods || []).map((f) => f.percentOff || (f.discountPrice && f.price ? Math.round((1 - f.discountPrice / f.price) * 100) : 0)));
         const list = [];
-        if (logos.length || off) list.push({ kind: 'brand', logos, off });
+        if (mode !== 'ride' && (logos.length || off)) list.push({ kind: 'brand', logos, off });
         (d.popups || []).slice(0, 5).forEach((b) => list.push({ kind: 'banner', ...b }));
-        if (!list.length) return;
+        if (!list.length) { finished = true; return; }
         await Promise.all(
           list.flatMap((s) => (s.kind === 'banner' ? [s.image, s.restaurantLogo, ...(s.photos || [])] : s.logos.map((r) => r.logo))).filter(Boolean).map((u) => Image.prefetch(u).catch(() => {}))
         );
-        if (!dead) setSlides(list);
+        if (!dead) { finished = true; setSlides(list); }
       } catch {}
     })();
-    return () => { dead = true; };
-  }, [loc?.lat, loc?.lng]);
+    return () => { dead = true; if (!finished) shown.delete(mode); };
+  }, [loc?.lat, loc?.lng, mode]);
 
   useEffect(() => {
     if (!slides || slides.length < 2) return;
