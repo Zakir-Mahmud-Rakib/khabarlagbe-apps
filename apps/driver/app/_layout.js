@@ -6,10 +6,22 @@ import { useLang } from '../src/i18n';
 import { closeSocket } from '../src/socket';
 import { useFonts, NotoSansBengali_400Regular, NotoSansBengali_500Medium, NotoSansBengali_600SemiBold, NotoSansBengali_700Bold } from '@expo-google-fonts/noto-sans-bengali';
 import { applyFont } from '../src/font';
+import { Text, View } from 'react-native';
 import { registerPush, setupNotifications, unregisterPush } from '../src/push';
 
-setupNotifications();
-applyFont();
+try { setupNotifications(); } catch {}
+try { applyFont(); } catch {}
+
+// If a screen ever crashes, show the reason on screen (so it can be photographed) instead of closing the app.
+export function ErrorBoundary({ error, retry }) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>
+      <Text style={{ fontSize: 18, fontWeight: '700', marginBottom: 8 }}>Something went wrong</Text>
+      <Text selectable style={{ color: '#444', marginBottom: 16 }}>{String(error?.message || error)}</Text>
+      <Text onPress={retry} style={{ color: '#1F6F8B', fontWeight: '700', fontSize: 16 }}>Try again</Text>
+    </View>
+  );
+}
 
 export default function Root() {
   const [fontsLoaded] = useFonts({ NotoSansBengali_400Regular, NotoSansBengali_500Medium, NotoSansBengali_600SemiBold, NotoSansBengali_700Bold });
