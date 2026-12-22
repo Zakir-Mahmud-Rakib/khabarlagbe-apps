@@ -22,10 +22,16 @@ export function applyFont() {
     if (!orig) continue;
     C.render = function render(...args) {
       const el = orig.apply(this, args);
-      const flat = StyleSheet.flatten(el.props.style) || {};
-      if (flat.fontFamily && !flat.fontFamily.startsWith('System')) return el;
-      const { fontWeight, ...rest } = flat;
-      return React.cloneElement(el, { style: { ...rest, fontFamily: pick(fontWeight) } });
+      // Never let the font tweak crash a screen: on anything unexpected, return the plain element.
+      try {
+        if (!el || !el.props || !React.isValidElement(el)) return el;
+        const flat = StyleSheet.flatten(el.props.style) || {};
+        if (typeof flat.fontFamily === 'string' && !flat.fontFamily.startsWith('System')) return el;
+        const { fontWeight, ...rest } = flat;
+        return React.cloneElement(el, { style: { ...rest, fontFamily: pick(fontWeight) } });
+      } catch {
+        return el;
+      }
     };
   }
 }
