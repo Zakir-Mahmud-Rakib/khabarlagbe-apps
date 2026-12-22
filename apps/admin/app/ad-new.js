@@ -17,7 +17,7 @@ export default function AdNew() {
   const { placement = 'home' } = useLocalSearchParams();
   const router = useRouter();
   const { data } = useLoad('/admin/restaurants');
-  const [f, setF] = useState({ title: '', image: '', restaurant: '', advertiser: '', link: '', days: '7', amountPaid: '0', note: '', template: 'image', discountPct: '', tagline: '', headline: '', price: '', code: '', timeText: '' });
+  const [f, setF] = useState({ title: '', image: '', restaurant: '', advertiser: '', link: '', days: '7', amountPaid: '0', note: '', template: 'image', modes: [], discountPct: '', tagline: '', headline: '', price: '', code: '', timeText: '' });
   const [pick, setPick] = useState(false);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,7 +53,7 @@ export default function AdNew() {
     };
     if (tpl === 'image') body.image = f.image;
     if (popup) {
-      Object.assign(body, { template: tpl, discountPct: Number(f.discountPct) || 0, tagline: f.tagline.trim(), headline: f.headline.trim(), price: Number(f.price) || 0, code: f.code.trim().toUpperCase(), timeText: f.timeText.trim() });
+      Object.assign(body, { template: tpl, modes: f.modes, discountPct: Number(f.discountPct) || 0, tagline: f.tagline.trim(), headline: f.headline.trim(), price: Number(f.price) || 0, code: f.code.trim().toUpperCase(), timeText: f.timeText.trim() });
     }
     setBusy(true);
     try { await api.post('/admin/promos/banners', body); router.back(); } catch (e) { setErr(e.message); setBusy(false); }
@@ -63,6 +63,18 @@ export default function AdNew() {
     <SubScreen title={popup ? 'New popup ad' : placement === 'tracking' ? 'New order-map ad' : 'New home banner'}>
       {popup ? (
         <>
+          <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 4 }}>Show in</Text>
+          <Text style={{ color: colors.muted, marginBottom: 8, fontSize: 12 }}>Each section shows its own popups the first time a customer opens it. Pick none to show in every section.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+            {[['food', 'Food'], ['grocery', 'Grocery'], ['medicine', 'Medicine'], ['ride', 'Ride']].map(([id, label]) => {
+              const on = f.modes.includes(id);
+              return (
+                <Pressable key={id} onPress={() => setF((p) => ({ ...p, modes: on ? p.modes.filter((m) => m !== id) : [...p.modes, id] }))} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? colors.primary : '#fff', borderWidth: 1, borderColor: on ? colors.primary : colors.border }}>
+                  <Text style={{ fontWeight: '800', color: on ? '#fff' : colors.text }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <Chips items={TEMPLATES} value={f.template} onChange={set('template')} />
           <Text style={{ color: colors.muted, marginBottom: 12 }}>{HINT[f.template]}</Text>
         </>

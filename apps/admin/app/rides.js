@@ -156,6 +156,8 @@ function TypeEditor({ item, onDone }) {
       <Input label="Name" value={f.name} onChangeText={set('name')} placeholder="CNG" />
       <Input label="Bangla name" value={f.nameBn || ''} onChangeText={set('nameBn')} />
       <Input label="Icon (cng, auto, moto, car, micro, van, ambulance)" value={f.icon} onChangeText={set('icon')} autoCapitalize="none" />
+      <Input label="Seats shown to customers (optional, e.g. 12-14)" value={f.seatsText || ''} onChangeText={set('seatsText')} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Text style={{ flex: 1, fontWeight: '700', color: colors.text }}>Show seat count to customers</Text><Switch value={f.showSeats !== false} onValueChange={set('showSeats')} /></View>
       {[['seats', 'Seats'], ['baseFare', 'Starting fare ৳'], ['perKm', 'Per km ৳'], ['perMin', 'Per minute ৳'], ['minFare', 'Minimum fare ৳'], ['commissionPct', 'Commission %']].map(([k, l]) => <Input key={k} label={l} value={String(f[k])} onChangeText={set(k)} keyboardType="decimal-pad" />)}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Text style={{ flex: 1, fontWeight: '700', color: colors.text }}>Active</Text><Switch value={!!f.isActive} onValueChange={set('isActive')} /></View>
       <ErrorText>{err}</ErrorText>
