@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { create } from 'zustand';
 import { applyKind } from './theme';
 import { useMode } from './store';
@@ -17,11 +18,12 @@ export function useKind(force) {
   const top = usePins((s) => s.pins[s.pins.length - 1]);
   const id = useRef(0);
   if (!id.current) id.current = ++n;
-  useEffect(() => {
+  // The pin only counts while this screen is in front. A screen that stays mounted underneath must not keep its colours.
+  useFocusEffect(useCallback(() => {
     if (!force) return undefined;
     usePins.getState().push({ id: id.current, kind: force });
     return () => usePins.getState().drop(id.current);
-  }, [force]);
+  }, [force]));
   const kind = force || (top && top.kind) || mode;
   applyKind(kind);
   return kind;
