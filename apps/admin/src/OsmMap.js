@@ -11,7 +11,7 @@ const HTML = `<!doctype html><html><head><meta name="viewport" content="width=de
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('m',{zoomControl:false,attributionControl:true}).setView([23.7461,90.3742],16);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+(function(){var d=0,O='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';function add(u,a){if(d)return;d=1;L.tileLayer(u,{maxZoom:19,attribution:a}).addTo(map);}var t=setTimeout(function(){add(O,'&copy; OpenStreetMap');},2500);fetch('https://api.khabarlagbe.com/api/config/map').then(function(r){return r.json();}).then(function(c){clearTimeout(t);add(c.tileUrl||O,c.attribution||'&copy; OpenStreetMap');}).catch(function(){clearTimeout(t);add(O,'&copy; OpenStreetMap');});})();
 var layer=L.layerGroup().addTo(map);var moveOn=false;
 function post(o){window.ReactNativeWebView.postMessage(JSON.stringify(o));}
 map.on('moveend',function(){if(moveOn){var c=map.getCenter();post({t:'move',lat:c.lat,lng:c.lng});}});
