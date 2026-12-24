@@ -15,7 +15,7 @@ const HTML = `<!DOCTYPE html><html><head><meta name="viewport" content="width=de
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('m').setView([23.8103,90.4125],12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+(function(){var d=0,O='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';function add(u,a){if(d)return;d=1;L.tileLayer(u,{maxZoom:19,attribution:a}).addTo(map);}var t=setTimeout(function(){add(O,'&copy; OpenStreetMap');},2500);fetch('https://api.khabarlagbe.com/api/config/map').then(function(r){return r.json();}).then(function(c){clearTimeout(t);add(c.tileUrl||O,c.attribution||'&copy; OpenStreetMap');}).catch(function(){clearTimeout(t);add(O,'&copy; OpenStreetMap');});})();
 var layer=L.layerGroup().addTo(map),fitted=false;
 function ic(c,busy){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:'+c+';border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)'+(busy?';outline:3px solid #B31942':'')+'"></div>',iconSize:[22,22],iconAnchor:[11,11]})}
 window.setRiders=function(a){layer.clearLayers();var p=[];a.forEach(function(r){L.marker([r.lat,r.lng],{icon:ic(r.color,r.busy)}).bindTooltip(r.name).addTo(layer);p.push([r.lat,r.lng])});if(!fitted&&p.length){map.fitBounds(p,{padding:[40,40],maxZoom:16});fitted=true}};
