@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
+import { API } from './config';
 
 export const useAuth = create((set) => ({
   token: null,
@@ -79,3 +80,27 @@ export const useLoc = create((set) => ({
 
 // Which home tab (food | grocery | ride) is open: the bottom bar and some screens follow it.
 export const useMode = create((set) => ({ mode: 'food', setMode: (mode) => set({ mode }) }));
+
+// Which sections (tabs) the admin has switched on. Everything is on until the server says otherwise.
+const ALL_MODES = ['food', 'grocery', 'ride', 'medicine'];
+export const useEnabled = create((set, get) => ({
+  enabled: { food: true, grocery: true, ride: true, medicine: true },
+  load: async () => {
+    try {
+      const cached = await SecureStore.getItemAsync('modes_cfg');
+      if (cached) set({ enabled: { ...get().enabled, ...JSON.parse(cached) } });
+    } catch {}
+    try {
+      const r = await fetch(API + '/config/modes');
+      const j = await r.json();
+      if (j && j.modes) {
+        set({ enabled: { food: true, grocery: true, ride: true, medicine: true, ...j.modes } });
+        try { await SecureStore.setItemAsync('modes_cfg', JSON.stringify(j.modes)); } catch {}
+      }
+    } catch {}
+  },
+}));
+export const enabledList = (enabled) => {
+  const l = ALL_MODES.filter((k) => enabled[k] !== false);
+  return l.length ? l : ['food'];
+};
