@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import useBrowseLoc from '../../src/useBrowseLoc';
 import LocationSheet from '../../src/LocationSheet';
-import { useAuth, useMode } from '../../src/store';
+import { useAuth, useMode, useEnabled, enabledList } from '../../src/store';
 import * as SecureStore from 'expo-secure-store';
 import RideIcon, { DEFAULT_TYPES, seatLabel } from '../../src/RideIcon';
 import { getSocket } from '../../src/socket';
@@ -148,6 +148,14 @@ export default function Home() {
   const [openNow, setOpenNow] = useState(false);
   const mode = useMode((s) => s.mode); // 'food' | 'grocery' | 'ride'
   const setMode = useMode((s) => s.setMode);
+  const enabled = useEnabled((s) => s.enabled);
+  const loadEnabled = useEnabled((s) => s.load);
+  const avail = enabledList(enabled);
+  useFocusEffect(useCallback(() => { loadEnabled(); }, []));
+  // The open section was switched off: move to the first one that is still on.
+  useEffect(() => {
+    if (!avail.includes(mode)) { setMode(avail[0]); setCuisine(''); setQ(''); setOpenNow(false); setSort('nearest'); setData(null); }
+  }, [avail.join(','), mode]);
   const ride = mode === 'ride';
   const grocery = mode === 'grocery';
   const medicine = mode === 'medicine';
@@ -221,14 +229,14 @@ export default function Home() {
           )}
         </Pressable>
         </View>
-        <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 18, padding: 4, marginBottom: 12 }}>
-          {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport'], ['medicine', 'Medicine', 'medkit']].map(([k, label, ic]) => (
+        {avail.length > 1 ? <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 18, padding: 4, marginBottom: 12 }}>
+          {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport'], ['medicine', 'Medicine', 'medkit']].filter(([k]) => avail.includes(k)).map(([k, label, ic]) => (
             <Pressable key={k} onPress={() => { if (k === mode) return; setMode(k); setCuisine(''); setQ(''); setOpenNow(false); setSort('nearest'); setData(null); }} style={{ flex: 1, height: 38, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }}>
               <Ionicons name={ic} size={16} color={mode === k ? M.accent : '#fff'} />
               <Text style={{ marginLeft: 6, fontWeight: '800', color: mode === k ? M.accent : '#fff' }}>{t(label)}</Text>
             </Pressable>
           ))}
-        </View>
+        </View> : null}
         {medicine ? <View style={{ height: 4 }} /> : <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 16, height: 52, shadowColor: M.accent, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2, marginBottom: 16 }}>
           <Ionicons name={ride ? 'navigate' : 'search'} size={18} color={ride ? M.accent : colors.muted} />
           {ride ? (
