@@ -44,6 +44,7 @@ export default function More() {
     ['ledger', <Tile key="lg" icon="receipt" label="Ledger" tint="#B45309" bg="#FFF3E0" onPress={go('/ledger-home')} />],
     ['pnl', <Tile key="l" icon="trending-up" label="Profit & loss" tint={colors.success} bg="#E0F4E8" onPress={go('/pnl')} />],
   ].filter(([m]) => can(ps, m)).map((x) => x[1]);
+ if (ps.isOwner) tiles.push(<Tile key="md" icon="apps" label="App sections" tint="#B45309" bg="#FFF3E0" onPress={go('/modes')} />);
   if (ps.isOwner) tiles.push(<Tile key="s" icon="lock-closed" label="Staff & roles" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/staff')} />);
   return (
     <Screen title="More" sub={ps.isOwner ? 'Admin' : `Role: ${ps.roleName}`}>
