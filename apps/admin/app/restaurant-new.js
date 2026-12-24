@@ -25,9 +25,8 @@ export default function RestaurantNew() {
       if (typed.current) return;
       let line = `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
       try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&lat=${p.lat}&lon=${p.lng}`, { headers: { Accept: 'application/json' } });
-        const j = await r.json();
-        if (j && j.display_name) line = j.display_name;
+        const j = await api.get(`/geo/reverse?lat=${p.lat}&lng=${p.lng}`);
+        if (j && j.address) line = j.address;
       } catch {}
       if (!typed.current) setF((x) => ({ ...x, address: line }));
     }, 900);
