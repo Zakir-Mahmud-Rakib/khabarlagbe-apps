@@ -110,7 +110,7 @@ export default function Job() {
           </View>
         )}
 
-        <JobMap rc={rc} cc={cc} pickup={pickup} />
+        <JobMap rc={rc} cc={cc} pickup={pickup} shopWord={shopWord} />
 
         {cooking && (
           <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
