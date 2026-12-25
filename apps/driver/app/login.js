@@ -38,7 +38,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
         <Text onPress={() => setLang(lang === 'bn' ? 'en' : 'bn')} style={{ alignSelf: 'flex-end', color: colors.primary, fontWeight: '800', paddingVertical: 8, paddingHorizontal: 14, backgroundColor: colors.primarySoft, borderRadius: 999, overflow: 'hidden' }}>{t('langOther')}</Text>
-        <Image source={require('../assets/logo.png')} style={{ width: 200, height: 167, alignSelf: 'center' }} resizeMode="contain" />
+        <Image source={require('../assets/logo.png')} style={{ width: 280, height: 74, alignSelf: 'center' }} resizeMode="contain" />
         <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>{t('loginTitle')}</Text>
         <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>
           {t('loginSub')}
