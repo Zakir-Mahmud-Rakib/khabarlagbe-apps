@@ -333,4 +333,6 @@ export default {
   'Your rider is heading to the pharmacy': 'রাইডার ফার্মেসির দিকে যাচ্ছে',
   'is bringing your medicines': 'আপনার ওষুধ নিয়ে আসছে',
   'Take care and get well soon!': 'সুস্থ থাকুন, দ্রুত সুস্থ হয়ে উঠুন!',
+  'Your fare': 'আপনার ভাড়া', 'Less': 'কম', 'More': 'বেশি', 'Fare for this distance': 'এই দূরত্বের ভাড়া', 'maximum': 'সর্বোচ্চ', 'Maximum': 'সর্বোচ্চ', 'You can offer less, not more.': 'আপনি কম দিতে পারবেন, বেশি নয়।', 'Lowest': 'সর্বনিম্ন', 'Choose where you want to go. Then you can set your fare.': 'কোথায় যাবেন তা বেছে নিন। তারপর ভাড়া ঠিক করতে পারবেন।',
+  'Untick any medicine you do not want': 'যে ওষুধ চান না তার টিক তুলে দিন', 'Added by pharmacy': 'ফার্মেসি যোগ করেছে', 'You did not ask for this': 'আপনি এটা চাননি', 'Removed': 'বাদ দেওয়া', 'Check before you order': 'অর্ডারের আগে দেখে নিন', 'Go back and change': 'ফিরে গিয়ে বদলান', 'Confirm order': 'অর্ডার নিশ্চিত করুন', 'Order {n} medicines': '{n}টি ওষুধ অর্ডার করুন', 'medicines': 'টি ওষুধ', 'Keep at least one medicine': 'অন্তত একটি ওষুধ রাখুন', 'How to take': 'খাওয়ার নিয়ম', 'Why the pharmacy added it': 'ফার্মেসি কেন যোগ করেছে', 'of': 'এর মধ্যে',
 };
