@@ -1,41 +1,99 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { WebView } from 'react-native-webview';
 
-// OpenStreetMap + Leaflet inside a WebView: same map the website uses, no Google key needed.
-// props: center {lat,lng}, zoom, markers [{id,lat,lng,color}], fit (fit all markers), onMoveEnd({lat,lng}), style
+// Google Maps inside a WebView. The key comes from the server (api.khabarlagbe.com/api/config/map), so a key
+// change never needs a new app build. If Google is not set up, over quota or blocked, the same map is drawn
+// with Leaflet + OpenStreetMap/Geoapify instead, so the screen is never blank.
+// props: center {lat,lng}, zoom, markers [{id,lat,lng,color,label,line}], route [[lat,lng],...] (road line), fit, pick, onMoveEnd({lat,lng}), style
 const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>html,body,#m{height:100%;margin:0;background:#eef1e8}.leaflet-control-attribution{font-size:9px}
-.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}</style></head>
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.lbl{margin-top:2px;background:#fff;padding:1px 6px;border-radius:8px;font:700 11px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap}</style></head>
 <body><div id="m"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var map=L.map('m',{zoomControl:false,attributionControl:true}).setView([23.7461,90.3742],16);
-(function(){var d=0,O='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';function add(u,a){if(d)return;d=1;L.tileLayer(u,{maxZoom:19,attribution:a}).addTo(map);}var t=setTimeout(function(){add(O,'&copy; OpenStreetMap');},2500);fetch('https://api.khabarlagbe.com/api/config/map').then(function(r){return r.json();}).then(function(c){clearTimeout(t);add(c.tileUrl||O,c.attribution||'&copy; OpenStreetMap');}).catch(function(){clearTimeout(t);add(O,'&copy; OpenStreetMap');});})();
-var layer=L.layerGroup().addTo(map);var moveOn=false;
+var API='https://api.khabarlagbe.com/api',DEF=[23.7461,90.3742];
+var B=null,S=null,moveOn=false,fellBack=false;
 function post(o){window.ReactNativeWebView.postMessage(JSON.stringify(o));}
-map.on('moveend',function(){if(moveOn){var c=map.getCenter();post({t:'move',lat:c.lat,lng:c.lng});}});
-window.setState=function(s){
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function pinHtml(m){return '<div style="display:flex;flex-direction:column;align-items:center"><div class="pin" style="background:'+esc(m.color)+'"></div>'+(m.label?'<div class="lbl">'+esc(m.label)+'</div>':'')+'</div>';}
+function loadJs(src,ok,bad){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=bad;document.head.appendChild(s);}
+function mkLeaflet(cfg){
+  var map=L.map('m',{zoomControl:false,attributionControl:true}).setView(DEF,15);
+  L.tileLayer(cfg.tileUrl||'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:cfg.attribution||'&copy; OpenStreetMap'}).addTo(map);
+  var layer=L.layerGroup().addTo(map);
+  map.on('moveend',function(){var c=map.getCenter();onMove(c.lat,c.lng);});
+  return {
+    setView:function(a,b,z){map.setView([a,b],z);},
+    clear:function(){layer.clearLayers();},
+    marker:function(m){var ic=L.divIcon({className:'',html:pinHtml(m),iconSize:[70,36],iconAnchor:[35,9]});L.marker([m.lat,m.lng],{icon:ic}).addTo(layer);},
+    line:function(p,dashed){L.polyline(p,dashed?{color:'#BF5600',weight:3,dashArray:'6 8'}:{color:'#BF5600',weight:5,opacity:.9}).addTo(layer);},
+    fit:function(p,mz){map.fitBounds(p,{padding:[50,50],maxZoom:mz});}
+  };
+}
+function mkGoogle(){
+  var G=google.maps;
+  var map=new G.Map(document.getElementById('m'),{center:{lat:DEF[0],lng:DEF[1]},zoom:15,disableDefaultUI:true,gestureHandling:'greedy',clickableIcons:false,keyboardShortcuts:false});
+  var items=[];
+  function HM(m){this.m=m;this.div=null;}
+  HM.prototype=new G.OverlayView();
+  HM.prototype.onAdd=function(){var d=document.createElement('div');d.style.cssText='position:absolute;pointer-events:none;transform:translate(-50%,-9px)';d.innerHTML=pinHtml(this.m);this.div=d;this.getPanes().overlayMouseTarget.appendChild(d);};
+  HM.prototype.draw=function(){var p=this.getProjection();if(!p||!this.div)return;var x=p.fromLatLngToDivPixel(new G.LatLng(this.m.lat,this.m.lng));this.div.style.left=x.x+'px';this.div.style.top=x.y+'px';};
+  HM.prototype.onRemove=function(){if(this.div&&this.div.parentNode)this.div.parentNode.removeChild(this.div);this.div=null;};
+  map.addListener('idle',function(){var c=map.getCenter();onMove(c.lat(),c.lng());});
+  return {
+    setView:function(a,b,z){map.setCenter({lat:a,lng:b});map.setZoom(z);},
+    clear:function(){items.forEach(function(i){i.setMap(null);});items=[];},
+    marker:function(m){var o=new HM(m);o.setMap(map);items.push(o);},
+    line:function(p,dashed){var path=p.map(function(q){return {lat:q[0],lng:q[1]};});
+      var o=dashed?new G.Polyline({path:path,map:map,strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#BF5600',strokeWeight:3,scale:2},offset:'0',repeat:'14px'}]}):new G.Polyline({path:path,map:map,strokeColor:'#BF5600',strokeOpacity:.9,strokeWeight:5});
+      items.push(o);},
+    fit:function(p,mz){var b=new G.LatLngBounds();p.forEach(function(q){b.extend({lat:q[0],lng:q[1]});});map.fitBounds(b,50);G.event.addListenerOnce(map,'idle',function(){if(map.getZoom()>mz)map.setZoom(mz);});}
+  };
+}
+function onMove(a,b){if(moveOn)post({t:'move',lat:a,lng:b});}
+function apply(s){
   moveOn=!!s.pick;
-  if(s.center&&!window.__init){map.setView([s.center.lat,s.center.lng],s.zoom||16);window.__init=1;}
-  layer.clearLayers();
+  if(s.center&&!window.__init){B.setView(s.center.lat,s.center.lng,s.zoom||16);window.__init=1;}
+  B.clear();
   var pts=[];
-  (s.markers||[]).forEach(function(m){
-    var ic=L.divIcon({className:'',html:'<div style="display:flex;flex-direction:column;align-items:center"><div class="pin" style="background:'+m.color+'"></div>'+(m.label?'<div style="margin-top:2px;background:#fff;padding:1px 6px;border-radius:8px;font:700 11px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap">'+m.label+'</div>':'')+'</div>',iconSize:[70,36],iconAnchor:[35,9]});
-    L.marker([m.lat,m.lng],{icon:ic}).addTo(layer);pts.push([m.lat,m.lng]);
-  });
-  var ln=(s.markers||[]).filter(function(m){return m.line;}).map(function(m){return [m.lat,m.lng];});if(ln.length>1)L.polyline(ln,{color:'#BF5600',weight:3,dashArray:'6 8'}).addTo(layer);
-  if(s.fit&&pts.length>1)map.fitBounds(pts,{padding:[50,50],maxZoom:17});
-  else if(s.fit&&pts.length===1&&!window.__fit1){map.setView(pts[0],16);window.__fit1=1;}
-};
+  (s.markers||[]).forEach(function(m){B.marker(m);pts.push([m.lat,m.lng]);});
+  var hasRoute=s.route&&s.route.length>1;
+  if(hasRoute)B.line(s.route,false);
+  else{var ln=(s.markers||[]).filter(function(m){return m.line;}).map(function(m){return [m.lat,m.lng];});if(ln.length>1)B.line(ln,true);}
+  if(s.fit&&pts.length>1)B.fit(hasRoute?pts.concat(s.route):pts,17);
+  else if(s.fit&&pts.length===1&&!window.__fit1){B.setView(pts[0][0],pts[0][1],16);window.__fit1=1;}
+}
+window.setState=function(s){S=s;if(B)apply(s);};
+function start(b){B=b;if(S)apply(S);}
+function toLeaflet(cfg){
+  if(fellBack)return;fellBack=true;
+  document.getElementById('m').innerHTML='';window.__init=0;window.__fit1=0;
+  var css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+  loadJs('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',function(){start(mkLeaflet(cfg||{}));},function(){});
+}
+window.gm_authFailure=function(){toLeaflet(window.__cfg);};
+function boot(){
+  var done=0,cfg={};
+  var t=setTimeout(function(){if(!done){done=1;toLeaflet(cfg);}},3000);
+  fetch(API+'/config/map').then(function(r){return r.json();}).then(function(c){
+    if(done)return;done=1;clearTimeout(t);cfg=c||{};window.__cfg=cfg;
+    if(cfg.provider==='google'&&cfg.googleKey){
+      window.__gmReady=function(){try{start(mkGoogle());}catch(e){toLeaflet(cfg);}};
+      loadJs('https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(cfg.googleKey)+'&language=en&region=BD&callback=__gmReady',function(){},function(){toLeaflet(cfg);});
+      setTimeout(function(){if(!B)toLeaflet(cfg);},9000);
+    }else toLeaflet(cfg);
+  }).catch(function(){if(done)return;done=1;clearTimeout(t);toLeaflet(cfg);});
+}
+boot();
 post({t:'ready'});
+
 </script></body></html>`;
 
-export default function OsmMap({ center, zoom = 16, markers = [], fit = false, pick = false, onMoveEnd, style }) {
+export default function OsmMap({ center, zoom = 16, markers = [], route = null, fit = false, pick = false, onMoveEnd, style }) {
   const ref = useRef(null);
   const ready = useRef(false);
   const first = useRef(center);
-  const state = useMemo(() => ({ center: first.current, zoom, markers, fit, pick }), [zoom, JSON.stringify(markers), fit, pick]);
+  const state = useMemo(() => ({ center: first.current, zoom, markers, route, fit, pick }), [zoom, JSON.stringify(markers), JSON.stringify(route), fit, pick]);
 
   const push = () => {
     if (ready.current) ref.current?.injectJavaScript(`window.setState(${JSON.stringify(state)});true;`);
