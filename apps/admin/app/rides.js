@@ -1,3 +1,4 @@
+import { ProfileActions } from '../src/ProfileTools';
 import { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
@@ -68,6 +69,7 @@ function DriverCard({ d, done }) {
       <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{d.name}</Text>
       <Text style={{ color: colors.muted, fontSize: 12 }}>{d.phone} · {d.driver?.vehicleType?.name || 'no vehicle'} · {d.driver?.plate || ''} · KYC {k.status}</Text>
       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{d.driver?.ratingCount ? `★ ${Number(d.driver.rating).toFixed(1)} (${d.driver.ratingCount})` : 'No ratings'} · owes {taka(d.owes)}{d.driver?.isOnline ? ' · online' : ''}</Text>
+      <ProfileActions u={d} base={`/admin/rides/drivers/${d._id}`} onDone={done} />
       {k.status === 'pending' || k.status === 'rejected' ? (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>

@@ -6,8 +6,9 @@ import { api } from '../src/api';
 import { Button, Card, Empty, ErrorText, Input } from '../src/ui';
 import { usePerms } from '../src/perms';
 import { colors } from '../src/theme';
+import { ProfileActions } from '../src/ProfileTools';
 
-const ROLES = [['rider', 'Riders'], ['customer', 'Customers'], ['admin', 'Admins']];
+const ROLES = [['rider', 'Riders'], ['driver', 'Drivers'], ['customer', 'Customers'], ['admin', 'Admins']];
 
 function NewUser({ onDone }) {
   const owner = usePerms((s) => s.isOwner);
@@ -44,31 +45,8 @@ function NewUser({ onDone }) {
   );
 }
 
-function ResetPassword({ u, onDone }) {
-  const [pw, setPw] = useState('');
-  const [msg, setMsg] = useState('');
-  const save = async () => {
-    setMsg('');
-    try {
-      await api.patch(`/admin/users/${u._id}/password`, { password: pw });
-      setMsg('Password changed');
-      setPw('');
-    } catch (e) {
-      setMsg(e.message);
-    }
-  };
-  return (
-    <View style={{ marginTop: 10 }}>
-      <Input label="New password (6+ characters)" value={pw} onChangeText={setPw} />
-      {msg ? <Text style={{ color: msg === 'Password changed' ? colors.success : colors.danger, marginBottom: 8, fontWeight: '700' }}>{msg}</Text> : null}
-      <Button small title="Change password" onPress={save} disabled={pw.length < 6} />
-    </View>
-  );
-}
-
 export default function Users() {
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState(null);
   const [role, setRole] = useState('rider');
   const [q, setQ] = useState('');
   const { data, error, refreshing, refresh, reload } = useLoad(`/admin/users?role=${role}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`);
@@ -107,8 +85,7 @@ export default function Users() {
             </View>
             <Switch value={u.isActive !== false} onValueChange={() => toggle(u)} trackColor={{ true: colors.primary }} />
           </View>
-          <Text onPress={() => setOpenId(openId === u._id ? null : u._id)} style={{ color: colors.primary, fontWeight: '800', marginTop: 10 }}>{openId === u._id ? 'Close' : 'Reset password'}</Text>
-          {openId === u._id && <ResetPassword u={u} />}
+          <ProfileActions u={u} base={`/admin/users/${u._id}`} onDone={reload} />
         </Card>
       ))}
     </SubScreen>
