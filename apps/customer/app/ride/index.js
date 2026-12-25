@@ -11,7 +11,7 @@ import MapPin from '../../src/MapPin';
 import Guest from '../../src/Guest';
 import RideIcon, { DEFAULT_TYPES, seatLabel } from '../../src/RideIcon';
 import { ErrorText } from '../../src/ui';
-import { colors, modes, radius, shadow } from '../../src/theme';
+import { colors, modes, radius, shadow, taka } from '../../src/theme';
 import { useT, useLang } from '../../src/i18n';
 import { useKind } from '../../src/kind';
 
@@ -36,6 +36,9 @@ export default function RideStart() {
   const [mapKey, setMapKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fares, setFares] = useState(null); // { [vehicleTypeId]: { min, max } } for this route
+  const [fare, setFare] = useState(0);
+  const [distance, setDistance] = useState(0);
   const first = useRef(true);
 
   useEffect(() => {
@@ -59,6 +62,22 @@ export default function RideStart() {
       } catch (e) { setError(e.message); }
     })();
   }, [token]);
+
+  // The distance fare for every vehicle, whenever the route changes. The customer may offer less, never more.
+  const dk = drop && pickup ? `${drop.lat},${drop.lng},${pickup.lat},${pickup.lng}` : '';
+  useEffect(() => {
+    if (!token || !drop || !pickup || (drop.lat === pickup.lat && drop.lng === pickup.lng)) { setFares(null); return; }
+    let live = true;
+    const tm = setTimeout(async () => {
+      try {
+        const d = await api.post('/rides/estimate', { pickup: { lat: pickup.lat, lng: pickup.lng }, drop: { lat: drop.lat, lng: drop.lng } });
+        if (live) { setFares(d.fares); setDistance(d.distanceKm); }
+      } catch { if (live) setFares(null); }
+    }, 700);
+    return () => { live = false; clearTimeout(tm); };
+  }, [dk, token]);
+  const lim = fares && vt ? fares[String(vt)] : null;
+  useEffect(() => { if (lim) setFare(lim.max); }, [lim?.max, lim?.min, vt]);
 
   if (!token) return <Guest icon="car-outline" title={t('Ride')} text={t('Log in to book a ride.')} />;
 
@@ -96,7 +115,7 @@ export default function RideStart() {
     try {
       const dropPt = { ...drop, address: toText.trim() || drop.address };
       const pickPt = { ...pickup, address: fromText.trim() || pickup.address };
-      const { ride } = await api.post('/rides', { vehicleTypeId: vt, pickup: pickPt, drop: dropPt });
+      const { ride } = await api.post('/rides', { vehicleTypeId: vt, pickup: pickPt, drop: dropPt, offerFare: fare });
       remember(dropPt.address);
       router.replace(`/ride/${ride._id}`);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -114,7 +133,7 @@ export default function RideStart() {
   if (!cfg || !pickup) return <View style={{ flex: 1, backgroundColor: colors.page }}>{header}<View style={{ padding: 16 }}><ErrorText>{error}</ErrorText>{error ? null : <Text style={{ color: colors.muted }}>{t('Loading…')}</Text>}</View></View>;
   if (!cfg.enabled) return <View style={{ flex: 1, backgroundColor: colors.page }}>{header}<Text style={{ padding: 20, color: colors.muted }}>{t('Ride service is not available right now.')}</Text></View>;
 
-  const ready = !!vt && !!toText.trim() && !!drop && (drop.lat !== pickup.lat || drop.lng !== pickup.lng);
+  const ready = !!vt && !!toText.trim() && !!drop && (drop.lat !== pickup.lat || drop.lng !== pickup.lng) && !!lim && fare >= lim.min && fare <= lim.max;
   const nameOf = (v) => (lang === 'bn' && v.nameBn ? v.nameBn : v.name);
 
   return (
@@ -162,14 +181,26 @@ export default function RideStart() {
           })}
         </ScrollView>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: M.soft, borderRadius: radius.md, padding: 14, marginTop: 14 }}>
-          <Ionicons name="information-circle" size={22} color={M.accent} />
-          <Text style={{ flex: 1, marginLeft: 10, color: '#124A5E', fontWeight: '600', lineHeight: 19 }}>{t('Drivers will see your route and tell you their fare. You pick the one you like.')}</Text>
-        </View>
+        {lim ? (
+          <View style={[{ backgroundColor: '#fff', borderRadius: radius.md, padding: 14, marginTop: 14 }, shadow]}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{t('Your fare')}{distance ? <Text style={{ color: colors.muted, fontWeight: '600', fontSize: 13 }}>{`  ·  ${distance.toFixed(1)} km`}</Text> : null}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+              <Pressable accessibilityLabel={t('Less')} onPress={() => setFare((f) => Math.max(lim.min, f - 5))} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={26} color={colors.text} /></Pressable>
+              <Text style={{ flex: 1, textAlign: 'center', fontSize: 32, fontWeight: '800', color: M.accent }}>{taka(fare)}</Text>
+              <Pressable accessibilityLabel={t('More')} onPress={() => setFare((f) => Math.min(lim.max, f + 5))} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: fare >= lim.max ? colors.disabled : M.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={26} color="#fff" /></Pressable>
+            </View>
+            <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12, marginTop: 8, lineHeight: 17 }}>{t('Fare for this distance')}: {taka(lim.max)} ({t('maximum')}). {t('You can offer less, not more.')} {t('Lowest')} {taka(lim.min)}.</Text>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: M.soft, borderRadius: radius.md, padding: 14, marginTop: 14 }}>
+            <Ionicons name="information-circle" size={22} color={M.accent} />
+            <Text style={{ flex: 1, marginLeft: 10, color: '#124A5E', fontWeight: '600', lineHeight: 19 }}>{t('Choose where you want to go. Then you can set your fare.')}</Text>
+          </View>
+        )}
 
         <ErrorText>{error}</ErrorText>
         <Pressable onPress={ready && !busy ? request : undefined} style={{ marginTop: 14, height: 54, borderRadius: 27, backgroundColor: ready ? M.accent : '#9DB9C4', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{busy ? t('Loading…') : t('Find drivers')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{busy ? t('Loading…') : lim ? `${t('Find drivers')} · ${taka(fare)}` : t('Find drivers')}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

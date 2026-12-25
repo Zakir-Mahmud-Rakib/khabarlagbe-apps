@@ -77,7 +77,8 @@ export default function RideScreen() {
           <>
             <View style={{ backgroundColor: M.soft, borderRadius: radius.md, padding: 14, marginBottom: 12 }}>
               <Text style={{ color: '#124A5E', fontWeight: '700' }}>{ride.pickup?.address} → {ride.drop?.address}</Text>
-              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{t('Request closes in')} {clock(Math.max(0, left))}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{t('Your fare')} {taka(ride.offerFare || ride.estFare)} · {t('Maximum')} {taka(ride.fareMax || ride.estFare)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t('Request closes in')} {clock(Math.max(0, left))}</Text>
             </View>
             {ride.bids.length === 0 ? (
               <View style={{ alignItems: 'center', marginVertical: 22 }}>
