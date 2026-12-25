@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { getSocket } from '../../src/socket';
-import OsmMap from '../../src/OsmMap';
+import { RoutedMap } from '../../src/useRoute';
 import { Button, ErrorText } from '../../src/ui';
 import { colors, modes, radius, taka } from '../../src/theme';
 
@@ -63,7 +63,7 @@ export default function RideScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View style={{ height: 250 }}>
-        <OsmMap center={ll(ride.pickup.location)} zoom={14} markers={markers} fit />
+        <RoutedMap from={ll(ride.pickup.location)} to={ll(ride.drop?.location)} center={ll(ride.pickup.location)} zoom={14} markers={markers} fit />
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ position: 'absolute', top: 48, left: 14, width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 3 }}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>

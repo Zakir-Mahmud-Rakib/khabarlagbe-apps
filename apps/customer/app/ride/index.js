@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { useAuth, useLoc } from '../../src/store';
-import { getLocation, addressFor } from '../../src/location';
+import { getLocation, addressFor, searchPlaces } from '../../src/location';
 import MapPin from '../../src/MapPin';
 import Guest from '../../src/Guest';
 import RideIcon, { DEFAULT_TYPES, seatLabel } from '../../src/RideIcon';
@@ -84,13 +84,14 @@ export default function RideStart() {
   // Typed place name -> a point on the map (the passenger can still drag the map to fine-tune it).
   const find = async (text, near) => {
     const q = (text || '').trim();
-    if (q.length < 2) return;
+    if (q.length < 3) return;
     try {
-      const found = await Location.geocodeAsync(`${q}, Bangladesh`);
+      const found = await searchPlaces(q, near || pickup);
       if (!found.length) return setError(t('We could not find that place. Move the map to choose it.'));
       setError('');
-      const p = { lat: found[0].latitude, lng: found[0].longitude };
-      setDrop({ ...p, address: q });
+      const p = { lat: found[0].lat, lng: found[0].lng };
+      setDrop({ ...p, address: found[0].label || q });
+      if (found[0].label) setToText(found[0].label);
       setMapKey((k) => k + 1);
     } catch { setError(t('We could not find that place. Move the map to choose it.')); }
   };
