@@ -31,8 +31,8 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
-        <View style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#fff', alignSelf: 'center', alignItems: 'center', justifyContent: 'center', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
-          <Image source={require('../assets/logo.png')} style={{ width: 120, height: 100 }} resizeMode="contain" />
+        <View style={{ width: 240, height: 96, borderRadius: 28, backgroundColor: '#fff', alignSelf: 'center', alignItems: 'center', justifyContent: 'center', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
+          <Image source={require('../assets/logo.png')} style={{ width: 208, height: 55 }} resizeMode="contain" />
         </View>
         <Text style={{ fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 32 }}>Admin login</Text>
         <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>Manage orders, riders and money.</Text>
