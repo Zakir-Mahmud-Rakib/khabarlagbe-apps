@@ -32,7 +32,7 @@ export default function RxDetail() {
     api.get('/pharmacy/requests/' + id).then(({ request }) => {
       setR(request);
       if (request.mine) {
-        setLines([...request.mine.items.map((i, k) => ({ key: 'm' + k, medicineId: i.medicineId, name: i.name, strength: i.strength, form: i.form, qty: i.qty, price: String(i.unitPrice), instruction: i.instruction || '', substitute: !!i.substitute })), ...(request.mine.unavailable || []).map((n, k) => ({ key: 'u' + k, name: n, strength: '', form: '', qty: 1, price: '', instruction: '', substitute: false, gone: true }))]);
+        setLines([...request.mine.items.map((i, k) => ({ key: 'm' + k, medicineId: i.medicineId, name: i.name, strength: i.strength, form: i.form, qty: i.qty, price: String(i.unitPrice), instruction: i.instruction || '', substitute: !!i.substitute, extra: !!i.extra, extraReason: i.extraReason || '' })), ...(request.mine.unavailable || []).map((n, k) => ({ key: 'u' + k, name: n, strength: '', form: '', qty: 1, price: '', instruction: '', substitute: false, gone: true }))]);
         setFee(String(request.mine.deliveryFee)); setEta(String(request.mine.etaMinutes)); setNote(request.mine.note || ''); setGone(Object.fromEntries((request.mine.unavailable || []).map((n) => [n, true])));
       } else {
         setLines(request.wanted.map((w, k) => ({ key: 'w' + k, medicineId: w.medicineId, name: w.name, strength: w.strength, form: w.form, qty: w.qty || 1, price: w.unitPrice ? String(w.unitPrice) : '', instruction: w.instruction || '', substitute: false })));
@@ -51,7 +51,7 @@ export default function RxDetail() {
 
   const open = r.status === 'open' && Date.now() < new Date(r.biddingEndsAt).getTime();
   const upd = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  const addMed = (m, substitute) => { setLines((ls) => [...ls, { key: 'a' + Date.now() + m.id, medicineId: m.id, name: m.brand, strength: m.strength, form: m.form, qty: 1, price: '', instruction: '', substitute }]); setQ(''); setHits([]); };
+  const addMed = (m, substitute) => { setLines((ls) => [...ls, { key: 'a' + Date.now() + m.id, medicineId: m.id, name: m.brand, strength: m.strength, form: m.form, qty: 1, price: '', instruction: '', substitute, extra: !substitute && r.wanted.length > 0, extraReason: '' }]); setQ(''); setHits([]); };
   const have = lines.filter((l) => !l.gone);
   const medTotal = have.reduce((s, l) => s + num(l.price) * l.qty, 0);
   const total = medTotal + num(fee);
@@ -59,9 +59,11 @@ export default function RxDetail() {
   const submit = async () => {
     if (!have.length) return setErr('অন্তত একটি ওষুধ থাকতে হবে');
     if (have.some((l) => !num(l.price))) return setErr('প্রতিটি ওষুধের দাম দিন');
+    const noWhy = have.find((l) => l.extra && l.extraReason.trim().length < 3);
+    if (noWhy) return setErr(`“${noWhy.name}” কাস্টমার চায়নি। কেন যোগ করেছেন লিখুন, অথবা “বাদ দিন” চাপুন`);
     setBusy(true); setErr('');
     try {
-      await api.post(`/pharmacy/requests/${r._id}/bid`, { deliveryFee: num(fee), etaMinutes: parseInt(eta, 10) || 45, note, unavailable: lines.filter((l) => l.gone).map((l) => l.name), items: have.map((l) => ({ medicineId: l.medicineId, name: l.name, strength: l.strength, form: l.form, qty: l.qty, unitPrice: num(l.price), instruction: l.instruction, substitute: l.substitute })) });
+      await api.post(`/pharmacy/requests/${r._id}/bid`, { deliveryFee: num(fee), etaMinutes: parseInt(eta, 10) || 45, note, unavailable: lines.filter((l) => l.gone).map((l) => l.name), items: have.map((l) => ({ medicineId: l.medicineId, name: l.name, strength: l.strength, form: l.form, qty: l.qty, unitPrice: num(l.price), instruction: l.instruction, substitute: l.substitute, extraReason: l.extra ? l.extraReason.trim() : '' })) });
       Alert.alert('বিড পাঠানো হয়েছে', `মোট ${taka(total)}। কাস্টমার সেরা অফারটি বেছে নেবেন।`, [{ text: 'OK', onPress: () => router.back() }]);
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
@@ -95,7 +97,7 @@ export default function RxDetail() {
                     <Text style={{ fontSize: 12, color: colors.muted }}>{l.form}{l.substitute ? ' · বিকল্প' : ''}</Text>
                   </View>
                   {open ? <Pressable onPress={() => upd(l.key, { gone: !l.gone })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: l.gone ? P.redBg : P.greenBg }}><Text style={{ fontWeight: '800', fontSize: 12, color: l.gone ? P.red : P.green }}>{l.gone ? 'নেই' : 'আছে'}</Text></Pressable> : null}
-                  {open && !l.medicineId ? null : null}
+                  {open && l.extra ? <Pressable onPress={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: P.redBg, marginLeft: 6 }}><Text style={{ fontWeight: '800', fontSize: 12, color: P.red }}>বাদ দিন</Text></Pressable> : null}
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                   <Text style={{ color: colors.muted, marginRight: 6 }}>পরিমাণ</Text>
@@ -103,7 +105,13 @@ export default function RxDetail() {
                   <Text style={{ color: colors.muted, marginHorizontal: 8 }}>৳ প্রতিটি</Text>
                   <TextInput editable={open} value={l.price} onChangeText={(v) => upd(l.key, { price: v })} keyboardType="decimal-pad" placeholder="0" style={[field, { flex: 1 }]} />
                 </View>
-                <TextInput editable={open} value={l.instruction} onChangeText={(v) => upd(l.key, { instruction: v })} placeholder="How to take (optional), e.g. 1+0+1 after meal" placeholderTextColor={colors.muted} style={[field, { marginTop: 8 }]} />
+                <TextInput editable={open} value={l.instruction} onChangeText={(v) => upd(l.key, { instruction: v })} placeholder="খাওয়ার নিয়ম, যেমন ১+০+১ খাবারের পরে" placeholderTextColor={colors.muted} style={[field, { marginTop: 8 }]} />
+                {l.extra ? (
+                  <View style={{ marginTop: 8 }}>
+                    <Text style={{ color: '#7A5200', fontSize: 12, marginBottom: 4 }}>কাস্টমার এটা চায়নি। কেন যোগ করেছেন লিখুন। কাস্টমার চাইলে এটা বাদ দিতে পারবেন।</Text>
+                    <TextInput editable={open} value={l.extraReason} onChangeText={(v) => upd(l.key, { extraReason: v })} placeholder="কেন যোগ করেছেন (বাধ্যতামূলক)" placeholderTextColor={colors.muted} style={[field, { borderColor: '#E8B85B', backgroundColor: '#FFF8E8' }]} />
+                  </View>
+                ) : null}
               </Card>
             ))}
             {open ? (
