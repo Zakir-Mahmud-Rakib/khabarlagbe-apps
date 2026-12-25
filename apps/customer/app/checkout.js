@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../src/api';
-import { getLocation, addressFor } from '../src/location';
+import { getLocation, addressFor, searchPlaces } from '../src/location';
 import { useAuth, useCart } from '../src/store';
 import { PAYMENT_RETURN } from '../src/config';
 import { Button, ErrorText, Input } from '../src/ui';
@@ -101,14 +101,7 @@ export default function Checkout() {
     if (text.trim().length < 3) return setResults([]);
     const t = setTimeout(async () => {
       try {
-        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
-        const withLabel = await Promise.all(
-          found.slice(0, 4).map(async (f) => {
-            const p = { lat: f.latitude, lng: f.longitude };
-            return { ...p, label: (await addressFor(p)) || text.trim() };
-          })
-        );
-        setResults(withLabel);
+        setResults(await searchPlaces(text, loc));
       } catch {
         setResults([]);
       }
