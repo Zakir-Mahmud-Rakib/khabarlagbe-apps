@@ -294,6 +294,7 @@ export default function OrderScreen() {
                   {i.options?.length ? <Text style={{ color: colors.muted }}> ({i.options.map((o) => o.name).join(', ')})</Text> : null}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 11 }}>Qty {i.quantity}{i.unitLabel ? ` × ${i.unitLabel}` : ''}</Text>
+                {i.instruction ? <Text style={{ color: colors.primary, fontSize: 12, marginTop: 2 }}>How to take: {i.instruction}</Text> : null}
               </View>
               <Text style={{ fontWeight: '800', color: colors.text }}>{taka(i.unitPrice * i.quantity)}</Text>
             </View>
