@@ -43,8 +43,8 @@ export default function Login() {
           title={t('Hungry? Order in minutes')}
           subtitle={t('Feni · Dagonbhuiyan · Basurhat · Senbag')}
           logo={
-            <View style={{ alignSelf: 'center', width: 120, height: 120, borderRadius: 34, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-              <Image source={require('../../assets/logo.png')} style={{ width: 98, height: 82 }} resizeMode="contain" />
+            <View style={{ alignSelf: 'center', width: 230, height: 92, borderRadius: 26, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+              <Image source={require('../../assets/logo.png')} style={{ width: 200, height: 53 }} resizeMode="contain" />
             </View>
           }
         />
