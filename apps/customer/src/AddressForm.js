@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
-import { getLocation, addressFor } from './location';
+import { getLocation, addressFor, searchPlaces } from './location';
 import MapPin from './MapPin';
 import { Button, ErrorText, Input } from './ui';
 import { colors } from './theme';
@@ -41,14 +41,7 @@ export default function AddressForm({ initial, onSave, onCancel, busy, error }) 
     if (text.trim().length < 3) return setResults([]);
     const t = setTimeout(async () => {
       try {
-        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
-        const withLabel = await Promise.all(
-          found.slice(0, 4).map(async (f) => {
-            const p = { lat: f.latitude, lng: f.longitude };
-            return { ...p, label: (await addressFor(p)) || text.trim() };
-          })
-        );
-        setResults(withLabel);
+        setResults(await searchPlaces(text, pos));
       } catch {
         setResults([]);
       }

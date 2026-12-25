@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from './api';
 import { useAuth, useLoc } from './store';
-import { addressFor } from './location';
+import { addressFor, searchPlaces } from './location';
 import MapPin from './MapPin';
 import { Button } from './ui';
 import { colors, radius } from './theme';
@@ -40,14 +40,7 @@ export default function LocationSheet({ visible, onClose, loc, useGpsNow }) {
     if (text.trim().length < 3) return setResults([]);
     const t = setTimeout(async () => {
       try {
-        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
-        const withLabel = await Promise.all(
-          found.slice(0, 4).map(async (f) => {
-            const p = { lat: f.latitude, lng: f.longitude };
-            return { ...p, label: (await addressFor(p)) || text.trim() };
-          })
-        );
-        setResults(withLabel);
+        setResults(await searchPlaces(text, loc));
       } catch {
         setResults([]);
       }
