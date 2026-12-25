@@ -70,7 +70,7 @@ function RequestCard({ r, settings, onBid, onWithdraw }) {
             <Text style={{ flex: 1, textAlign: 'center', fontWeight: '800', fontSize: 30, color: colors.primary }}>{nd(taka(n))}</Text>
             <Pressable accessibilityLabel="+" onPress={() => bump(5)} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: n >= hi ? '#9DB9C4' : colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={24} color="#fff" /></Pressable>
           </View>
-          <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: 10 }}>{t('fareLimit', { x: nd(taka(hi)) })}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: 10 }}>{t('fareLimit', { x: nd(taka(lo)) + ' – ' + nd(taka(hi)) })}</Text>
           <Button variant="outline" title={t('sendFareX', { x: nd(taka(n)) })} onPress={() => run(() => onBid(r._id, n, eta))} loading={busy} disabled={!n} />
           <Text style={{ textAlign: 'center', color: left > 0 ? colors.muted : colors.danger, fontSize: 12, marginTop: 8 }}>{left > 0 ? t('answerIn', { n: left }) : t('lateOk')}</Text>
         </View>
