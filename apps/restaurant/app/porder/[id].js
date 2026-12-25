@@ -42,10 +42,16 @@ export default function PharmacyOrder() {
           <Text style={{ fontWeight: '800', color: P.ink, marginBottom: 6 }}>ওষুধ ({bn(o.items.length)}টি)</Text>
           {o.items.map((it, i) => (
             <View key={i} style={{ flexDirection: 'row', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: P.line }}>
-              <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: P.ink }}>{it.name}</Text><Text style={{ color: P.muted, fontSize: 12 }}>{bn(it.quantity)}টি × {tk(it.unitPrice)}</Text></View>
+              <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: P.ink }}>{it.name}</Text><Text style={{ color: P.muted, fontSize: 12 }}>{bn(it.quantity)}টি × {tk(it.unitPrice)}</Text>{it.instruction ? <Text style={{ color: P.primary, fontSize: 12 }}>খাওয়ার নিয়ম: {it.instruction}</Text> : null}</View>
               <Text style={{ fontWeight: '800', color: P.ink }}>{tk(it.unitPrice * it.quantity)}</Text>
             </View>
           ))}
+          {o.excludedItems?.length ? (
+            <View style={{ marginTop: 6, backgroundColor: P.redBg, borderRadius: 10, padding: 10 }}>
+              <Text style={{ color: P.red, fontWeight: '800', marginBottom: 4 }}>কাস্টমার {bn(o.items.length + o.excludedItems.length)}টির মধ্যে {bn(o.items.length)}টি নিয়েছেন। এগুলো দেবেন না:</Text>
+              {o.excludedItems.map((x, k) => <Text key={k} style={{ color: P.red }}>• {x.name} {x.strength || ''} × {bn(x.qty)}</Text>)}
+            </View>
+          ) : null}
           <View style={{ borderTopWidth: 1, borderTopColor: P.line, marginTop: 4, paddingTop: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: P.muted }}>ওষুধের মোট</Text><Text style={{ fontWeight: '800', color: P.ink }}>{tk(o.subtotal)}</Text></View>
             {!!o.note && <Text style={{ color: P.muted, fontSize: 12, marginTop: 6 }}>নোট: {o.note}</Text>}
