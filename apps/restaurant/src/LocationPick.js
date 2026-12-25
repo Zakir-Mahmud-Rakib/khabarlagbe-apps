@@ -3,16 +3,41 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View 
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import MapPin from './MapPin';
+import { api } from './api';
+import { useAuth } from './store';
 import { colors, radius } from './theme';
 
 const DEFAULT = { lat: 23.7461, lng: 90.3742 };
 
+// Google (through our server) first, the phone's own geocoder if that is not available.
 async function addressFor({ lat, lng }) {
+  try {
+    if (useAuth.getState().token) {
+      const r = await api.get(`/geo/reverse?lat=${lat}&lng=${lng}`);
+      if (r && r.address) return r.address;
+    }
+  } catch {}
   try {
     const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
     if (!a) return '';
     return [a.name, a.street, a.district || a.subregion, a.city].filter(Boolean).join(', ');
   } catch { return ''; }
+}
+
+async function searchPlaces(text, near) {
+  const q = (text || '').trim();
+  if (q.length < 3) return [];
+  try {
+    const r = await api.get(`/geo/search?q=${encodeURIComponent(q)}${near && near.lat != null ? `&lat=${near.lat}&lng=${near.lng}` : ''}`);
+    if (r && r.places && r.places.length) return r.places;
+  } catch {}
+  try {
+    const found = await Location.geocodeAsync(`${q}, Bangladesh`);
+    return await Promise.all(found.slice(0, 4).map(async (f) => {
+      const p = { lat: f.latitude, lng: f.longitude };
+      return { ...p, label: (await addressFor(p)) || q };
+    }));
+  } catch { return []; }
 }
 
 // Shop location: search an address, use GPS, or move the map so the pin sits on the shop.
@@ -31,12 +56,7 @@ export default function LocationPick({ visible, start, onClose, onPick }) {
     if (text.trim().length < 3) return setResults([]);
     const t = setTimeout(async () => {
       try {
-        const found = await Location.geocodeAsync(`${text.trim()}, Bangladesh`);
-        const withLabel = await Promise.all(found.slice(0, 4).map(async (f) => {
-          const p = { lat: f.latitude, lng: f.longitude };
-          return { ...p, label: (await addressFor(p)) || text.trim() };
-        }));
-        setResults(withLabel);
+        setResults(await searchPlaces(text, center));
       } catch { setResults([]); }
     }, 600);
     return () => clearTimeout(t);
