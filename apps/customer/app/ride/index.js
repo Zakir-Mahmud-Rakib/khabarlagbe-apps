@@ -77,7 +77,7 @@ export default function RideStart() {
     return () => { live = false; clearTimeout(tm); };
   }, [dk, token]);
   const lim = fares && vt ? fares[String(vt)] : null;
-  useEffect(() => { if (lim) setFare(lim.max); }, [lim?.max, lim?.min, vt]);
+  useEffect(() => { if (lim) setFare(lim.est || lim.max); }, [lim?.max, lim?.min, vt]);
 
   if (!token) return <Guest icon="car-outline" title={t('Ride')} text={t('Log in to book a ride.')} />;
 
@@ -189,7 +189,7 @@ export default function RideStart() {
               <Text style={{ flex: 1, textAlign: 'center', fontSize: 32, fontWeight: '800', color: M.accent }}>{taka(fare)}</Text>
               <Pressable accessibilityLabel={t('More')} onPress={() => setFare((f) => Math.min(lim.max, f + 5))} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: fare >= lim.max ? colors.disabled : M.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={26} color="#fff" /></Pressable>
             </View>
-            <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12, marginTop: 8, lineHeight: 17 }}>{t('Fare for this distance')}: {taka(lim.max)} ({t('maximum')}). {t('You can offer less, not more.')} {t('Lowest')} {taka(lim.min)}.</Text>
+            <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12, marginTop: 8, lineHeight: 17 }}>{t('Fare for this distance')}: {taka(lim.est || lim.max)}. {t('You can offer less or more.')} {t('Lowest')} {taka(lim.min)} · {t('Highest')} {taka(lim.max)}.</Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: M.soft, borderRadius: radius.md, padding: 14, marginTop: 14 }}>
