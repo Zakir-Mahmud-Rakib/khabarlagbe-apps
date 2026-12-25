@@ -25,6 +25,7 @@ export default function MedicineRequest() {
   const [sort, setSort] = useState('price');
   const [open, setOpen] = useState(null); // bid _id being viewed
   const [busy, setBusy] = useState(false);
+  const [off, setOff] = useState({}); // { [bidId]: { [lineIndex]: true } } lines the customer removed
   const [now, setNow] = useState(Date.now());
   const timer = useRef();
 
@@ -45,11 +46,15 @@ export default function MedicineRequest() {
   const lowest = bids.length ? Math.min(...bids.map((b) => b.total)) : null;
   const chosen = r.bids.find((b) => b.status === 'chosen');
 
-  const accept = (b) => Alert.alert(t('Take this offer?'), `${b.pharmacy.name} · ${taka(b.total)} · ${t('Cash on delivery')}`, [
-    { text: t('Cancel'), style: 'cancel' },
-    { text: t('Confirm'), onPress: async () => {
+  const gone = (b) => off[b._id] || {};
+  const keptTotal = (b) => b.items.reduce((s, i, k) => s + (gone(b)[k] ? 0 : i.unitPrice * i.qty), 0) + (b.deliveryFee || 0);
+  const keptCount = (b) => b.items.filter((_, k) => !gone(b)[k]).length;
+  const toggle = (b, k) => setOff((o) => ({ ...o, [b._id]: { ...(o[b._id] || {}), [k]: !(o[b._id] || {})[k] } }));
+  const accept = (b) => keptCount(b) === 0 ? Alert.alert(t('Keep at least one medicine')) : Alert.alert(t('Check before you order'), `${keptCount(b)} ${t('of')} ${b.items.length} ${t('medicines')} · ${t('Cash on delivery')}\n${b.items.map((i, k) => gone(b)[k] ? null : `${i.qty} × ${i.name} ${i.strength || ''} — ${taka(i.unitPrice * i.qty)}`).filter(Boolean).join('\n')}\n${t('Delivery')} ${taka(b.deliveryFee)}\n${t('Total')} ${taka(keptTotal(b))}`, [
+    { text: t('Go back and change'), style: 'cancel' },
+    { text: t('Confirm order'), onPress: async () => {
       setBusy(true);
-      try { const d = await api.post(`/rx/${r._id}/accept`, { bidId: b._id }); router.replace(`/order/${d.order._id}`); }
+      try { const d = await api.post(`/rx/${r._id}/accept`, { bidId: b._id, excluded: b.items.map((_, k) => k).filter((k) => gone(b)[k]) }); router.replace(`/order/${d.order._id}`); }
       catch (e) { Alert.alert(t('Could not order'), e.message); load(); } finally { setBusy(false); }
     } },
   ]);
@@ -119,7 +124,7 @@ export default function MedicineRequest() {
                       <Text style={{ fontSize: 12, color: colors.muted }}>{b.pharmacy.rating ? `★ ${Number(b.pharmacy.rating).toFixed(1)} · ` : ''}{b.pharmacy.distanceKm != null ? `${b.pharmacy.distanceKm} km · ` : ''}{t('Delivery')} {b.etaMinutes} {t('min')}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#25236B' }}>{taka(b.total)}</Text>
+                      <Text style={{ fontSize: 20, fontWeight: '800', color: '#25236B' }}>{taka(keptTotal(b))}</Text>
                       <Text style={{ fontSize: 11, color: colors.muted }}>{t('with delivery')}</Text>
                     </View>
                   </Pressable>
@@ -127,22 +132,26 @@ export default function MedicineRequest() {
                     <Text style={{ fontSize: 11, fontWeight: '700', color: b.allAvailable ? '#14633A' : '#7A5200', backgroundColor: b.allAvailable ? '#E6F3EC' : '#FFF1D6', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>{b.allAvailable ? t('All medicines available') : t('{n} substitute', { n: b.substitutes })}</Text>
                     <Text style={{ fontSize: 12, color: colors.muted }}>{t('Medicines')} {taka(b.medicineTotal)} + {t('Delivery')} {taka(b.deliveryFee)}</Text>
                   </View>
-                  {expanded && (
-                    <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE7DF', paddingTop: 8 }}>
-                      {b.items.map((i, k) => (
-                        <View key={k} style={{ flexDirection: 'row', paddingVertical: 6 }}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ fontWeight: '600', color: colors.text }}>{i.qty} × {i.name} {i.strength}{i.substitute ? `  (${t('substitute')})` : ''}</Text>
-                            {i.instruction ? <Text style={{ fontSize: 12, color: colors.muted }}>{i.instruction}</Text> : null}
+                  <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE7DF', paddingTop: 6 }}>
+                    <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 2 }}>{t('Untick any medicine you do not want')}</Text>
+                    {b.items.map((i, k) => {
+                      const dropped = !!gone(b)[k];
+                      return (
+                        <Pressable key={k} onPress={() => toggle(b, k)} accessibilityRole="checkbox" accessibilityState={{ checked: !dropped }} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 6, borderTopWidth: k ? 1 : 0, borderTopColor: '#EFE7DF' }}>
+                          <Ionicons name={dropped ? 'square-outline' : 'checkbox'} size={24} color={dropped ? colors.muted : M.accent} />
+                          <View style={{ flex: 1, marginHorizontal: 10 }}>
+                            <Text style={{ fontWeight: '700', color: dropped ? colors.muted : colors.text, textDecorationLine: dropped ? 'line-through' : 'none' }}>{i.qty} × {i.name} {i.strength}{i.substitute ? `  (${t('substitute')})` : ''}</Text>
+                            <Text style={{ fontSize: 12, color: colors.muted }}>{dropped ? t('Removed') : `${taka(i.unitPrice)} × ${i.qty}`}{!dropped && i.instruction ? ` · ${i.instruction}` : ''}</Text>
+                            {i.extra && !dropped ? <Text style={{ fontSize: 12, color: '#7A5200', backgroundColor: '#FFF1D6', alignSelf: 'flex-start', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, marginTop: 3, overflow: 'hidden' }}>{t('You did not ask for this')}{i.extraReason ? `: ${i.extraReason}` : ''}</Text> : null}
                           </View>
-                          <Text style={{ fontWeight: '700' }}>{taka(i.unitPrice * i.qty)}</Text>
-                        </View>
-                      ))}
-                      {b.note ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{b.note}</Text> : null}
-                    </View>
-                  )}
+                          <Text style={{ fontWeight: '700', color: dropped ? colors.muted : colors.text }}>{dropped ? '—' : taka(i.unitPrice * i.qty)}</Text>
+                        </Pressable>
+                      );
+                    })}
+                    {b.note ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{b.note}</Text> : null}
+                  </View>
                   <Pressable disabled={busy} onPress={() => accept(b)} style={{ marginTop: 12, height: 46, borderRadius: 12, backgroundColor: busy ? '#A9A7D4' : M.accent, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Take this offer')} · {taka(b.total)}</Text>
+                    <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Order {n} medicines', { n: keptCount(b) })} · {taka(keptTotal(b))}</Text>
                   </Pressable>
                 </View>
               );
