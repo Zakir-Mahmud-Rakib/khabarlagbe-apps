@@ -15,7 +15,7 @@ export default function Splash() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F9FAF4', alignItems: 'center', justifyContent: 'center' }}>
-      <Image source={require('../assets/logo.png')} style={{ width: 280, height: 234 }} resizeMode="contain" />
+      <Image source={require('../assets/logo.png')} style={{ width: 300, height: 79 }} resizeMode="contain" />
       <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
     </View>
   );
