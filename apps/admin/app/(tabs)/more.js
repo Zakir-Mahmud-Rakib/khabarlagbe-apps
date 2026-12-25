@@ -39,6 +39,7 @@ export default function More() {
     ['restaurants', <Tile key="r" icon="storefront" label="Restaurants" onPress={go('/restaurants')} />],
     ['users', <Tile key="u" icon="people" label="Users" tint="#185FA5" bg="#E6F1FB" onPress={go('/users')} />],
     ['offers', <Tile key="o" icon="pricetag" label="Offers" onPress={go('/offers')} />],
+    ['website', <Tile key="w" icon="images" label="Website photos" tint="#185FA5" bg="#E6F1FB" onPress={go('/website')} />],
     ['ads', <Tile key="a" icon="megaphone" label="Ads" tint={colors.brand} bg="#FBEAF0" onPress={go('/ads')} />],
     ['payments', <Tile key="p" icon="card" label="Payments" tint="#185FA5" bg="#E6F1FB" onPress={go('/payments')} />],
     ['ledger', <Tile key="lg" icon="receipt" label="Ledger" tint="#B45309" bg="#FFF3E0" onPress={go('/ledger-home')} />],
