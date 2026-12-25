@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import OsmMap from '../../src/OsmMap';
+import { RoutedMap } from '../../src/useRoute';
 import TrackingAd, { useTrackingAd } from '../../src/TrackingAd';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
@@ -172,7 +172,9 @@ export default function OrderScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {dest && (
           <View style={{ height: 210, marginHorizontal: 16, borderRadius: 20, overflow: 'hidden', backgroundColor: '#EDE6DB' }}>
-            <OsmMap
+            <RoutedMap
+              from={rest}
+              to={dest}
               center={dest}
               fit
               markers={[
