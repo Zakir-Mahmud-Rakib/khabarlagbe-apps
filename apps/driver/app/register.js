@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../src/api';
 import { useAuth } from '../src/store';
-import { Button, ErrorText, Input } from '../src/ui';
+import { AuthScreen, AuthField, AuthButton, AuthError, AuthLink } from '../src/AuthKit';
 import { colors } from '../src/theme';
-import { useT } from '../src/i18n';
+import { useLang, useT } from '../src/i18n';
 
 export default function Register() {
   const t = useT();
@@ -53,35 +53,49 @@ export default function Register() {
     }
   };
 
+  const { lang, setLang } = useLang();
+  const langChip = (
+    <Text onPress={() => setLang(lang === 'bn' ? 'en' : 'bn')} style={{ alignSelf: 'flex-end', color: colors.primary, fontWeight: '700', fontSize: 13, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: colors.primarySoft, borderRadius: 999, overflow: 'hidden', marginBottom: 8 }}>{t('langOther')}</Text>
+  );
+  const bar = (
+    <View style={{ marginBottom: 16 }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+        {[1, 2].map((n) => <View key={n} style={{ flex: 1, height: 8, borderRadius: 99, backgroundColor: n <= step ? colors.primary : colors.primarySoft }} />)}
+      </View>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>{lang === 'bn' ? `ধাপ ${step === 1 ? '১' : '২'}/২` : `Step ${step} of 2`}</Text>
+    </View>
+  );
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>{step === 1 ? t('regTitle') : t('verifyTitle')}</Text>
-        <Text style={{ color: colors.muted, marginBottom: 22, marginTop: 4 }}>{step === 1 ? t('regSub') : t('verifySub')}</Text>
-        {step === 1 ? (
-          <>
-            <Input label={t('fullName')} value={f.name} onChangeText={set('name')} placeholder={t('yourName')} />
-            <Input label={t('phone')} value={f.phone} onChangeText={(t) => set('phone')(t.replace(/[^0-9+]/g, '').slice(0, 14))} keyboardType="phone-pad" placeholder="01XXXXXXXXX" />
-            <Input label={t('password')} value={f.password} onChangeText={set('password')} secureTextEntry autoCapitalize="none" placeholder={t('pw6')} />
-            <ErrorText>{error}</ErrorText>
-            <Button title={t('sendCode')} onPress={submit} loading={loading} />
-          </>
-        ) : (
-          <View>
-            <Input label={t('verifyCode')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} placeholder="------" style={{ textAlign: 'center', fontSize: 22, fontWeight: '800', letterSpacing: 8 }} />
-            <ErrorText>{error}</ErrorText>
-            <Button title={t('verifyCreate')} onPress={submit} loading={loading} />
-            {wait > 0 ? (
-              <Text style={{ color: colors.muted, marginTop: 14, textAlign: 'center' }}>{t('resendIn')} 0:{String(wait).padStart(2, '0')}</Text>
-            ) : (
-              <Pressable onPress={async () => { setError(''); try { await sendCode(); } catch (e) { setError(e.message); } }} style={{ marginTop: 14, minHeight: 44, justifyContent: 'center' }}>
-                <Text style={{ color: colors.primary, fontWeight: '800', textAlign: 'center' }}>{t('resend')}</Text>
-              </Pressable>
-            )}
+    <AuthScreen small top={langChip} title={step === 1 ? t('regTitle') : t('verifyTitle')} sub={step === 1 ? t('regSub') : `${f.phone} · ${t('verifySub')}`}>
+      {bar}
+      {step === 1 ? (
+        <>
+          <AuthField label={t('fullName')} icon="person-outline" value={f.name} onChangeText={set('name')} placeholder={t('yourName')} />
+          <AuthField label={t('phone')} icon="call-outline" value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^0-9+]/g, '').slice(0, 14))} keyboardType="phone-pad" placeholder="01XXXXXXXXX" />
+          <AuthField label={t('password')} icon="lock-closed-outline" password value={f.password} onChangeText={set('password')} placeholder={t('pw6')} />
+          <AuthError>{error}</AuthError>
+          <AuthButton title={t('sendCode')} onPress={submit} loading={loading} />
+        </>
+      ) : (
+        <View>
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginBottom: 24 }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <View key={i} style={{ flex: 1, maxWidth: 48, height: 56, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1.5, borderColor: code.length === i ? colors.primary : colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{code[i] || ''}</Text>
+              </View>
+            ))}
+            <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} autoFocus caretHidden style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.02 }} />
           </View>
-        )}
-        <Text onPress={() => router.back()} style={{ textAlign: 'center', color: colors.primary, fontWeight: '700', marginTop: 20 }}>{t('haveAccount')}</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <AuthError>{error}</AuthError>
+          <AuthButton title={t('verifyCreate')} onPress={submit} loading={loading} />
+          {wait > 0 ? (
+            <Text style={{ color: colors.muted, marginTop: 16, textAlign: 'center', fontSize: 13 }}>{t('resendIn')} 0:{String(wait).padStart(2, '0')}</Text>
+          ) : (
+            <AuthLink title={t('resend')} onPress={async () => { setError(''); try { await sendCode(); } catch (e) { setError(e.message); } }} />
+          )}
+        </View>
+      )}
+      <AuthLink title={t('haveAccount')} onPress={() => router.back()} />
+    </AuthScreen>
   );
 }

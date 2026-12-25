@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../src/api';
 import { useAuth } from '../src/store';
-import { Button, ErrorText, Input } from '../src/ui';
+import { AuthScreen, AuthField, AuthButton, AuthError, AuthLink, AuthNote } from '../src/AuthKit';
 import { colors } from '../src/theme';
 import { useLang, useT } from '../src/i18n';
 import { ROLE } from '../src/config';
@@ -15,7 +15,6 @@ export default function Login() {
   const router = useRouter();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -34,25 +33,17 @@ export default function Login() {
     }
   };
 
+  const langChip = (
+    <Text onPress={() => setLang(lang === 'bn' ? 'en' : 'bn')} style={{ alignSelf: 'flex-end', color: colors.primary, fontWeight: '700', fontSize: 13, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: colors.primarySoft, borderRadius: 999, overflow: 'hidden', marginBottom: 8 }}>{t('langOther')}</Text>
+  );
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
-        <Text onPress={() => setLang(lang === 'bn' ? 'en' : 'bn')} style={{ alignSelf: 'flex-end', color: colors.primary, fontWeight: '800', paddingVertical: 8, paddingHorizontal: 14, backgroundColor: colors.primarySoft, borderRadius: 999, overflow: 'hidden' }}>{t('langOther')}</Text>
-        <Image source={require('../assets/logo.png')} style={{ width: 280, height: 74, alignSelf: 'center' }} resizeMode="contain" />
-        <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 20 }}>{t('loginTitle')}</Text>
-        <Text style={{ color: colors.muted, marginBottom: 24, marginTop: 4 }}>
-          {t('loginSub')}
-        </Text>
-        <Input label={t('phone')} value={phone} onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="01XXXXXXXXX" />
-        <Input label={t('password')} value={password} onChangeText={setPassword} secureTextEntry={!show} placeholder={t('yourPassword')} autoCapitalize="none" />
-        <Text onPress={() => setShow((v) => !v)} style={{ color: colors.primary, fontWeight: '700', textAlign: 'right', marginTop: -6, marginBottom: 12 }}>{show ? t('hidePw') : t('showPw')}</Text>
-        <ErrorText>{error}</ErrorText>
-        <Button title={t('login')} onPress={submit} loading={loading} />
-        <Text onPress={() => router.push('/register')} style={{ textAlign: 'center', color: colors.primary, fontWeight: '800', marginTop: 18 }}>{t('newDriver')}</Text>
-        <Text style={{ textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 18 }}>
-          {t('forgot')}
-        </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <AuthScreen top={langChip} tag={lang === 'bn' ? 'ড্রাইভার' : 'Driver'} title={t('loginTitle')} sub={t('loginSub')}>
+      <AuthField label={t('phone')} icon="call-outline" value={phone} onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="01XXXXXXXXX" />
+      <AuthField label={t('password')} icon="lock-closed-outline" password value={password} onChangeText={setPassword} placeholder={t('yourPassword')} />
+      <AuthError>{error}</AuthError>
+      <AuthButton title={t('login')} onPress={submit} loading={loading} />
+      <AuthLink title={t('newDriver')} onPress={() => router.push('/register')} />
+      <AuthNote>{t('forgot')}</AuthNote>
+    </AuthScreen>
   );
 }
