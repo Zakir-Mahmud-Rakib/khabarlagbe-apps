@@ -17,7 +17,8 @@ const km = (n, t) => `${nd((n || 0).toFixed(1))} ${t('km')}`;
 function RequestCard({ r, settings, onBid, onWithdraw }) {
   const t = useT();
   const [now, setNow] = useState(Date.now());
-  const [fare, setFare] = useState(r.myBid ? String(r.myBid.fare) : '');
+  const lo = r.fareMin || 10, hi = r.fareMax || 200000, offer = r.offerFare || hi;
+  const [fare, setFare] = useState(r.myBid ? String(r.myBid.fare) : String(Math.min(hi, Math.max(lo, offer))));
   const [busy, setBusy] = useState(false);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, settings.driverResponseSeconds - Math.floor((now - new Date(r.createdAt).getTime()) / 1000));
@@ -25,7 +26,7 @@ function RequestCard({ r, settings, onBid, onWithdraw }) {
   const run = async (fn) => { setBusy(true); try { await fn(); } catch (e) { Alert.alert(t('sendFail'), e.message); } finally { setBusy(false); } };
   const eta = Math.max(2, Math.round((r.distanceKm || 1) * 0.6));
   const n = Math.round(Number(fare) || 0);
-  const bump = (d) => setFare(String(Math.max(0, n + d)));
+  const bump = (d) => setFare(String(Math.min(hi, Math.max(lo, n + d))));
 
   return (
     <Card style={{ opacity: !r.myBid && left === 0 ? 0.65 : 1 }}>
@@ -58,16 +59,19 @@ function RequestCard({ r, settings, onBid, onWithdraw }) {
         </View>
       ) : (
         <View>
-          <Text style={{ color: colors.muted, fontWeight: '700', marginBottom: 6 }}>{t('yourFare')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-            <Pressable onPress={() => bump(-10)} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={22} color={colors.text} /></Pressable>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: 8, backgroundColor: colors.field, borderRadius: 14, height: 48 }}>
-              <Text style={{ fontWeight: '800', fontSize: 20, color: colors.text }}>৳</Text>
-              <TextInput value={fare} onChangeText={(t) => setFare(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder={t('fareEg')} placeholderTextColor={colors.muted} style={{ minWidth: 90, fontWeight: '800', fontSize: 22, color: colors.text, marginLeft: 4, textAlign: 'center' }} />
-            </View>
-            <Pressable onPress={() => bump(10)} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={22} color="#fff" /></Pressable>
+          <View style={{ backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <Text style={{ color: colors.text }}>{t('customerOffer')}</Text>
+            <Text style={{ fontWeight: '800', fontSize: 18, color: colors.primary }}>{nd(taka(offer))}</Text>
           </View>
-          <Button title={t('sendFare')} onPress={() => run(() => onBid(r._id, n, eta))} loading={busy} disabled={!n} />
+          <Button title={t('agreeAt', { x: nd(taka(offer)) })} onPress={() => run(() => onBid(r._id, offer, eta))} loading={busy} />
+          <Text style={{ color: colors.text, fontWeight: '700', marginTop: 14, marginBottom: 6 }}>{t('orYourFare')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+            <Pressable accessibilityLabel="-" onPress={() => bump(-5)} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="remove" size={24} color={colors.text} /></Pressable>
+            <Text style={{ flex: 1, textAlign: 'center', fontWeight: '800', fontSize: 30, color: colors.primary }}>{nd(taka(n))}</Text>
+            <Pressable accessibilityLabel="+" onPress={() => bump(5)} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: n >= hi ? '#9DB9C4' : colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={24} color="#fff" /></Pressable>
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: 10 }}>{t('fareLimit', { x: nd(taka(hi)) })}</Text>
+          <Button variant="outline" title={t('sendFareX', { x: nd(taka(n)) })} onPress={() => run(() => onBid(r._id, n, eta))} loading={busy} disabled={!n} />
           <Text style={{ textAlign: 'center', color: left > 0 ? colors.muted : colors.danger, fontSize: 12, marginTop: 8 }}>{left > 0 ? t('answerIn', { n: left }) : t('lateOk')}</Text>
         </View>
       )}
