@@ -47,12 +47,12 @@ export default function Documents() {
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const setDoc = (k, v) => setF((p) => ({ ...p, kyc: { ...p.kyc, [k]: v } }));
 
-  const save = async (submit) => {
+  const save = async (submit, contactOnly) => {
     setBusy(true);
     try {
       const d = await api.put('/driver/profile', {
         plate: f.plate, vehicleModel: f.vehicleModel, homeAddress: f.homeAddress, emergencyPhone: f.emergencyPhone, payout: f.payout,
-        docs: Object.fromEntries(DOCS.map(([k]) => [k, f.kyc[k]])), submit: !!submit,
+        ...(contactOnly ? {} : { docs: Object.fromEntries(DOCS.map(([k]) => [k, f.kyc[k]])) }), submit: !!submit,
       });
       setF((p) => ({ ...p, kyc: { ...p.kyc, status: d.driver.kyc?.status, note: d.driver.kyc?.note } }));
       reload();
@@ -106,6 +106,7 @@ export default function Documents() {
         </View>
         <Text style={{ color: left.length ? '#0E2F38' : '#0E5A33', fontSize: 13, marginVertical: 12 }}>{left.length ? t('remaining', { x: left.map(([, lk]) => t(lk)).join(', ') }) : t('allDone')}</Text>
 
+        {locked ? <Button title={t('save')} variant="outline" onPress={() => save(false, true)} loading={busy} style={{ marginBottom: 10 }} /> : null}
         {!locked ? <Button title={t('save')} variant="outline" onPress={() => save(false)} loading={busy} style={{ marginBottom: 10 }} /> : null}
         {status !== 'approved' && status !== 'pending' ? <Button title={status === 'rejected' ? t('sendAgain') : t('submitApproval')} onPress={() => save(true)} loading={busy} disabled={!ready} /> : null}
         <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 10 }}>{t('afterSubmit')}</Text>
