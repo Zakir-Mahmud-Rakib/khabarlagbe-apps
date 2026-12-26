@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { getSocket } from './socket';
 import { startRing, stopRing, play } from './sound';
 import { useOrders } from './orders';
@@ -13,6 +13,13 @@ export default function useNewOrderRing() {
   const setSilenced = useOrders((s) => s.setSilenced);
   const waiting = (orders || []).filter((o) => o.status === 'pending').length;
 
+  // a bigger waiting count means a new order came, even if the socket missed it: the ring must be allowed again
+  const prevWaiting = useRef(0);
+  useEffect(() => {
+    if (waiting > prevWaiting.current) setSilenced(false);
+    prevWaiting.current = waiting;
+  }, [waiting]);
+
   useEffect(() => {
     if (!token) return;
     load();
@@ -22,11 +29,14 @@ export default function useNewOrderRing() {
       load();
     };
     const onStatus = () => load();
+    const onRx = () => { play('new_order'); }; // a new prescription request rings too, for pharmacies
+    s?.on('rx:new', onRx);
     s?.on('order:new', onNew);
     s?.on('order:status', onStatus);
     s?.on('connect', load);
     const t = setInterval(load, 15000);
     return () => {
+      s?.off('rx:new', onRx);
       s?.off('order:new', onNew);
       s?.off('order:status', onStatus);
       s?.off('connect', load);

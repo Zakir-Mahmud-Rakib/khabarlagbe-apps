@@ -46,6 +46,7 @@ export async function registerPush() {
 
 export async function unregisterPush() {
   try {
+    if (!lastToken) lastToken = (await Notifications.getDevicePushTokenAsync()).data; // app was restarted since login
     if (lastToken) await api.post('/auth/fcm-token/remove', { token: lastToken });
   } catch {}
   lastToken = null;

@@ -20,6 +20,8 @@ export const useAuth = create((set) => ({
     set({ token, user });
   },
   logout: async () => {
+    // tell the server to stop sending this phone alerts while we are still logged in
+    try { await Promise.race([require('./push').unregisterPush(), new Promise((r) => setTimeout(r, 4000))]); } catch {}
     await SecureStore.deleteItemAsync('token');
     await SecureStore.deleteItemAsync('user');
     set({ token: null, user: null });
