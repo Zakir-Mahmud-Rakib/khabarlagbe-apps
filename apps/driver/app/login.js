@@ -43,7 +43,7 @@ export default function Login() {
       <AuthError>{error}</AuthError>
       <AuthButton title={t('login')} onPress={submit} loading={loading} />
       <AuthLink title={t('newDriver')} onPress={() => router.push('/register')} />
-      <AuthNote>{t('forgot')}</AuthNote>
+      <AuthLink title={t('forgotLink')} onPress={() => router.push('/forgot')} />
     </AuthScreen>
   );
 }

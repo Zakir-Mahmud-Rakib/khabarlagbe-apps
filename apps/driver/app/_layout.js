@@ -37,7 +37,7 @@ export default function Root() {
 
   useEffect(() => {
     if (!ready) return;
-    const onAuth = segments[0] === 'login' || segments[0] === 'register';
+    const onAuth = segments[0] === 'login' || segments[0] === 'register' || segments[0] === 'forgot';
     if (!token && !onAuth) router.replace('/login');
     else if (token && onAuth) router.replace('/');
     if (token) registerPush();
