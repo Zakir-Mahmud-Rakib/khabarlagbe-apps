@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Khabar Lagbe Shop",
+    "slug": "khabarlagbe-restaurant",
+    "scheme": "klrestaurant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Khabar Lagbe to find your shop location"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Khabar Lagbe to choose dish photos",
+          "cameraPermission": "Allow Khabar Lagbe to take dish photos"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#BF5600",
+          "sounds": [
+            "./assets/sounds/chime.wav",
+            "./assets/sounds/new_order.wav"
+          ]
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.khabarlagbe.restaurant"
+    },
+    "android": {
+      "package": "com.khabarlagbe.restaurant",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#A40935"
+      },
+      "googleServicesFile": "./google-services.json",
+      "allowBackup": false
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F9FAF4"
+    }
+  }
+}
