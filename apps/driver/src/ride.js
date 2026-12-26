@@ -1,3 +1,4 @@
+import { ensureLocationNotice } from './locationNotice';
 import { create } from 'zustand';
 import * as Location from 'expo-location';
 import { api } from './api';
@@ -48,7 +49,10 @@ export const useDrive = create((set, get) => ({
     if (on) {
       try {
         let perm = await Location.getForegroundPermissionsAsync();
-        if (perm.status !== 'granted') perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted') {
+          if (!(await ensureLocationNotice('Khabar Lagbe Driver uses your location while the app is open and you are online, to match you with passengers nearby and to show passengers your live position during a ride. It is not collected when you are offline.'))) throw new Error('Allow location to go online. Passengers are matched by distance.');
+          perm = await Location.requestForegroundPermissionsAsync();
+        }
         if (perm.status !== 'granted') throw new Error('Allow location to go online. Passengers are matched by distance.');
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         lat = pos.coords.latitude; lng = pos.coords.longitude;
