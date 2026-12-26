@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Image, Pressable, Text, View } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from './theme';
 import { choosePhoto, uploadPhoto, authSource } from './upload';
+import PhotoViewer from './PhotoViewer';
 
 export const Section = ({ title }) => (
   <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 8, marginBottom: 10 }}>{title}</Text>
@@ -10,8 +11,8 @@ export const Section = ({ title }) => (
 
 export function StatusPill({ status }) {
   const m = {
-    approved: ['Approved', '#2F7D16', '#F1F9EC'],
-    pending: ['In review', '#7A5200', '#FFF4D6'],
+    approved: ['Approved', '#0E5A33', '#DDF5E8'],
+    pending: ['Waiting for approval', '#5A4300', '#FFF3D6'],
     rejected: ['Rejected', '#C93A3F', '#FDECEC'],
     none: ['Not submitted', colors.muted, colors.field],
   }[status || 'none'];
@@ -62,7 +63,12 @@ export async function snapAndUpload({ priv = false, square = false, width = 1200
 // locked = submitted or approved, so it cannot even be replaced.
 export function DocCard({ title, hint, value, onChange, locked }) {
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState(false);
   const pick = async () => {
+    if (value) { setView(true); return; }
+    await replace();
+  };
+  const replace = async () => {
     if (value && locked) return;
     try {
       const url = await snapAndUpload({ priv: true, onBusy: setBusy });
@@ -78,7 +84,7 @@ export function DocCard({ title, hint, value, onChange, locked }) {
         {value && locked ? <Ionicons name="lock-closed" size={14} color={colors.muted} style={{ marginRight: 4 }} /> : null}
         {hint ? <Text style={{ fontSize: 12, color: colors.muted, fontWeight: '600' }}>{hint}</Text> : null}
       </View>
-      <Pressable onPress={pick} style={{ height: 130, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFF9F2', borderWidth: value ? 0 : 2, borderStyle: 'dashed', borderColor: '#E0CDB8', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={pick} style={{ height: 130, borderRadius: 14, overflow: 'hidden', backgroundColor: '#F7F4ED', borderWidth: value ? 0 : 2, borderStyle: 'dashed', borderColor: '#D9D0BB', alignItems: 'center', justifyContent: 'center' }}>
         {value ? <Image source={authSource(value)} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
           <>
             <Ionicons name="camera-outline" size={26} color={colors.primary} />
@@ -87,12 +93,13 @@ export function DocCard({ title, hint, value, onChange, locked }) {
         )}
         {busy ? <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.primary} /></View> : null}
       </Pressable>
+      <PhotoViewer uri={value} title={title} visible={view} onClose={() => setView(false)} />
       {value && !locked ? (
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Pressable onPress={pick} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '700', color: colors.text }}>Replace</Text></Pressable>
+          <Pressable onPress={replace} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontWeight: '700', color: colors.text }}>Replace</Text></Pressable>
         </View>
       ) : null}
-      {value && locked ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>Submitted. It stays on file and cannot be removed.</Text> : null}
+      {value ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>{locked ? 'Submitted. Tap to view. It stays on file and cannot be removed.' : 'Tap the photo to view it full screen.'}</Text> : null}
     </View>
   );
 }

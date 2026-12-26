@@ -1,27 +1,27 @@
 // Warm-cards design. Deep orange (primary) for buttons and orange text so white text stays readable;
 // the bright logo orange (accent) is for icons and highlights only.
 export const colors = {
-  primary: '#BF5600',
-  primaryDark: '#A34900',
-  accent: '#F0801A',
-  primarySoft: '#FFF0E1',
+  primary: '#0E2F38',
+  primaryDark: '#0A222A',
+  accent: '#F2B33D',
+  primarySoft: '#E3EEF1',
   text: '#1F1A17',
   muted: '#6B625B',
-  border: '#EFE7DF',
+  border: '#E7E0D1',
   bg: '#FFFFFF',
   card: '#FFFFFF',
-  page: '#FAF6F1',
-  success: '#2DB36B',
-  danger: '#C93A3F',
-  brand: '#B31942', // maroon from the logo
-  field: '#F4EEE8',
+  page: '#F7F4ED',
+  success: '#2E8B57',
+  danger: '#B3261E',
+  brand: '#1F6F8B', // maroon from the logo
+  field: '#EFEADC',
 };
 
 export const radius = { sm: 12, md: 20, lg: 24 };
 
 // Soft, warm-tinted shadow (never pure black)
 export const shadow = {
-  shadowColor: '#A05010',
+  shadowColor: '#0E2F38',
   shadowOpacity: 0.12,
   shadowRadius: 16,
   shadowOffset: { width: 0, height: 4 },

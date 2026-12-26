@@ -9,6 +9,9 @@ export const useJobs = create((set, get) => ({
   hydrated: false, // the saved Online switch has been read back from the phone
   mine: null,
   available: [],
+  carrying: 0,
+  full: false,
+  rules: null,
   declined: {},
   error: '',
   // The Online switch is remembered on the phone, so closing or restarting the app does not drop the rider offline.
@@ -30,9 +33,13 @@ export const useJobs = create((set, get) => ({
   load: async () => {
     try {
       const { orders } = await api.get('/orders/my');
-      let available = [];
-      if (get().online) available = (await api.get('/orders/available')).orders;
-      set({ mine: orders, available, error: '' });
+      let available = [], extra = { carrying: 0, full: false };
+      if (get().online) {
+        const r = await api.get('/orders/available');
+        available = r.orders || [];
+        extra = { carrying: r.carrying || 0, full: !!r.full, rules: r.rules || get().rules };
+      }
+      set({ mine: orders, available, ...extra, error: '' });
     } catch (e) {
       set({ error: e.message });
     }
@@ -44,6 +51,7 @@ export const useJobs = create((set, get) => ({
   },
 }));
 
+export const activeJobs = (mine) => (mine || []).filter((o) => o.status === 'preparing' || o.status === 'ready' || o.status === 'picked_up');
 export const activeJob = (mine) => (mine || []).find((o) => o.status === 'preparing' || o.status === 'ready' || o.status === 'picked_up');
 export const startOfToday = () => {
   const d = new Date();

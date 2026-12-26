@@ -26,7 +26,7 @@ function mkLeaflet(cfg){
     setView:function(a,b,z){map.setView([a,b],z);},
     clear:function(){layer.clearLayers();},
     marker:function(m){var ic=L.divIcon({className:'',html:pinHtml(m),iconSize:[70,36],iconAnchor:[35,9]});L.marker([m.lat,m.lng],{icon:ic}).addTo(layer);},
-    line:function(p,dashed){L.polyline(p,dashed?{color:'#BF5600',weight:3,dashArray:'6 8'}:{color:'#BF5600',weight:5,opacity:.9}).addTo(layer);},
+    line:function(p,dashed){L.polyline(p,dashed?{color:'#0E2F38',weight:3,dashArray:'6 8'}:{color:'#0E2F38',weight:5,opacity:.9}).addTo(layer);},
     fit:function(p,mz){map.fitBounds(p,{padding:[50,50],maxZoom:mz});}
   };
 }
@@ -45,7 +45,7 @@ function mkGoogle(){
     clear:function(){items.forEach(function(i){i.setMap(null);});items=[];},
     marker:function(m){var o=new HM(m);o.setMap(map);items.push(o);},
     line:function(p,dashed){var path=p.map(function(q){return {lat:q[0],lng:q[1]};});
-      var o=dashed?new G.Polyline({path:path,map:map,strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#BF5600',strokeWeight:3,scale:2},offset:'0',repeat:'14px'}]}):new G.Polyline({path:path,map:map,strokeColor:'#BF5600',strokeOpacity:.9,strokeWeight:5});
+      var o=dashed?new G.Polyline({path:path,map:map,strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#0E2F38',strokeWeight:3,scale:2},offset:'0',repeat:'14px'}]}):new G.Polyline({path:path,map:map,strokeColor:'#0E2F38',strokeOpacity:.9,strokeWeight:5});
       items.push(o);},
     fit:function(p,mz){var b=new G.LatLngBounds();p.forEach(function(q){b.extend({lat:q[0],lng:q[1]});});map.fitBounds(b,50);G.event.addListenerOnce(map,'idle',function(){if(map.getZoom()>mz)map.setZoom(mz);});}
   };
@@ -99,7 +99,7 @@ export default function JobMap({ rc, cc, pickup, shopWord = 'shop' }) {
   const lastAsk = useRef(null); // {from, to} of the last road-route request
   useEffect(() => { let sub = null; let dead = false; (async () => { try { let p = await Location.getForegroundPermissionsAsync(); if (p.status !== 'granted') p = await Location.requestForegroundPermissionsAsync(); if (p.status !== 'granted' || dead) return; sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, timeInterval: 5000, distanceInterval: 10 }, (l) => setMe({ lat: l.coords.latitude, lng: l.coords.longitude })); } catch {} })(); return () => { dead = true; if (sub) sub.remove(); }; }, []);
   const c = pickup ? rc : cc;
-  const target = c ? { lat: c[1], lng: c[0], color: pickup ? '#F0801A' : '#C93A3F', label: pickup ? 'Pickup' : 'Customer' } : null;
+  const target = c ? { lat: c[1], lng: c[0], color: pickup ? '#F2B33D' : '#B3261E', label: pickup ? 'Pickup' : 'Customer' } : null;
   const markers = [...(me ? [{ ...me, color: '#2563EB', label: 'You' }] : []), ...(target ? [target] : [])];
 
   // Road route: asked once per leg, and again only after the rider has moved about 150 m (the server also caches it).
