@@ -64,7 +64,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "apk-${{ matrix.app }}-run${{ github.run_number }}" android/app/build/outputs/apk/release/*.apk \
+          # unique file name so phones never confuse it with an older download
+          cp android/app/build/outputs/apk/release/app-release.apk "khabarlagbe-${{ matrix.app }}-build${{ github.run_number }}.apk"
+          gh release create "apk-${{ matrix.app }}-run${{ github.run_number }}" "khabarlagbe-${{ matrix.app }}-build${{ github.run_number }}.apk" \
             --repo "${{ github.repository }}" \
             --title "${{ matrix.app }} app APK (build #${{ github.run_number }})" \
             --notes "Built from commit ${{ github.sha }}"
