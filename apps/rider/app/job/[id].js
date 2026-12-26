@@ -73,7 +73,8 @@ export default function Job() {
   const cooking = order.status === 'preparing';
   const pickup = order.status === 'ready' || cooking;
   const delivered = order.status === 'delivered';
-  const cod = order.paymentMethod === 'cod';
+  const dead = ['cancelled', 'rejected'].includes(order.status);
+  const cod = order.paymentMethod === 'cod' && !dead;
   const rc = order.restaurant?.location?.coordinates;
   const cc = order.deliveryAddress?.location?.coordinates;
 
@@ -135,7 +136,7 @@ export default function Job() {
           </Card>
         )}
 
-        {!pickup && (
+        {!pickup && !dead && (
           <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#C9DCE2', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.primary }}>{cod ? 'Collect cash' : 'Already paid online'}</Text>
