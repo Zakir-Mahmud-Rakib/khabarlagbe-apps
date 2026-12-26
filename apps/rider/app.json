@@ -24,6 +24,7 @@
       [
         "expo-location",
         {
+          "isAndroidForegroundServiceEnabled": true,
           "locationWhenInUsePermission": "Your location is shared with customers while you deliver, and used to show nearby orders."
         }
       ]
@@ -37,7 +38,9 @@
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
