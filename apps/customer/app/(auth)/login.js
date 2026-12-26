@@ -8,6 +8,7 @@ import SocialButtons from '../../src/SocialButtons';
 import { colors } from '../../src/theme';
 import { useT } from '../../src/i18n';
 import LangSwitch from '../../src/LangSwitch';
+import PrivacyLine from '../../src/PrivacyLine';
 import { useKind } from '../../src/kind';
 
 export default function Login() {
@@ -69,6 +70,7 @@ export default function Login() {
             {t('Create account')}
           </Link>
         </View>
+        <PrivacyLine />
         <LangSwitch style={{ justifyContent: 'center', marginTop: 18 }} />
         <View style={{ marginHorizontal: 20, marginTop: 16 }}>
           <Button title={t('Browse as guest')} variant="outline" onPress={() => router.replace('/home')} />

@@ -6,6 +6,7 @@ import { useAuth } from '../../src/store';
 import { AuthCard, AuthHeader, Button, ErrorText, Input, PasswordInput } from '../../src/ui';
 import { Ionicons } from '@expo/vector-icons';
 import SocialButtons from '../../src/SocialButtons';
+import PrivacyLine from '../../src/PrivacyLine';
 import { colors } from '../../src/theme';
 import { useKind } from '../../src/kind';
 
@@ -120,6 +121,7 @@ export default function Register() {
             </View>
           )}
         </AuthCard>
+        <PrivacyLine />
 
         <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 20 }}>
           <Text style={{ color: colors.muted }}>Already have an account? </Text>
