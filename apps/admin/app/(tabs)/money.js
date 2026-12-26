@@ -309,6 +309,10 @@ export default function Money() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <Screen title="Money" sub="Accounts" refreshing={sum.refreshing} onRefresh={refresh}>
+        <Pressable onPress={() => router.push('/accounts')} style={{ backgroundColor: colors.primary, borderRadius: 18, padding: 16, marginBottom: 14, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>Open full Accounts</Text><Text style={{ color: '#FBE3CF', fontSize: 12 }}>Money accounts, cash points, ledgers, journal, financial reports</Text></View>
+          <Ionicons name="chevron-forward" size={22} color="#fff" />
+        </Pressable>
         <Chips items={TABS} value={tab} onChange={setTab} />
         <ErrorText>{sum.error}</ErrorText>
         {tab === 'overview' && <Overview sum={sum} rest={rest} />}

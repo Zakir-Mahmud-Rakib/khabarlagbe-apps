@@ -4,7 +4,8 @@ import { Ionicons } from '../../src/Icon';
 import Screen from '../../src/Screen';
 import useLoad from '../../src/useLoad';
 import { useAuth } from '../../src/store';
-import { can, usePerms } from '../../src/perms';
+import { can, lvl, usePerms } from '../../src/perms';
+import { ACC_SUB } from '../accounts';
 import { Card } from '../../src/ui';
 import { colors } from '../../src/theme';
 
@@ -36,17 +37,18 @@ export default function More() {
     ['messages', <Tile key="m" icon="chatbubbles" label="Messages" badge={chat.data?.unread} onPress={go('/messages')} />],
     ['kyc', <Tile key="k" icon="shield-checkmark" label="KYC review" badge={waiting} tint={colors.brand} bg="#FBEAF0" onPress={go('/kyc')} />],
     ['kyc', <Tile key="kf" icon="folder" label="KYC folder" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/kyc-folder')} />],
+    ['requests', <Tile key="rq" icon="document-text" label="Requests" onPress={go('/requests')} />],
+    ['restaurants', <Tile key="cat" icon="folder" label="Categories" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/categories')} />],
     ['restaurants', <Tile key="r" icon="storefront" label="Restaurants" onPress={go('/restaurants')} />],
     ['users', <Tile key="u" icon="people" label="Users" tint="#185FA5" bg="#E6F1FB" onPress={go('/users')} />],
     ['offers', <Tile key="o" icon="pricetag" label="Offers" onPress={go('/offers')} />],
     ['website', <Tile key="w" icon="images" label="Website photos" tint="#185FA5" bg="#E6F1FB" onPress={go('/website')} />],
     ['ads', <Tile key="a" icon="megaphone" label="Ads" tint={colors.brand} bg="#FBEAF0" onPress={go('/ads')} />],
     ['payments', <Tile key="p" icon="card" label="Payments" tint="#185FA5" bg="#E6F1FB" onPress={go('/payments')} />],
-    ['ledger', <Tile key="lg" icon="receipt" label="Ledger" tint="#B45309" bg="#FFF3E0" onPress={go('/ledger-home')} />],
-    ['pnl', <Tile key="l" icon="trending-up" label="Profit & loss" tint={colors.success} bg="#E0F4E8" onPress={go('/pnl')} />],
   ].filter(([m]) => can(ps, m)).map((x) => x[1]);
- if (ps.isOwner) tiles.push(<Tile key="md" icon="apps" label="App sections" tint="#B45309" bg="#FFF3E0" onPress={go('/modes')} />);
-  if (ps.isOwner) tiles.push(<Tile key="s" icon="lock-closed" label="Staff & roles" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/staff')} />);
+  if (ACC_SUB.some((x) => lvl(ps, x[2], 'view'))) tiles.push(<Tile key="acc" icon="wallet" label="Accounts" tint="#B45309" bg="#FFF3E0" onPress={go('/accounts')} />);
+  if (ps.isOwner) tiles.push(<Tile key="md" icon="apps" label="App sections" tint="#B45309" bg="#FFF3E0" onPress={go('/modes')} />);
+  if (ps.isOwner) tiles.push(<Tile key="s" icon="lock-closed" label="Staff & permissions" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/staff')} />);
   return (
     <Screen title="More" sub={ps.isOwner ? 'Admin' : `Role: ${ps.roleName}`}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>

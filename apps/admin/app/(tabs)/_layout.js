@@ -53,7 +53,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ href: show(['dashboard']), title: 'Home', tabBarIcon: icon('grid', 'grid-outline') }} />
       <Tabs.Screen name="orders" options={{ href: show(['orders']), title: 'Orders', tabBarIcon: icon('receipt', 'receipt-outline') }} />
       <Tabs.Screen name="riders" options={{ href: show(['riders']), title: 'Riders', tabBarIcon: icon('bicycle', 'bicycle-outline') }} />
-      <Tabs.Screen name="money" options={{ href: show(['accounts', 'ledger', 'pnl']), title: 'Money', tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="money" options={{ href: show(['accounts', 'ledger', 'pnl', 'acc_overview', 'acc_money', 'acc_cash', 'acc_daily']), title: 'Money', tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
     </Tabs>
   );
