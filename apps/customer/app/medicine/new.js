@@ -61,7 +61,20 @@ export default function NewMedicineRequest() {
   const readRx = async (imageId) => {
     setScan('busy');
     try {
-      const d = await api.post('/rx/scan', { imageId });
+      // The server reads the photo in the background; we ask for the answer every 2 seconds (up to 3 minutes).
+      const start = await api.post('/rx/scan', { imageId, async: true });
+      let d;
+      if (!start.job) d = start; // an older server answers straight away
+      else {
+        const t0 = Date.now();
+        for (;;) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const p = await api.get(`/rx/scan/${start.job}`);
+          if (p.status === 'done') { d = p; break; }
+          if (p.status === 'error') throw new Error(p.message || 'Could not read the prescription right now');
+          if (Date.now() - t0 > 180000) throw new Error('Reading is taking too long. Add the medicines yourself or send the photo, the pharmacist will read it.');
+        }
+      }
       if (d.days) { setDays(d.days); setCustomDays(![7, 15, 30].includes(d.days)); }
       for (const it of d.items.filter((i) => i.matches.length)) {
         add(it.matches[0], { pattern: it.pattern || '', meal: it.meal || '', days: it.days || 0, alts: it.matches.slice(1), readAs: it.read });
