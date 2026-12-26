@@ -13,6 +13,8 @@ export default function Cart() {
   useKind(shopKind(restaurant?.kind));
   const token = useAuth((s) => s.token);
   const subtotal = items.reduce((s, x) => s + x.unitPrice * x.quantity, 0);
+  const minOrder = restaurant?.minOrder || 0;
+  const belowMin = minOrder > 0 && subtotal < minOrder;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
@@ -74,8 +76,10 @@ export default function Cart() {
             <Text style={{ color: colors.muted, fontSize: 15 }}>Subtotal</Text>
             <Text style={{ fontWeight: '800', fontSize: 16 }}>{taka(subtotal)}</Text>
           </View>
+          {belowMin ? <Text style={{ color: colors.danger, marginBottom: 10, fontWeight: '600' }}>Minimum order is {taka(minOrder)}. Add {taka(minOrder - subtotal)} more to continue.</Text> : null}
           <Button
             title="Checkout"
+            disabled={belowMin}
             onPress={() => {
               router.back();
               setTimeout(() => (token ? router.push('/checkout') : router.push({ pathname: '/login', params: { next: '/checkout' } })), 50);

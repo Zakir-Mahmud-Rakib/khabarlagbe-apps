@@ -7,7 +7,7 @@ import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../src/api';
 import { getLocation, addressFor, searchPlaces } from '../src/location';
-import { useAuth, useCart } from '../src/store';
+import { useAuth, useCart, useLoc } from '../src/store';
 import { PAYMENT_RETURN } from '../src/config';
 import { Button, ErrorText, Input } from '../src/ui';
 import MapPin from '../src/MapPin';
@@ -81,6 +81,12 @@ export default function Checkout() {
 
   const useGps = async () => {
     const l = await getLocation();
+    if (l.denied) {
+      // do not quietly deliver to the default Dhaka point: ask the customer to choose a place
+      setError(t('Location is off. Search your area above, or allow location in Settings.'));
+      return;
+    }
+    setError('');
     setLoc({ lat: l.lat, lng: l.lng });
     setLine(await addressFor(l));
   };
@@ -89,10 +95,17 @@ export default function Checkout() {
     if (!token) return;
     api
       .get('/auth/addresses')
-      .then(({ addresses }) => {
+      .then(async ({ addresses }) => {
         setSaved(addresses);
-        const d = addresses.find((a) => a.isDefault) || addresses[0];
-        if (d) useSaved(d);
+        // the place picked on Home comes first; then the default saved address; then GPS
+        const home = useLoc.getState().loc;
+        const near = home && addresses.find((a) => Math.abs(a.location.coordinates[1] - home.lat) < 0.0005 && Math.abs(a.location.coordinates[0] - home.lng) < 0.0005);
+        const d = near || addresses.find((a) => a.isDefault) || addresses[0];
+        if (home && !near) {
+          setLoc({ lat: home.lat, lng: home.lng });
+          setLine(home.label || (await addressFor(home)) || '');
+          setEdited(!!home.label);
+        } else if (d) useSaved(d);
         else useGps();
       })
       .catch(useGps);
@@ -232,6 +245,9 @@ export default function Checkout() {
     setError('');
     if (later && !slot) return setError(t('Choose a delivery time'));
     if (!line.trim()) return setError(t('Enter your delivery address'));
+    const ph = String(phone || '').replace(/[\s-]/g, '');
+    if (!/^(\+?88)?01[3-9]\d{8}$/.test(ph)) return setError(t('Enter a valid contact phone, like 01XXXXXXXXX'));
+    if (restaurant?.minOrder > 0 && subtotal < restaurant.minOrder) return setError(t('Minimum order is {amt}', { amt: taka(restaurant.minOrder) }));
     if (!loc) return setError(t('Waiting for your location'));
     setBusy(true);
     let orderId = null;
@@ -243,7 +259,7 @@ export default function Checkout() {
           quantity: x.quantity,
           options: x.options.map((o) => ({ group: o.group, name: o.name })),
         })),
-        address: { line: (details.trim() ? details.trim() + ', ' : '') + line.trim(), lat: loc.lat, lng: loc.lng, phone },
+        address: { line: (details.trim() ? details.trim() + ', ' : '') + line.trim(), lat: loc.lat, lng: loc.lng, phone: ph },
         paymentMethod: method,
         tip,
         couponCode: couponCode || undefined,
