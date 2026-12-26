@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { useMed } from '../../src/med';
 import { colors, modes } from '../../src/theme';
@@ -14,6 +14,10 @@ export default function MedicineSearch() {
   useKind('medicine');
   const t = useT();
   const router = useRouter();
+  const { from } = useLocalSearchParams();
+  const going = useRef(false);
+  // backing out without continuing must not leave these medicines for the next request
+  useEffect(() => () => { if (from !== 'new' && !going.current) useMed.getState().clear(); }, []);
   const [q, setQ] = useState('');
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
@@ -68,7 +72,7 @@ export default function MedicineSearch() {
       {wanted.length > 0 && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', padding: 14, paddingBottom: 24, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, fontWeight: '700', color: colors.text }}>{t('{n} medicines selected', { n: wanted.length })}</Text>
-          <Pressable onPress={() => router.push('/medicine/new')} style={{ backgroundColor: M.accent, borderRadius: 12, paddingHorizontal: 22, height: 46, justifyContent: 'center' }}>
+          <Pressable onPress={() => { if (from === 'new') router.back(); else { going.current = true; router.push('/medicine/new'); } }} style={{ backgroundColor: M.accent, borderRadius: 12, paddingHorizontal: 22, height: 46, justifyContent: 'center' }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Continue')}</Text>
           </Pressable>
         </View>

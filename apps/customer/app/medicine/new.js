@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -19,6 +19,7 @@ export default function NewMedicineRequest() {
   const t = useT();
   const router = useRouter();
   const user = useAuth((s) => s.user);
+  const token = useAuth((s) => s.token);
   const { loc } = useBrowseLoc();
   const wanted = useMed((s) => s.wanted);
   const setQty = useMed((s) => s.setQty);
@@ -28,7 +29,16 @@ export default function NewMedicineRequest() {
   const swap = useMed((s) => s.swap);
   const add = useMed((s) => s.add);
   // leaving this screen (back button, finished or not) starts the next request from scratch
-  useEffect(() => () => useMed.getState().clear(), []);
+  // (except when we go to log in: the chosen medicines stay for after the login)
+  const keep = useRef(false);
+  useEffect(() => () => { if (!keep.current) useMed.getState().clear(); }, []);
+  // guests are taken to log in, and come back here afterwards
+  const needLogin = () => {
+    if (token) return false;
+    keep.current = true;
+    router.replace({ pathname: '/login', params: { next: '/medicine/new' } });
+    return true;
+  };
   const [step, setStep] = useState(wanted.length ? 2 : 1);
   const [photos, setPhotos] = useState([]); // [{id,url}]
   const [busy, setBusy] = useState(false);
@@ -47,7 +57,7 @@ export default function NewMedicineRequest() {
   const lineText = (w) => [w.pattern, mealText(w.meal), w.pattern || w.days ? t('{n} days', { n: daysOf(w) }) : ''].filter(Boolean).join(' · ') || t('Tap the pencil to add dose and days');
 
   const addPhoto = async (camera) => {
-    if (photos.length >= 5) return;
+    if (photos.length >= 5 || needLogin()) return;
     try {
       const uri = await choosePhoto({ camera });
       if (!uri) return;
@@ -93,6 +103,7 @@ export default function NewMedicineRequest() {
   };
 
   const send = async () => {
+    if (needLogin()) return;
     if (!loc) return Alert.alert(t('Choose your delivery address first'));
     if (!photos.length && !wanted.length) return Alert.alert(t('Add a prescription photo or choose medicines'));
     if (needsRx && !photos.length) return Alert.alert(t('A prescription photo is needed for: {names}', { names: wanted.filter((w) => w.rx).map((w) => w.name).slice(0, 4).join(', ') }), '', [{ text: t('Cancel'), style: 'cancel' }, { text: t('Add photo'), onPress: () => setStep(1) }]);
@@ -175,7 +186,7 @@ export default function NewMedicineRequest() {
             </View>
           ) : null}
           <TextInput value={note} onChangeText={setNote} placeholder={t('Tell the pharmacy anything (optional)')} placeholderTextColor={colors.muted} multiline style={{ backgroundColor: '#fff', borderRadius: 14, minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, marginTop: 6 }} />
-          <Pressable onPress={() => router.push('/medicine/search')} style={{ marginTop: 18 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center' }}>{t('No prescription? Choose medicines from the list')}</Text></Pressable>
+          <Pressable onPress={() => router.push({ pathname: '/medicine/search', params: { from: 'new' } })} style={{ marginTop: 18 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center' }}>{t('No prescription? Choose medicines from the list')}</Text></Pressable>
         </ScrollView>
         <Btn label={t('Next: read the photo')} onPress={goNext} disabled={busy} />
       </View>
@@ -209,7 +220,7 @@ export default function NewMedicineRequest() {
             <Pressable onPress={() => setEdit(w.medicineId)} style={{ padding: 8 }}><Ionicons name="create-outline" size={22} color={colors.muted} /></Pressable>
           </View>
         ))}
-        <Pressable onPress={() => router.push('/medicine/search')} style={{ padding: 8 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center', fontSize: 13 }}>+ {t('Add a medicine yourself')}</Text></Pressable>
+        <Pressable onPress={() => router.push({ pathname: '/medicine/search', params: { from: 'new' } })} style={{ padding: 8 }}><Text style={{ color: M.accent, fontWeight: '700', textAlign: 'center', fontSize: 13 }}>+ {t('Add a medicine yourself')}</Text></Pressable>
         <View style={{ marginTop: 14 }}>
           <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 8 }}>{t('Deliver to')}</Text>
           <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
