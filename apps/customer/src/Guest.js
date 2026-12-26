@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from './ui';
 import { colors } from './theme';
 import { useT } from './i18n';
+import PrivacyLine from './PrivacyLine';
 
 // Shown on Orders / Profile when the visitor has not logged in.
 export default function Guest({ icon = 'person-circle-outline', title, text }) {
@@ -16,6 +17,7 @@ export default function Guest({ icon = 'person-circle-outline', title, text }) {
       <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 6, marginBottom: 22 }}>{text}</Text>
       <Button title={t('Log in')} onPress={() => router.push('/login')} style={{ alignSelf: 'stretch' }} />
       <Button title={t('Create account')} variant="outline" onPress={() => router.push('/register')} style={{ alignSelf: 'stretch', marginTop: 10 }} />
+      <PrivacyLine />
     </View>
   );
 }

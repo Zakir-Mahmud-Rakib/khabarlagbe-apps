@@ -177,7 +177,7 @@ export default {
   'New password (8+ characters)': 'নতুন পাসওয়ার্ড (৮+ অক্ষর)',
   'Update password': 'পাসওয়ার্ড আপডেট করুন',
   'Password updated': 'পাসওয়ার্ড আপডেট হয়েছে',
-  'New password must be at least 8 characters': 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে',
+  'New password must be at least 6 characters': 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে',
   'Terms of service': 'সেবার শর্তাবলী',
   'Privacy policy': 'গোপনীয়তা নীতি',
   'Delete account': 'অ্যাকাউন্ট মুছুন',
