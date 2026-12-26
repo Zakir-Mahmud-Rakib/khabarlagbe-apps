@@ -78,7 +78,7 @@ export function DocCard({ title, hint, value, onChange, locked }) {
         {value && locked ? <Ionicons name="lock-closed" size={14} color={colors.muted} style={{ marginRight: 4 }} /> : null}
         {hint ? <Text style={{ fontSize: 12, color: colors.muted, fontWeight: '600' }}>{hint}</Text> : null}
       </View>
-      <Pressable onPress={pick} style={{ height: 130, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFF9F2', borderWidth: value ? 0 : 2, borderStyle: 'dashed', borderColor: '#E0CDB8', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={pick} style={{ height: 130, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.tint, borderWidth: value ? 0 : 2, borderStyle: 'dashed', borderColor: '#E0CDB8', alignItems: 'center', justifyContent: 'center' }}>
         {value ? <Image source={authSource(value)} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
           <>
             <Ionicons name="camera-outline" size={26} color={colors.primary} />

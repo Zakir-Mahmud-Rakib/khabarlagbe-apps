@@ -42,7 +42,7 @@ export default function Earnings({ role }) {
       <ErrorText>{error}</ErrorText>
       {d && (
         <>
-          <View style={{ backgroundColor: colors.brand, borderRadius: 24, padding: 20, marginBottom: 12, overflow: 'hidden', shadowColor: '#A05010', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
+          <View style={{ backgroundColor: colors.brand, borderRadius: 24, padding: 20, marginBottom: 12, overflow: 'hidden', shadowColor: colors.shade, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
             <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.12)' }} />
             <Text style={{ color: '#fff', opacity: 0.9 }}>{label}</Text>
             <Text style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 4 }}>{taka(Math.abs(bal))}</Text>
@@ -50,7 +50,7 @@ export default function Earnings({ role }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
             {d.periods.map((p) => (
-              <View key={p.period} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 12, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
+              <View key={p.period} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 12, shadowColor: colors.shade, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{names[p.period]}</Text>
                 <Text style={{ fontWeight: '800', fontSize: 17, color: colors.text, marginTop: 2 }}>{taka(p.net)}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{p.orders} orders</Text>
@@ -60,7 +60,7 @@ export default function Earnings({ role }) {
           </View>
           <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text, marginBottom: 8 }}>Recent</Text>
           {d.entries.length === 0 && <Empty icon="🧾" text="Nothing yet. Delivered orders show up here." />}
-          <View style={{ backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, shadowColor: colors.shade, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
             {[...d.entries].reverse().slice(0, 40).map((e, i) => {
               const inn = e.amount >= 0;
               return (

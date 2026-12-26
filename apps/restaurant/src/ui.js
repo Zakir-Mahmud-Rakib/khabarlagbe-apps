@@ -14,7 +14,7 @@ export function Button({ title, onPress, loading, disabled, variant = 'solid', s
         small && { height: 44, borderRadius: radius.sm },
         outline && s.btnOutline,
         danger && { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.danger },
-        !outline && !danger && { backgroundColor: off ? '#E3B58C' : colors.primary },
+        !outline && !danger && { backgroundColor: off ? colors.disabled : colors.primary },
         pressed && { opacity: 0.85 },
         style,
       ]}
@@ -100,10 +100,11 @@ export const when = (d) => {
   return x.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-const s = StyleSheet.create({
+const styles = () => ({
   btn: { height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   btnOutline: { borderWidth: 2, borderColor: colors.primary, backgroundColor: '#fff' },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontWeight: '600' },
   input: { height: 56, borderRadius: radius.md, borderWidth: 2, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 16, fontSize: 16, color: colors.text },
 });
+const s = new Proxy({}, { get: (_, k) => styles()[k] });

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import * as SecureStore from 'expo-secure-store';
 import { api } from './api';
+import { applyKind } from './theme';
 
 // What kind of shop this login is (restaurant, grocery or pharmacy) decides the words and tabs in the app.
 export const LABELS = {
@@ -15,11 +17,21 @@ export const useShop = create((set) => ({
     try {
       const d = await api.get('/restaurants/me/profile');
       const c = d.restaurant?.location?.coordinates;
-      set({ kind: d.restaurant?.kind || 'restaurant', loc: c ? { lat: c[1], lng: c[0] } : null });
+      const kind = d.restaurant?.kind || 'restaurant';
+      applyKind(kind);
+      SecureStore.setItemAsync('shopKind', kind).catch(() => {});
+      set({ kind, loc: c ? { lat: c[1], lng: c[0] } : null });
       return true;
     } catch { return false; }
   },
-  clear: () => set({ kind: '', loc: null }),
+  // open the app in the right colours straight away, before the server answers
+  hydrate: async () => {
+    try {
+      const k = await SecureStore.getItemAsync('shopKind');
+      if (k && LABELS[k] && !useShop.getState().kind) { applyKind(k); set({ kind: k }); }
+    } catch {}
+  },
+  clear: () => { SecureStore.deleteItemAsync('shopKind').catch(() => {}); applyKind('restaurant'); set({ kind: '', loc: null }); },
 }));
 
 export const useLabels = () => {

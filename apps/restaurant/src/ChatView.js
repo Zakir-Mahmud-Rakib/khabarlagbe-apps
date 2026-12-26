@@ -44,7 +44,7 @@ export default function ChatView({ title, subtitle, mine, load, send, starters =
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top', 'bottom']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: '#fff', shadowColor: '#A05010', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: '#fff', shadowColor: colors.shade, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}>
         <Pressable onPress={() => router.back()} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
@@ -67,7 +67,7 @@ export default function ChatView({ title, subtitle, mine, load, send, starters =
               const me = m.from === mine;
               return (
                 <View style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%' }}>
-                  <View style={{ backgroundColor: me ? colors.primary : '#fff', borderRadius: 20, borderBottomRightRadius: me ? 6 : 20, borderBottomLeftRadius: me ? 20 : 6, paddingHorizontal: 16, paddingVertical: 10, shadowColor: '#A05010', shadowOpacity: me ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: me ? 0 : 1 }}>
+                  <View style={{ backgroundColor: me ? colors.primary : '#fff', borderRadius: 20, borderBottomRightRadius: me ? 6 : 20, borderBottomLeftRadius: me ? 20 : 6, paddingHorizontal: 16, paddingVertical: 10, shadowColor: colors.shade, shadowOpacity: me ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: me ? 0 : 1 }}>
                     {!!m.announcement && <Text style={{ fontSize: 12, fontWeight: '800', color: me ? '#FFE9D2' : colors.primary, marginBottom: 2 }}>{m.announcement}</Text>}
                     <Text style={{ color: me ? '#fff' : colors.text, fontSize: 16, lineHeight: 22 }}>{m.text}</Text>
                   </View>
