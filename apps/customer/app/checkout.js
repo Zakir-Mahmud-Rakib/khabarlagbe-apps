@@ -59,7 +59,8 @@ export default function Checkout() {
   const [useWallet, setUseWallet] = useState(false);
   const [preview, setPreview] = useState(null);
   // "deliver later": null = as soon as possible
-  const [later, setLater] = useState(false);
+  const closedNow = restaurant?.isOpen === false;
+  const [later, setLater] = useState(restaurant?.isOpen === false);
   const [dayIdx, setDayIdx] = useState(0);
   const [slot, setSlot] = useState(null);
   const [period, setPeriod] = useState(null);
@@ -201,12 +202,23 @@ export default function Checkout() {
   const total = preview ? preview.total : subtotal + (quote?.deliveryFee || 0) + (quote?.platformFee || 0) + tip;
 
   // Day chips (today + 6 days) and half-hour time slots, at least 60 minutes from now.
+  // true = the shop is open at that moment (or has no opening hours set)
+  const shopOpenAt = (hours, d) => {
+    if (!hours || !hours.length) return true;
+    const mins = (x) => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; };
+    const min = d.getHours() * 60 + d.getMinutes();
+    const today = hours.find((h) => h.day === d.getDay());
+    const yest = hours.find((h) => h.day === (d.getDay() + 6) % 7);
+    if (today && today.on) { const o = mins(today.open), c = mins(today.close); if (c > o ? min >= o && min < c : min >= o) return true; }
+    if (yest && yest.on) { const o = mins(yest.open), c = mins(yest.close); if (c <= o && min < c) return true; }
+    return false;
+  };
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
   const dayLabel = (d, i) => (i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : `${t(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()])} ${d.getDate()}`);
   const slots = [];
   for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
     const s = new Date(days[dayIdx]); s.setMinutes(m);
-    if (s.getTime() >= Date.now() + 60 * 60000) slots.push(s);
+    if (s.getTime() >= Date.now() + 60 * 60000 && shopOpenAt(restaurant?.hours, s)) slots.push(s);
   }
   const PERIODS = [['Morning', 8, 12], ['Noon', 12, 16], ['Evening', 16, 19], ['Night', 19, 24]];
   const periodSlots = (p) => slots.filter((s) => s.getHours() >= p[1] && s.getHours() < p[2]);
@@ -322,12 +334,12 @@ export default function Checkout() {
 
         <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.text }}>{t('Delivery time')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <Chip title={t('As soon as possible')} on={!later} onPress={() => { setLater(false); setSlot(null); }} />
+          <Chip title={closedNow ? t('As soon as possible') + ' · ' + t('Closed now') : t('As soon as possible')} on={!later} onPress={() => { if (closedNow) return; setLater(false); setSlot(null); }} />
           <Chip title={t('Schedule for later')} on={later} onPress={() => setLater(true)} />
         </View>
         {later ? (
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, marginTop: 4, marginBottom: 8 }}>
-            <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{t('Choose a day and time. The shop will confirm your order.')}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{closedNow ? t('The shop is closed now. Choose a time when it is open. The shop will confirm your order.') : t('Choose a day and time. The shop will confirm your order.')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginBottom: 12 }}>
               {days.map((d, i) => {
                 const on = dayIdx === i;
