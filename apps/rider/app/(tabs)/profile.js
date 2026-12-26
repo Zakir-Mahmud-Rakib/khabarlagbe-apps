@@ -6,6 +6,7 @@ import { api } from '../../src/api';
 import { useAuth } from '../../src/store';
 import { useJobs } from '../../src/jobs';
 import { colors, radius } from '../../src/theme';
+import PasswordPrompt from '../../src/PasswordPrompt';
 import { Button, Input } from '../../src/ui';
 import { startRing, stopRing } from '../../src/sound';
 import { DocCard, StatusPill, snapAndUpload } from '../../src/kit';
@@ -42,7 +43,10 @@ export default function Profile() {
   const [panel, setPanel] = useState('');
   const [zoom, setZoom] = useState(false);
 
+  const [loadErr, setLoadErr] = useState('');
+  const [tick, setTick] = useState(0);
   useEffect(() => {
+    setLoadErr('');
     api.get('/auth/me').then((d) => {
       const u = d.user, r = u.rider || {};
       setF({
@@ -52,8 +56,8 @@ export default function Profile() {
         guarantorName: r.guarantorName || '', guarantorPhone: r.guarantorPhone || '',
         kyc: { nidFront: '', nidBack: '', selfie: '', license: '', licenseBack: '', bikePapers: '', bikePapersBack: '', guarantorNidFront: '', guarantorNidBack: '', ...(r.kyc || {}) },
       });
-    }).catch(() => {});
-  }, []);
+    }).catch((e) => setLoadErr(e.message || 'Could not load your profile'));
+  }, [tick]);
 
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const setKyc = (k, v) => setF((p) => ({ ...p, kyc: { ...p.kyc, [k]: v } }));
@@ -92,16 +96,15 @@ export default function Profile() {
     if (err) Alert.alert('Sound problem', err + '\n\nCheck that the Media volume is up (press the volume key while this plays).');
   };
   const out = () => { setOnline(false); logout(); };
-  const deleteAccount = () => {
-    const run = async (pw) => {
-      try { await api.post('/auth/me/delete', { password: pw }); setOnline(false); logout(); }
-      catch (e) { Alert.alert('Could not delete', e.message); }
-    };
-    if (Alert.prompt) Alert.prompt('Delete account', 'Enter your password to permanently delete your account.', run, 'secure-text');
-    else Linking.openURL('https://khabarlagbe.com/delete-account');
+  const [delOpen, setDelOpen] = useState(false);
+  const deleteAccount = () => setDelOpen(true);
+  const runDelete = async (pw) => {
+    setDelOpen(false);
+    try { await api.post('/auth/me/delete', { password: pw }); setOnline(false); logout(); }
+    catch (e) { Alert.alert('Could not delete', e.message); }
   };
 
-  if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
+  if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page, padding: 24 }}>{loadErr ? <><Text style={{ color: colors.muted, textAlign: 'center', marginBottom: 12 }}>{loadErr}</Text><Pressable onPress={() => setTick((n) => n + 1)} style={{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primary }}><Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text></Pressable></> : <ActivityIndicator color={colors.primary} />}</View>;
   const status = f.kyc.status || 'none';
   const locked = status === 'pending' || status === 'approved';
   const DOCS = docKeysFor(f.vehicleType);
@@ -112,6 +115,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <PasswordPrompt visible={delOpen} title="Delete account" message="This permanently deletes your rider account. Enter your password to confirm." onCancel={() => setDelOpen(false)} onSubmit={runDelete} />
       <Text style={{ fontSize: 26, fontWeight: '800', marginBottom: 14, color: colors.text }}>Profile</Text>
 
       <View style={[cardStyle, { alignItems: 'center', paddingVertical: 20 }]}>
