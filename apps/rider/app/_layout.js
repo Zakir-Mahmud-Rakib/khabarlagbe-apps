@@ -45,7 +45,7 @@ export function ErrorBoundary({ error, retry }) {
       <ScrollView style={{ marginVertical: 16 }}>
         <Text selectable style={{ color: '#6B625B' }}>{String(error?.message || error)}</Text>
       </ScrollView>
-      <Pressable onPress={retry} style={{ height: 52, borderRadius: 14, backgroundColor: '#BF5600', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={retry} style={{ height: 52, borderRadius: 14, backgroundColor: '#0E2F38', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text>
       </Pressable>
     </View>
