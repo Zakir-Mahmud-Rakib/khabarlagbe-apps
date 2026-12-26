@@ -335,4 +335,11 @@ export default {
   'Take care and get well soon!': 'সুস্থ থাকুন, দ্রুত সুস্থ হয়ে উঠুন!',
   'Your fare': 'আপনার ভাড়া', 'Less': 'কম', 'More': 'বেশি', 'Fare for this distance': 'এই দূরত্বের ভাড়া', 'maximum': 'সর্বোচ্চ', 'Maximum': 'সর্বোচ্চ', 'You can offer less or more.': 'আপনি কমাতেও পারবেন, বাড়াতেও পারবেন।', 'Lowest': 'সর্বনিম্ন', 'Highest': 'সর্বোচ্চ', 'Choose where you want to go. Then you can set your fare.': 'কোথায় যাবেন তা বেছে নিন। তারপর ভাড়া ঠিক করতে পারবেন।',
   'Untick any medicine you do not want': 'যে ওষুধ চান না তার টিক তুলে দিন', 'Added by pharmacy': 'ফার্মেসি যোগ করেছে', 'You did not ask for this': 'আপনি এটা চাননি', 'Removed': 'বাদ দেওয়া', 'Check before you order': 'অর্ডারের আগে দেখে নিন', 'Go back and change': 'ফিরে গিয়ে বদলান', 'Confirm order': 'অর্ডার নিশ্চিত করুন', 'Order {n} medicines': '{n}টি ওষুধ অর্ডার করুন', 'medicines': 'টি ওষুধ', 'Keep at least one medicine': 'অন্তত একটি ওষুধ রাখুন', 'How to take': 'খাওয়ার নিয়ম', 'Why the pharmacy added it': 'ফার্মেসি কেন যোগ করেছে', 'of': 'এর মধ্যে',
+  'Take a photo, pharmacies send you prices': 'ছবি তুলুন, ফার্মেসি দাম পাঠাবে',
+  '1 Photo': '১ ছবি', '2 Compare prices': '২ দাম তুলনা', '3 Order': '৩ অর্ডার',
+  'Take or choose a photo': 'ছবি তুলুন বা বাছাই করুন',
+  'Search by name': 'নাম দিয়ে খুঁজুন', 'Order again': 'আগের অর্ডার আবার করুন',
+  '{n} medicines': '{n}টি ওষুধ', 'Best price': 'সেরা দাম',
+  'Request': 'অনুরোধ', 'Pharmacy': 'ফার্মেসি', 'Order': 'অর্ডার',
+  'Show less': 'কম দেখুন', 'Show {n} more': 'আরও {n}টি দেখুন',
 };
