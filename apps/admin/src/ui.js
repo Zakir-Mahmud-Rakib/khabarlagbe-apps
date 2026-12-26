@@ -97,7 +97,7 @@ export function RingBanner({ text, onSilence, silenced }) {
 
 export const when = (d) => {
   const x = new Date(d);
-  return x.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return x.toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
 const s = StyleSheet.create({
