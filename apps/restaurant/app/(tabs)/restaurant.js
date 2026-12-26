@@ -109,7 +109,6 @@ export default function RestaurantTab() {
     try {
       const d = await api.put('/restaurants/me/profile', {
         name: r.name.trim(), phone: r.phone.trim(), address: r.address.trim(), description: r.description,
-        cuisines: r.cuisines.split(',').map((x) => x.trim()).filter(Boolean),
         minOrder: Number(r.minOrder) || 0, avgPrepMinutes: Number(r.avgPrepMinutes) || 25,
         logo: r.logo, cover: r.cover,
         ...(r.newLoc ? { location: { type: 'Point', coordinates: [r.newLoc.lng, r.newLoc.lat] } } : {}),
@@ -217,7 +216,11 @@ export default function RestaurantTab() {
                 <Ionicons name="search" size={18} color={colors.primary} />
                 <Text style={{ marginLeft: 8, color: colors.primary, fontWeight: '800' }}>{r.newLoc ? 'Location changed. Save to apply' : 'Search address / move map pin'}</Text>
               </Pressable>
-              <Input label={L.catL} value={r.cuisines} onChangeText={(v) => set('cuisines', v)} />
+              <View style={{ marginBottom: 12 }}>
+                <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 5 }}>Category</Text>
+                <View style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 12, justifyContent: 'center' }}><Text style={{ color: colors.text, fontWeight: '700' }}>{r.cuisines || 'Not set yet'}</Text></View>
+                <Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>Set by the admin. Ask the admin to change it.</Text>
+              </View>
               <Input label="About" value={r.description} onChangeText={(v) => set('description', v)} multiline style={{ height: 80, textAlignVertical: 'top', paddingTop: 12 }} />
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}><Input label="Minimum order (৳)" value={r.minOrder} onChangeText={(v) => set('minOrder', v)} keyboardType="number-pad" /></View>

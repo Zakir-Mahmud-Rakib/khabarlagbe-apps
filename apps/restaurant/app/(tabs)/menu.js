@@ -5,20 +5,21 @@ import * as ImagePicker from 'expo-image-picker';
 import { api, uploadImage } from '../../src/api';
 import { colors, taka } from '../../src/theme';
 import { Button, Card, Empty, ErrorText, Input } from '../../src/ui';
+import CatSelect, { useCats } from '../../src/CatSelect';
 
 const UNITS = [['kg', 'kg'], ['g', 'gram'], ['l', 'litre'], ['ml', 'ml'], ['pc', 'piece'], ['halli', 'halli (4)'], ['dozen', 'dozen'], ['pack', 'packet']];
 const UNIT_SHORT = { kg: 'kg', g: 'g', l: 'litre', ml: 'ml', pc: 'pc', halli: 'halli', dozen: 'dozen', pack: 'pack' };
-const GROCERY_CATS = ['Vegetables', 'Fruits', 'Rice & Dal', 'Spices', 'Oil & Ghee', 'Meat & Fish', 'Eggs & Dairy', 'Snacks', 'Drinks', 'Household'];
 export const unitText = (f) => (f.unitType ? `${f.unitQty && f.unitQty !== 1 ? f.unitQty + ' ' : ''}${UNIT_SHORT[f.unitType] || f.unitType}` : '');
 
 export default function Menu() {
   const [grocery, setGrocery] = useState(false);
+  const [shopCats, setShopCats] = useState([]);
   const [foods, setFoods] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState(null); // {} = new dish
 
-  useFocusEffect(useCallback(() => { api.get('/restaurants/me/profile').then((d) => setGrocery(d.restaurant?.kind === 'grocery')).catch(() => {}); }, []));
+  useFocusEffect(useCallback(() => { api.get('/restaurants/me/profile').then((d) => { setGrocery(d.restaurant?.kind === 'grocery'); setShopCats(d.restaurant?.cuisines || []); }).catch(() => {}); }, []));
 
   const load = useCallback(async () => {
     try {
@@ -79,12 +80,14 @@ export default function Menu() {
       <Pressable onPress={() => setEdit({})} style={{ position: 'absolute', right: 16, bottom: 20, height: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{grocery ? '+ Add product' : '+ Add dish'}</Text>
       </Pressable>
-      {edit && <DishForm grocery={grocery} food={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
+      {edit && <DishForm grocery={grocery} shopCats={shopCats} food={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
     </View>
   );
 }
 
-function DishForm({ grocery, food, onClose, onSaved }) {
+function DishForm({ grocery, shopCats, food, onClose, onSaved }) {
+  const prodCats = useCats('product', grocery ? 'grocery' : 'restaurant');
+  const [sub, setSub] = useState(food.subcategory || '');
   const [image, setImage] = useState(food.image || '');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [f, setF] = useState({ name: food.name || '', category: food.category || '', price: food.price != null ? String(food.price) : '', discountPrice: food.discountPrice != null ? String(food.discountPrice) : '', description: food.description || '', brand: food.brand || '', unitQty: food.unitQty != null ? String(food.unitQty) : '1', stock: food.stock != null ? String(food.stock) : '' });
@@ -123,7 +126,7 @@ function DishForm({ grocery, food, onClose, onSaved }) {
     if (grocery && !(Number(f.unitQty) > 0)) return setError('Enter the pack quantity, for example 1 or 500');
     setBusy(true);
     try {
-      const body = { name: f.name.trim(), category: f.category.trim() || 'General', price: Number(f.price), description: f.description.trim() };
+      const body = { name: f.name.trim(), category: f.category.trim() || 'General', subcategory: grocery ? sub : '', price: Number(f.price), description: f.description.trim() };
       body.isAvailable = avail; body.isPopular = popular; body.addonGroups = groups.filter((g) => g.title.trim()).map((g) => ({ title: g.title.trim(), required: g.required, multiple: g.multiple, options: g.options.filter((o) => o.name.trim()).map((o) => ({ name: o.name.trim(), price: Number(o.price) || 0 })) }));
       if (grocery) {
         body.unitType = unitType;
@@ -163,16 +166,21 @@ function DishForm({ grocery, food, onClose, onSaved }) {
   </View>
         <Input label="Name" value={f.name} onChangeText={set('name')} />
         {grocery ? <Input label="Brand (optional)" value={f.brand} onChangeText={set('brand')} placeholder="e.g. Radhuni" /> : null}
-        <Input label="Category" value={f.category} onChangeText={set('category')} placeholder={grocery ? 'e.g. Vegetables' : 'e.g. Beef Burgers'} />
-        {grocery ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, marginTop: -4 }}>
-            {GROCERY_CATS.map((c) => (
-              <Pressable key={c} onPress={() => set('category')(c)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, marginRight: 8, justifyContent: 'center', backgroundColor: f.category === c ? colors.primary : '#fff', borderWidth: 1, borderColor: f.category === c ? colors.primary : colors.border }}>
-                <Text style={{ fontWeight: '700', fontSize: 13, color: f.category === c ? '#fff' : colors.text }}>{c}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
+        {prodCats && prodCats.length ? (
+          <>
+            <CatSelect
+              label="Category" scope="product" kind={grocery ? 'grocery' : 'restaurant'} value={f.category} placeholder="Choose category"
+              filter={(c) => grocery || !c.forShop?.length || c.forShop.some((n) => shopCats.some((m) => m.toLowerCase() === n.toLowerCase()))}
+              onChange={(v) => { set('category')(v); setSub(''); }}
+              hint="Pick from the list. Missing one? Ask the admin to add it."
+            />
+            {grocery && (prodCats.find((c) => c.name.toLowerCase() === String(f.category).toLowerCase())?.subs || []).length > 0 ? (
+              <CatSelect label="Sub-category" scope="product" kind="grocery" value={sub} onChange={setSub} placeholder="Choose sub-category" items={prodCats.find((c) => c.name.toLowerCase() === String(f.category).toLowerCase()).subs} />
+            ) : null}
+          </>
+        ) : (
+          <Input label="Category" value={f.category} onChangeText={set('category')} placeholder={grocery ? 'e.g. Vegetables' : 'e.g. Beef Burgers'} />
+        )}
         {grocery ? (
           <View>
             <Text style={{ fontWeight: '700', color: colors.muted, marginBottom: 6 }}>Unit type</Text>
