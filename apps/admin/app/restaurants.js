@@ -33,6 +33,33 @@ function Pricing({ r, onDone }) {
   );
 }
 
+function OwnerPassword({ r }) {
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setMsg('');
+    setBusy(true);
+    try {
+      await api.patch(`/admin/users/${r.owner._id}/password`, { password: pw });
+      setMsg('Password changed');
+      setPw('');
+    } catch (e) {
+      setMsg(e.message);
+    }
+    setBusy(false);
+  };
+  if (!r.owner?._id) return <Text style={{ color: colors.muted, marginTop: 12 }}>No owner account linked</Text>;
+  return (
+    <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
+      <Text style={{ color: colors.muted, marginBottom: 6 }}>Login: {r.owner.phone}</Text>
+      <Input label="New password (6+ characters)" value={pw} onChangeText={setPw} />
+      {msg ? <Text style={{ color: msg === 'Password changed' ? colors.success : colors.danger, marginBottom: 8, fontWeight: '700' }}>{msg}</Text> : null}
+      <Button small title="Reset password" onPress={save} loading={busy} disabled={pw.length < 6} />
+    </View>
+  );
+}
+
 function Details({ r, onDone }) {
   const [f, setF] = useState({ name: r.name || '', ownerName: r.owner?.name || '', phone: r.phone || '', address: r.address || '', cuisines: (r.cuisines || []).join(', '), openingTime: r.openingTime || '', closingTime: r.closingTime || '' });
   const [err, setErr] = useState('');
@@ -97,11 +124,13 @@ export default function Restaurants() {
             </View>
             <Switch value={!!r.isApproved} onValueChange={() => toggle(r)} trackColor={{ true: colors.primary }} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 20, marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
             <Text onPress={() => setOpen(open === r._id + 'p' ? null : r._id + 'p')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'p' ? 'Close' : 'Commission and type'}</Text>
             <Text onPress={() => setOpen(open === r._id + 'd' ? null : r._id + 'd')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'd' ? 'Close' : 'Edit details'}</Text>
+            <Text onPress={() => setOpen(open === r._id + 'w' ? null : r._id + 'w')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'w' ? 'Close' : 'Password'}</Text>
           </View>
           {open === r._id + 'p' && <Pricing r={r} onDone={() => { setOpen(null); reload(); }} />}
+          {open === r._id + 'w' && <OwnerPassword r={r} />}
           {open === r._id + 'd' && <Details r={r} onDone={() => { setOpen(null); reload(); }} />}
         </Card>
       ))}
