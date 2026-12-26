@@ -35,7 +35,7 @@ export default function NewOrderAlert() {
     setBusy(true);
     setError('');
     try {
-      await setStatus(order._id, status, status === 'accepted' ? { prepMinutes: prep } : { reason: 'Restaurant could not accept' });
+      await setStatus(order._id, status, status === 'accepted' ? { prepMinutes: prep } : { reason: 'Shop could not accept' });
       await load();
     } catch (e) {
       setError(e.message);
@@ -69,7 +69,7 @@ export default function NewOrderAlert() {
             ))}
             {!!order.note && <Text style={{ color: '#D9CFC6', backgroundColor: '#3A2E25', borderRadius: 12, padding: 10 }}>Customer note: {order.note}</Text>}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopColor: '#4A3D33', borderTopWidth: 1, paddingTop: 12 }}>
-              <Text style={{ color: '#D9CFC6' }}>Food total · {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'}</Text>
+              <Text style={{ color: '#D9CFC6' }}>Order total · {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online'}</Text>
               <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{taka(order.subtotal)}</Text>
             </View>
             <Text style={{ color: '#D9CFC6', fontWeight: '700', marginTop: 4 }}>Ready in (minutes)</Text>
