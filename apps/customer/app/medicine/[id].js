@@ -27,6 +27,7 @@ export default function MedicineRequest() {
   const [busy, setBusy] = useState(false);
   const [off, setOff] = useState({}); // { [bidId]: { [lineIndex]: true } } lines the customer removed
   const [now, setNow] = useState(Date.now());
+  const [allWanted, setAllWanted] = useState(false);
   const timer = useRef();
 
   const load = useCallback(async () => {
@@ -70,29 +71,74 @@ export default function MedicineRequest() {
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginLeft: 4 }}>{r.reqNo}</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-        <View style={{ backgroundColor: '#25236B', borderRadius: 12, padding: 18 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{r.images.length ? t('Prescription') : t('Medicine list')}{r.days ? ` · ${t('{n} days', { n: r.days })}` : ''}</Text>
-          <Text style={{ color: '#fff', fontSize: 19, fontWeight: '800', marginTop: 4 }}>
+        <View style={{ backgroundColor: '#25236B', borderRadius: 22, padding: 16 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{r.images.length ? t('Prescription') : t('Medicine list')}{r.days ? ` · ${t('{n} days', { n: r.days })}` : ''}</Text>
+            {r.status === 'accepted' ? <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3, overflow: 'hidden' }}>✓ {t('Ordered')}</Text> : null}
+          </View>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 6 }}>
             {r.status === 'accepted' ? t('You ordered this') : r.status === 'cancelled' ? t('Cancelled') : r.status === 'expired' ? t('Time is over') : bidding ? t('Pharmacies are sending prices') : t('Choose an offer')}
           </Text>
+          {r.status === 'accepted' && chosen ? (
+            <View style={{ marginTop: 14, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={19} color={M.accent} /></View>
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{chosen.pharmacy.name}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 }}>{t('{n} medicines', { n: chosen.items.length })} · {t('Cash on delivery')}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 10 }}>{t('Total')}</Text>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>{taka(chosen.total)}</Text>
+              </View>
+            </View>
+          ) : null}
           {r.status === 'open' ? (
-            <View style={{ marginTop: 12, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 10, padding: 10, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: '#fff', fontSize: 13 }}>{bidding ? t('Time left to get prices') : t('Pick before')}</Text>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{mmss(new Date(bidding ? r.biddingEndsAt : r.chooseUntil).getTime() - now)}</Text>
+            <View style={{ marginTop: 12, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: 'rgba(255,255,255,0.25)', borderTopColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{mmss(new Date(bidding ? r.biddingEndsAt : r.chooseUntil).getTime() - now)}</Text>
+              </View>
+              <Text style={{ color: '#fff', fontSize: 13, flex: 1, marginLeft: 12 }}>{bidding ? t('Time left to get prices') : t('Pick before')}</Text>
             </View>
           ) : null}
         </View>
 
+        {r.status === 'accepted' ? (
+          <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, marginTop: 12, flexDirection: 'row' }}>
+            {[['Request', 1], ['Pharmacy', 1], ['Order', 1], ['Delivery', 0]].map(([lb, done], k) => (
+              <View key={lb} style={{ flex: 1, alignItems: 'center' }}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: k <= 2 ? M.accent : '#E2E0F0', backgroundColor: done ? M.accent : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                  {done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                </View>
+                <Text style={{ fontSize: 10.5, marginTop: 5, color: k === 2 ? colors.text : colors.muted, fontWeight: k === 2 ? '800' : '500' }}>{t(lb)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         {r.wanted.length > 0 && (
-          <View style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E7E3EE', padding: 12, marginTop: 12 }}>
-            <Text style={{ fontWeight: '700', marginBottom: 4 }}>{t('You asked for')}</Text>
-            {r.wanted.map((w, i) => <Text key={i} style={{ color: colors.muted, fontSize: 13 }}>{w.qty} × {w.name} {w.strength} {w.form}</Text>)}
+          <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <Text style={{ fontWeight: '800', fontSize: 14, color: colors.text }}>{t('You asked for')}</Text>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: M.accent }}>{t('{n} medicines', { n: r.wanted.length })}</Text>
+            </View>
+            {(allWanted ? r.wanted : r.wanted.slice(0, 4)).map((w, i) => (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E2E0F0' }}>
+                <View style={{ minWidth: 36, height: 28, borderRadius: 9, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><Text style={{ color: M.accent, fontWeight: '800', fontSize: 12 }}>{w.qty}×</Text></View>
+                <Text style={{ flex: 1, marginLeft: 10, fontSize: 13, fontWeight: '700', color: colors.text }} numberOfLines={1}>{w.name} {w.strength}</Text>
+                <Text style={{ fontSize: 11.5, color: colors.muted }}>{w.form}</Text>
+              </View>
+            ))}
+            {r.wanted.length > 4 ? (
+              <Pressable onPress={() => setAllWanted((v) => !v)} style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: '#E2E0F0', alignItems: 'center' }}>
+                <Text style={{ color: M.accent, fontWeight: '700', fontSize: 12.5 }}>{allWanted ? t('Show less') : t('Show {n} more', { n: r.wanted.length - 4 })}</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
 
         {r.status === 'accepted' && chosen ? (
-          <Pressable onPress={() => router.replace(`/order/${chosen.order || r.order}`)} style={{ marginTop: 14, height: 50, borderRadius: 12, backgroundColor: M.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>{t('Track your order')}</Text>
+          <Pressable onPress={() => router.replace(`/order/${chosen.order || r.order}`)} style={{ marginTop: 14, height: 52, borderRadius: 16, backgroundColor: M.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+            <Ionicons name="bicycle" size={20} color="#fff" style={{ marginRight: 8 }} /><Text style={{ color: '#fff', fontWeight: '800' }}>{t('Track your order')}</Text>
           </Pressable>
         ) : null}
 
