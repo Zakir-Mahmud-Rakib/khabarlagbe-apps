@@ -42,12 +42,12 @@ export default function More() {
     ['restaurants', <Tile key="r" icon="storefront" label="Restaurants" onPress={go('/restaurants')} />],
     ['users', <Tile key="u" icon="people" label="Users" tint="#185FA5" bg="#E6F1FB" onPress={go('/users')} />],
     ['offers', <Tile key="o" icon="pricetag" label="Offers" onPress={go('/offers')} />],
-    ['website', <Tile key="w" icon="images" label="Website photos" tint="#185FA5" bg="#E6F1FB" onPress={go('/website')} />],
+    ['website', <Tile key="w" icon="images" label="Website" tint="#185FA5" bg="#E6F1FB" onPress={go('/website')} />],
     ['ads', <Tile key="a" icon="megaphone" label="Ads" tint={colors.brand} bg="#FBEAF0" onPress={go('/ads')} />],
     ['payments', <Tile key="p" icon="card" label="Payments" tint="#185FA5" bg="#E6F1FB" onPress={go('/payments')} />],
   ].filter(([m]) => can(ps, m)).map((x) => x[1]);
   if (ACC_SUB.some((x) => lvl(ps, x[2], 'view'))) tiles.push(<Tile key="acc" icon="wallet" label="Accounts" tint="#B45309" bg="#FFF3E0" onPress={go('/accounts')} />);
-  if (ps.isOwner) tiles.push(<Tile key="md" icon="apps" label="App sections" tint="#B45309" bg="#FFF3E0" onPress={go('/modes')} />);
+  if (can(ps, 'modes')) tiles.push(<Tile key="md" icon="apps" label="App sections" tint="#B45309" bg="#FFF3E0" onPress={go('/modes')} />);
   if (ps.isOwner) tiles.push(<Tile key="s" icon="lock-closed" label="Staff & permissions" tint="#5B3FA0" bg="#EEEAFB" onPress={go('/staff')} />);
   return (
     <Screen title="More" sub={ps.isOwner ? 'Admin' : `Role: ${ps.roleName}`}>

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
 import { can, usePerms } from '../../src/perms';
@@ -12,6 +12,14 @@ export default function TabsLayout() {
   const load = usePerms((st) => st.load);
   const ps = usePerms();
   useEffect(() => { if (token) load(); }, [token]);
+  if (token && !ps.loaded) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF7F2', padding: 24 }}>
+        <Text style={{ color: '#6B6A7A', marginBottom: 14, textAlign: 'center' }}>{ps.failed ? 'Could not load what you may open. Check the internet.' : 'Loading…'}</Text>
+        {ps.failed ? <Pressable onPress={load} style={{ backgroundColor: colors.primary, borderRadius: 16, paddingHorizontal: 28, paddingVertical: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text></Pressable> : null}
+      </View>
+    );
+  }
   const show = (menus) => (menus.some((m) => can(ps, m)) ? undefined : null);
   const icon = (name, outline) => ({ color, size, focused }) => (
     <View style={{ alignItems: 'center' }}>

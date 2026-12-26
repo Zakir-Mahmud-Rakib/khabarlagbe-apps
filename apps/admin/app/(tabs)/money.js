@@ -8,6 +8,7 @@ import FilterBar from '../../src/FilterBar';
 import useLoad from '../../src/useLoad';
 import { Card, Chips, Empty, ErrorText, when } from '../../src/ui';
 import { colors, taka } from '../../src/theme';
+import { lvl, usePerms } from '../../src/perms';
 
 const RED = '#B3282D';
 const GREEN = '#0A6B37';
@@ -88,6 +89,7 @@ function Overview({ sum, rest }) {
 
 function Restaurants({ rest, go }) {
   const router = useRouter();
+  const addOk = lvl(usePerms(), 'acc_entry', 'add');
   const [find, setFind] = useState('');
   const all = rest.data?.restaurants;
   if (!all) return <Empty icon="⏳" text="Loading…" />;
@@ -103,6 +105,7 @@ function Restaurants({ rest, go }) {
       <TextInput value={find} onChangeText={setFind} placeholder="Search shop" placeholderTextColor={colors.muted} style={{ height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 12, marginBottom: 10, color: colors.text }} />
       {rs.map((r) => {
         const due = Math.max(0, r.balance);
+        const owes = Math.max(0, -r.balance);
         return (
           <Card key={r._id} style={{ padding: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -114,14 +117,16 @@ function Restaurants({ rest, go }) {
                 <Text style={{ fontSize: 11, color: colors.muted }}>Commission {r.effectivePct}%</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: 10, color: colors.muted }}>We owe</Text>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: due ? colors.primary : colors.muted }}>{taka(due)}</Text>
+                <Text style={{ fontSize: 10, color: colors.muted }}>{owes ? 'Owes us' : 'We owe'}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: owes ? colors.danger : due ? colors.primary : colors.muted }}>{taka(owes || due)}</Text>
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-              <Pressable onPress={due ? () => go({ kind: 'restaurant', id: r._id, name: r.name, owe: String(due) }) : undefined} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: due ? colors.primary : '#F3EEE8' }}>
-                <Text style={{ fontWeight: '800', fontSize: 13, color: due ? '#fff' : '#B5ABA1' }}>Pay</Text>
-              </Pressable>
+              {addOk ? (
+                <Pressable onPress={owes ? () => router.push({ pathname: '/acc-new', params: { type: 'from_restaurant', restaurant: String(r._id), amount: String(owes) } }) : due ? () => go({ kind: 'restaurant', id: r._id, name: r.name, owe: String(due) }) : undefined} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: owes || due ? colors.primary : '#F3EEE8' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 13, color: owes || due ? '#fff' : '#B5ABA1' }}>{owes ? 'Receive' : 'Pay'}</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => router.push({ pathname: '/ledger', params: { party: 'restaurant', id: r._id, name: r.name } })} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
                 <Text style={{ fontWeight: '800', fontSize: 13, color: colors.primary }}>Ledger</Text>
               </Pressable>
@@ -134,6 +139,7 @@ function Restaurants({ rest, go }) {
 }
 
 function Riders({ rid, month, go }) {
+  const addOk = lvl(usePerms(), 'acc_entry', 'add');
   const router = useRouter();
   const rs = rid.data?.riders;
   if (!rs) return <Empty icon="⏳" text="Loading…" />;
@@ -168,8 +174,8 @@ function Riders({ rid, month, go }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             <Btn title="Ledger" onPress={() => router.push({ pathname: '/ledger', params: { party: 'rider', id: r._id, name: r.name } })} />
-            <Btn title="Cash in" onPress={() => go({ kind: 'collect', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
-            <Btn solid title="Pay monthly" onPress={() => go({ kind: 'payout', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} />
+            {addOk ? <Btn title="Cash in" onPress={() => go({ kind: 'collect', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} /> : null}
+            {addOk ? <Btn solid title="Pay monthly" onPress={() => go({ kind: 'payout', id: r._id, name: r.name, cash: String(Math.max(0, r.cashOwed)), earn: String(Math.max(0, r.earningsOwed)), due: String(r.monthDue || 0) })} /> : null}
           </View>
         </Card>
       ))}
@@ -178,6 +184,7 @@ function Riders({ rid, month, go }) {
 }
 
 function Expenses() {
+  const fullOk = lvl(usePerms(), 'acc_entry', 'full');
   const router = useRouter();
   const [ym, setYm] = useState(dhaka().toISOString().slice(0, 7));
   const [y, m] = ym.split('-').map(Number);
@@ -222,8 +229,8 @@ function Expenses() {
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ fontSize: 16, fontWeight: '800', color: isOut ? RED : GREEN }}>{isOut ? '−' : '+'}{taka(e.amount)}</Text>
                   <View style={{ flexDirection: 'row', gap: 14, marginTop: 4 }}>
-                    <Text onPress={() => router.push({ pathname: '/entry-form', params: { kind: e.kind, edit: JSON.stringify({ _id: e._id, amount: e.amount, category: e.category, date: String(e.date).slice(0, 10), method: e.method, paidTo: e.paidTo, note: e.note }) } })} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>Edit</Text>
-                    <Text onPress={() => Alert.alert('Delete this entry?', `${e.category} · ${taka(e.amount)}`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.del(`/admin/accounts/expenses/${e._id}`); ex.refresh && ex.refresh(); } catch (err) { Alert.alert('Could not delete', err.message); } } }])} style={{ color: RED, fontWeight: '800', fontSize: 12 }}>Delete</Text>
+                    {fullOk ? <Text onPress={() => router.push({ pathname: '/entry-form', params: { kind: e.kind, edit: JSON.stringify({ _id: e._id, amount: e.amount, category: e.category, date: String(e.date).slice(0, 10), method: e.method, paidTo: e.paidTo, note: e.note }) } })} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>Edit</Text> : null}
+                    {fullOk ? <Text onPress={() => Alert.alert('Delete this entry?', `${e.category} · ${taka(e.amount)}`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.del(`/admin/accounts/expenses/${e._id}`); ex.refresh && ex.refresh(); } catch (err) { Alert.alert('Could not delete', err.message); } } }])} style={{ color: RED, fontWeight: '800', fontSize: 12 }}>Delete</Text> : null}
                   </View>
                 </View>
               </View>
@@ -306,6 +313,7 @@ export default function Money() {
   const rid = useLoad(`/admin/accounts/riders?month=${month}`, 30000);
   const refresh = async () => { await Promise.all([sum.refresh(), rest.refresh(), rid.refresh()]); };
   const go = (params) => router.push({ pathname: '/entry-form', params });
+  const addOk = lvl(usePerms(), 'acc_entry', 'add');
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <Screen title="Money" sub="Accounts" refreshing={sum.refreshing} onRefresh={refresh}>
@@ -322,6 +330,7 @@ export default function Money() {
         {tab === 'ledger' && <Ledger q={q} setQ={setQ} />}
         <View style={{ height: 96 }} />
       </Screen>
+      {addOk ? (
       <Pressable
         onPress={() => router.push('/entry')}
         accessibilityLabel="New entry"
@@ -330,6 +339,7 @@ export default function Money() {
         <Ionicons name="add" size={24} color="#fff" />
         <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>New entry</Text>
       </Pressable>
+      ) : null}
     </View>
   );
 }
