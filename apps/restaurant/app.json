@@ -10,8 +10,19 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-location", {"locationWhenInUsePermission": "Allow Khabar Lagbe to find your shop location"}],
-      ["expo-image-picker", {"photosPermission": "Allow Khabar Lagbe to choose dish photos", "cameraPermission": "Allow Khabar Lagbe to take dish photos"}],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Khabar Lagbe to find your shop location"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Khabar Lagbe to choose dish photos",
+          "cameraPermission": "Allow Khabar Lagbe to take dish photos"
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -36,7 +47,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#A40935"
       },
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "allowBackup": false
     },
     "icon": "./assets/icon.png",
     "splash": {
