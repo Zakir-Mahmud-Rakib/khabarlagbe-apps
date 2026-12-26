@@ -21,7 +21,12 @@ export default function TabsLayout() {
   const pharmacy = L.kind === 'pharmacy';
   const router = useRouter();
   // pharmacy logins open on their own Home tab
-  useEffect(() => { if (pharmacy) router.replace('/phome'); }, [pharmacy]);
+  useEffect(() => {
+    if (!pharmacy) return;
+    // wait until the navigator is mounted; navigating on the first render crashes
+    const t = setTimeout(() => { try { router.replace('/phome'); } catch (e) {} }, 150);
+    return () => clearTimeout(t);
+  }, [pharmacy]);
   const icon = (name) => ({ color, size }) => <Ionicons name={name} size={size} color={color} />;
   return (
     <>
