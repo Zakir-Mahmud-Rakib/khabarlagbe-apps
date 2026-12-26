@@ -13,7 +13,6 @@ export default function Root() {
   const { token, ready, load } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const kind = useShop((st) => st.kind);
 
   useEffect(() => {
     useShop.getState().hydrate();
@@ -36,7 +35,7 @@ export default function Root() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack key={kind || 'restaurant'} screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }} />
     </>
   );
 }
