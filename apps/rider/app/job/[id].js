@@ -8,7 +8,7 @@ import { colors, taka } from '../../src/theme';
 import { Card, ErrorText, Pill } from '../../src/ui';
 import SlideButton from '../../src/SlideButton';
 import JobMap from '../../src/JobMap';
-import { useJobs } from '../../src/jobs';
+import { activeJobs, useJobs } from '../../src/jobs';
 
 const mapsTo = (c) => c && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=driving`);
 const call = (p) => p && Linking.openURL(`tel:${p}`);
@@ -22,7 +22,7 @@ class SafeMap extends React.Component {
 
 function Action({ icon, label, onPress, badge }) {
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <Pressable onPress={onPress} style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#C9DCE2', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       <Ionicons name={icon} size={18} color={colors.primary} />
       <Text style={{ color: colors.primary, fontWeight: '800' }}>{label}</Text>
       {badge > 0 ? (
@@ -66,6 +66,7 @@ export default function Job() {
 
   if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
 
+  const others = activeJobs(mine).filter((x) => x._id !== order._id);
   const items = Array.isArray(order.items) ? order.items : [];
   const resto = !order.restaurant?.kind || order.restaurant.kind === 'restaurant';
   const shopWord = resto ? 'restaurant' : order.restaurant.kind === 'pharmacy' ? 'pharmacy' : 'shop';
@@ -107,6 +108,13 @@ export default function Job() {
         <Text style={{ fontSize: 26, fontWeight: '800', marginTop: 16 }}>{pickup ? `Go to ${order.restaurant?.name}` : delivered ? 'Delivered' : `Deliver to ${order.customer?.name || 'customer'}`}</Text>
         <Text style={{ color: colors.muted, marginTop: 4 }}>{String((pickup ? order.restaurant?.address : order.deliveryAddress?.line) || '')}</Text>
         {order.distanceKm ? <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}><Pill text={`Trip ${order.distanceKm} km`} /><Pill text={`You earn ${taka((order.deliveryFee || 0) + (order.tip || 0))}`} color="#2F7D16" bg="#F1F9EC" /></View> : null}
+        {others.map((o2, i) => (
+          <Pressable key={o2._id} onPress={() => router.replace(`/job/${o2._id}`)} style={{ marginTop: 12, backgroundColor: colors.accent, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+            <Ionicons name="layers" size={20} color={colors.primary} />
+            <Text style={{ flex: 1, marginLeft: 10, color: colors.primary, fontWeight: '800' }}>Your other order: #{o2.orderNo} · {o2.status === 'picked_up' ? `deliver to ${o2.customer?.name || 'customer'}` : `go to ${o2.restaurant?.name}`}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+          </Pressable>
+        ))}
         {!!order.note && !pickup && <Card style={{ marginTop: 12, backgroundColor: '#fff' }}><Text><Text style={{ fontWeight: '800' }}>Note: </Text>{order.note}</Text></Card>}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Action icon="navigate" label="Navigate" onPress={() => mapsTo(pickup ? rc : cc)} />
@@ -121,14 +129,14 @@ export default function Job() {
         <SafeMap><JobMap rc={rc} cc={cc} pickup={pickup} shopWord={shopWord} /></SafeMap>
 
         {cooking && (
-          <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
+          <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#C9DCE2' }}>
             <Text style={{ fontWeight: '800', color: colors.primary }}>{resto ? 'Food is being cooked' : 'Order is being packed'}</Text>
             <Text style={{ color: colors.muted, marginTop: 4 }}>Head to the {shopWord} now. You get a ring the moment the order is ready, then slide to confirm pickup.</Text>
           </Card>
         )}
 
         {!pickup && (
-          <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ marginTop: 14, borderRadius: 18, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#C9DCE2', padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.primary }}>{cod ? 'Collect cash' : 'Already paid online'}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>{resto ? 'Food' : 'Items'} {taka(order.subtotal)} · Delivery {taka(order.deliveryFee)}{order.tip ? ` · Tip ${taka(order.tip)}` : ''}{order.platformFee ? ` · Fee ${taka(order.platformFee)}` : ''}</Text>
