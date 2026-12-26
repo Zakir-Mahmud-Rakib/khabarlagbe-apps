@@ -7,5 +7,5 @@ export default function Thread() {
   const { id, name, role } = useLocalSearchParams();
   const load = useCallback(async () => (await api.get('/admin/support/' + id)).messages, [id]);
   const send = useCallback((text) => api.post('/admin/support/' + id, { text }), [id]);
-  return <ChatView title={String(name || 'Chat')} subtitle={role === 'restaurant' ? 'Restaurant' : 'Rider'} mine="admin" load={load} send={send} quick={['Paying today', 'Send screenshot', 'Noted']} />;
+  return <ChatView title={String(name || 'Chat')} subtitle={role === 'restaurant' ? 'Shop' : 'Rider'} mine="admin" load={load} send={send} quick={['Paying today', 'Send screenshot', 'Noted']} />;
 }

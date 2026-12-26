@@ -22,7 +22,7 @@ export default function Messages() {
   return (
     <View style={{ flex: 1 }}>
       <SubScreen title="Messages" refreshing={refreshing} onRefresh={refresh}>
-        <Chips items={[['', 'All'], ['riders', 'Riders'], ['restaurants', 'Restaurants'], ['unread', `Unread${data?.unread ? ` (${data.unread})` : ''}`]]} value={f} onChange={setF} />
+        <Chips items={[['', 'All'], ['riders', 'Riders'], ['restaurants', 'Shops'], ['unread', `Unread${data?.unread ? ` (${data.unread})` : ''}`]]} value={f} onChange={setF} />
         <Pressable onPress={() => router.push('/announce')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primarySoft, borderRadius: 20, padding: 12, marginVertical: 12 }}>
           <Ionicons name="megaphone" size={22} color={colors.primary} />
           <Text style={{ flex: 1, fontWeight: '800', color: colors.primary }}>Send an announcement</Text>
@@ -38,7 +38,7 @@ export default function Messages() {
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={{ fontWeight: '800', color: colors.text, flexShrink: 1 }} numberOfLines={1}>{c.name}</Text>
-                    <Text style={{ fontSize: 12, color: colors.muted }}>{c.role === 'rider' ? 'Rider' : 'Restaurant'}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{c.role === 'rider' ? 'Rider' : 'Shop'}</Text>
                   </View>
                   <Text numberOfLines={1} style={{ color: c.unread ? colors.text : colors.muted, fontWeight: c.unread ? '800' : '500' }}>{c.lastFrom === 'admin' ? 'You: ' : ''}{c.last}</Text>
                 </View>

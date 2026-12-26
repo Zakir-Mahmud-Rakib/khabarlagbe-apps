@@ -53,7 +53,7 @@ export default function Pnl() {
           </Card>
           <Card>
             <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 4 }}>We owe / are owed (right now)</Text>
-            <Row label="We owe restaurants" value={taka(r.owing.toRestaurants)} />
+            <Row label="We owe shops" value={taka(r.owing.toRestaurants)} />
             <Row label="Riders hold our cash" value={taka(r.owing.riderCashHeld)} />
             <Row label="We owe riders" value={taka(r.owing.toRiders)} />
           </Card>

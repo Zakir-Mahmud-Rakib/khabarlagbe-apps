@@ -7,7 +7,7 @@ import { Button, ErrorText } from '../src/ui';
 import { colors } from '../src/theme';
 
 const ROWS = [
-  ['food', 'Food', 'Restaurants and dishes'],
+  ['food', 'Food', 'Restaurants and food shops'],
   ['grocery', 'Grocery', 'Grocery shops and packs'],
   ['ride', 'Ride', 'Cars, bikes, ambulance'],
   ['medicine', 'Medicine', 'Pharmacies and prescriptions'],

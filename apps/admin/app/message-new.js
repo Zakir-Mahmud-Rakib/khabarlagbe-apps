@@ -17,7 +17,7 @@ export default function NewMessage() {
   }, [role, q]);
   return (
     <SubScreen title="New message">
-      <Segment items={[{ key: 'riders', label: 'Riders' }, { key: 'restaurants', label: 'Restaurants' }]} value={role} onChange={(k) => { setRole(k); setPeople(null); }} />
+      <Segment items={[{ key: 'riders', label: 'Riders' }, { key: 'restaurants', label: 'Shops' }]} value={role} onChange={(k) => { setRole(k); setPeople(null); }} />
       <TextInput value={q} onChangeText={setQ} placeholder="Search name or phone" placeholderTextColor={colors.muted} style={{ height: 52, borderRadius: 20, backgroundColor: '#fff', paddingHorizontal: 16, fontSize: 16, color: colors.text, marginVertical: 12 }} />
       {people && people.length === 0 ? <Empty icon="🔎" text="No one found" /> : (
         <Card style={{ paddingVertical: 4 }}>
