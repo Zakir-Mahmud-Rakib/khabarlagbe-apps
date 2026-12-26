@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Khabar Lagbe Shop",
+    "name": "Khabar Lagbe Shop Test",
     "slug": "khabarlagbe-restaurant",
     "scheme": "klrestaurant",
     "version": "1.0.0",
@@ -39,7 +39,7 @@
       "bundleIdentifier": "com.khabarlagbe.restaurant"
     },
     "android": {
-      "package": "com.khabarlagbe.restaurant",
+      "package": "com.khabarlagbe.shoptest",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
       ],
@@ -47,7 +47,6 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#A40935"
       },
-      "googleServicesFile": "./google-services.json",
       "allowBackup": false
     },
     "icon": "./assets/icon.png",
