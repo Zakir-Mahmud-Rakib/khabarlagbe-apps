@@ -47,8 +47,8 @@ export default function PharmacyAccount() {
       <Pressable onPress={() => router.push('/pledger')}>
         <View style={{ backgroundColor: P.primary, borderRadius: 18, padding: 16, marginBottom: 12, flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12 }}>প্ল্যাটফর্মের কাছে পাবেন (এই মাস)</Text>
-            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>{tk(Math.max(0, acc?.balance || 0))}</Text>
+            <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12 }}>{(acc?.balance || 0) < 0 ? 'প্ল্যাটফর্মকে দিতে হবে' : 'প্ল্যাটফর্মের কাছে পাবেন'}</Text>
+            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>{tk(Math.abs(acc?.balance || 0))}</Text>
           </View>
           <Text style={{ color: '#fff', fontWeight: '800' }}>হিসাব দেখুন ›</Text>
         </View>

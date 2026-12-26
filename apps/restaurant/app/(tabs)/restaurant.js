@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/store';
 import { colors, radius } from '../../src/theme';
+import PasswordPrompt from '../../src/PasswordPrompt';
 import { Button, Input } from '../../src/ui';
 import { startRing, stopRing } from '../../src/sound';
 import { DocCard, StatusPill, snapAndUpload } from '../../src/kit';
@@ -70,7 +71,10 @@ export default function RestaurantTab() {
   const L = useLabels();
   const pin = useShop((st) => st.loc);
 
+  const [loadErr, setLoadErr] = useState('');
+  const [tick, setTick] = useState(0);
   useFocusEffect(useCallback(() => {
+    setLoadErr('');
     api.get('/restaurants/me/profile').then((d) => {
       const x = d.restaurant;
       const byDay = {};
@@ -82,8 +86,8 @@ export default function RestaurantTab() {
         logo: x.logo || '', cover: x.cover || '', hours, hasHours: !!(x.hours && x.hours.length),
         kyc: { tradeLicense: '', nid: '', tin: '', payout: '', ...(x.kyc || {}) }, isOpen: x.isOpen,
       });
-    }).catch(() => {});
-  }, []));
+    }).catch((e) => setLoadErr(e.message || 'Could not load your shop'));
+  }, [tick]));
 
   const set = (k, v) => setR((p) => ({ ...p, [k]: v }));
   const setKyc = (k, v) => setR((p) => ({ ...p, kyc: { ...p.kyc, [k]: v } }));
@@ -128,16 +132,15 @@ export default function RestaurantTab() {
     setTimeout(() => stopRing('new_order'), 3500);
     if (err) Alert.alert('Sound problem', err + '\n\nCheck that the Media volume is up (press the volume key while this plays).');
   };
-  const deleteAccount = () => {
-    const run = async (pw) => {
-      try { await api.post('/auth/me/delete', { password: pw }); logout(); }
-      catch (e) { Alert.alert('Could not delete', e.message); }
-    };
-    if (Alert.prompt) Alert.prompt('Delete account', 'Enter your password to permanently delete your account.', run, 'secure-text');
-    else Linking.openURL('https://khabarlagbe.com/delete-account');
+  const [delOpen, setDelOpen] = useState(false);
+  const deleteAccount = () => setDelOpen(true);
+  const runDelete = async (pw) => {
+    setDelOpen(false);
+    try { await api.post('/auth/me/delete', { password: pw }); logout(); }
+    catch (e) { Alert.alert('Could not delete', e.message); }
   };
 
-  if (!r) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
+  if (!r) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page, padding: 24 }}>{loadErr ? <><Text style={{ color: colors.muted, textAlign: 'center', marginBottom: 12 }}>{loadErr}</Text><Pressable onPress={() => setTick((n) => n + 1)} style={{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primary }}><Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text></Pressable></> : <ActivityIndicator color={colors.primary} />}</View>;
   const status = r.kyc.status || 'none';
   const docs = [r.kyc.tradeLicense, r.kyc.nid, r.kyc.tin].filter(Boolean).length;
   const dayOn = r.hours.filter((h) => h.on).length;
@@ -148,6 +151,7 @@ export default function RestaurantTab() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <PasswordPrompt visible={delOpen} title="Delete account" message="This permanently deletes your shop account. Enter your password to confirm." onCancel={() => setDelOpen(false)} onSubmit={runDelete} />
       {/* banner */}
       <Pressable onPress={() => pickImg('cover', {})} style={{ height: 150, backgroundColor: colors.banner, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 12 }}>
         {r.cover ? <Image source={{ uri: r.cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : null}
