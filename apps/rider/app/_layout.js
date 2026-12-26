@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../src/store';
+import '../src/bgLocation'; // registers the background location task at start-up
 import { closeSocket } from '../src/socket';
 import { onNotificationTap, registerPush, setupNotifications, unregisterPush } from '../src/push';
 
