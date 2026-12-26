@@ -1,3 +1,4 @@
+import { lvl, usePerms } from '../src/perms';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Switch, Text, TextInput, View } from 'react-native';
@@ -93,6 +94,8 @@ function Details({ r, onDone }) {
 }
 
 export default function Restaurants() {
+  const addOk = lvl(usePerms(), 'restaurants', 'add');
+  const fullOk = lvl(usePerms(), 'restaurants', 'full');
   const router = useRouter();
   const { data, error, refreshing, refresh, reload } = useLoad('/admin/restaurants');
   const [err, setErr] = useState('');
@@ -110,7 +113,7 @@ export default function Restaurants() {
   const list = data?.restaurants?.filter((r) => !q.trim() || `${r.name} ${r.phone || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <SubScreen title="Restaurants" refreshing={refreshing} onRefresh={refresh}>
-      <Button small title="+ New restaurant" onPress={() => router.push('/restaurant-new')} style={{ marginBottom: 12 }} />
+      {addOk ? <Button small title="+ New restaurant" onPress={() => router.push('/restaurant-new')} style={{ marginBottom: 12 }} /> : null}
       <TextInput value={q} onChangeText={setQ} placeholder="Search by name or phone" placeholderTextColor={colors.muted} style={{ height: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 14, marginBottom: 12, color: colors.text }} />
       <ErrorText>{error || err}</ErrorText>
       {!list && !error && <Empty icon="⏳" text="Loading…" />}
@@ -123,7 +126,7 @@ export default function Restaurants() {
               <Text style={{ color: colors.muted, fontSize: 12 }}>{r.phone || r.address || ''}</Text>
               <Text style={{ color: r.isApproved ? colors.success : colors.danger, fontSize: 12, fontWeight: '700', marginTop: 2 }}>{r.isApproved ? 'Approved' : 'Waiting approval'} · {r.kind === 'grocery' ? 'Grocery' : r.kind === 'pharmacy' ? 'Pharmacy' : 'Restaurant'} · {r.commissionPct != null ? `${r.commissionPct}%` : 'default commission'}</Text>
             </View>
-            <Switch value={!!r.isApproved} onValueChange={() => toggle(r)} trackColor={{ true: colors.primary }} />
+            <Switch disabled={!fullOk} value={!!r.isApproved} onValueChange={() => toggle(r)} trackColor={{ true: colors.primary }} />
           </View>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
             <Text onPress={() => setOpen(open === r._id + 'p' ? null : r._id + 'p')} style={{ color: colors.primary, fontWeight: '800' }}>{open === r._id + 'p' ? 'Close' : 'Commission and type'}</Text>

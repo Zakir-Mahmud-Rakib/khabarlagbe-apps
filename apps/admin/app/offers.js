@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Alert, Switch, Text, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
 import { api } from '../src/api';
@@ -86,6 +86,8 @@ function Broadcast() {
     setErr('');
     setMsg('');
     try {
+      const ok = await new Promise((res) => Alert.alert('Send to everyone?', `"${f.title}" goes to all chosen customers now. This cannot be undone.`, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: 'Send', onPress: () => res(true) }]));
+      if (!ok) { setBusy(false); return; }
       const r = await api.post('/admin/coupons/broadcast/send', f);
       setMsg(`Sent${r.sent != null ? ` to ${r.sent}` : ''}`);
       setF({ ...f, title: '', body: '' });

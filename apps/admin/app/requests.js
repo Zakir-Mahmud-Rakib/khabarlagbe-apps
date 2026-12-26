@@ -1,3 +1,4 @@
+import { lvl, usePerms } from '../src/perms';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
@@ -10,6 +11,7 @@ const KINDS = [['', 'All'], ['restaurant', 'Restaurant'], ['grocery', 'Grocery']
 const STATUS = { new: 'New', contacted: 'Contacted', approved: 'Approved', cancelled: 'Cancelled' };
 
 function Detail({ r, done }) {
+  const canAct = lvl(usePerms(), 'requests', 'full');
   const [note, setNote] = useState(r.note || '');
   const [commission, setCommission] = useState(r.commission != null ? String(r.commission) : '');
   const [email, setEmail] = useState(r.email || '');
@@ -35,12 +37,12 @@ function Detail({ r, done }) {
       <Input label="Admin note" value={note} onChangeText={setNote} />
       {shop ? <Input label="Commission %" value={commission} onChangeText={(v) => setCommission(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" /> : null}
       <ErrorText>{err}</ErrorText>
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      {canAct ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Button small title={r.userId ? 'Approved' : 'Approve and create account'} onPress={() => save('approved')} loading={busy} />
         <Button small variant="outline" title="Contacted" onPress={() => save('contacted')} disabled={busy} />
         <Button small variant="outline" title="Cancel" onPress={() => save('cancelled')} disabled={busy} />
         <Button small variant="outline" title="Save note" onPress={() => save()} disabled={busy} />
-      </View>
+      </View> : null}
       {r.userId ? <Pressable onPress={again} style={{ marginTop: 10 }}><Text style={{ color: colors.primary, fontWeight: '800' }}>New password and email</Text></Pressable> : null}
       {acc ? (
         <View style={{ backgroundColor: '#DDF5E8', borderRadius: 14, padding: 12, marginTop: 12 }}>

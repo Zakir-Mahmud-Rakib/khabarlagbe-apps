@@ -6,6 +6,7 @@ import { api } from '../src/api';
 import { useAuth } from '../src/store';
 import { API_URL } from '../src/config';
 import { Alert } from 'react-native';
+import { lvl, usePerms } from '../src/perms';
 import { Button, Card, Empty, ErrorText } from '../src/ui';
 import { colors } from '../src/theme';
 import KycPhotos from '../src/KycPhotos';
@@ -15,6 +16,7 @@ const DRIVER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfi
 const REST_DOCS = [['tradeLicense', 'Trade license'], ['nid', 'Owner NID'], ['tin', 'TIN']];
 
 function Entry({ type, id, name, phone, kyc, docs, extra, vt, done }) {
+  const canAct = lvl(usePerms(), 'kyc', 'full');
   const token = useAuth((s) => s.token);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,10 +44,10 @@ function Entry({ type, id, name, phone, kyc, docs, extra, vt, done }) {
       <KycPhotos files={docs.filter(([k]) => kyc?.[k]).map(([k, l]) => [k, l, kyc[k]])} />
       <TextInput value={note} onChangeText={setNote} placeholder="Reason (needed to reject)" placeholderTextColor={colors.muted} style={{ height: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, marginBottom: 10, color: colors.text }} />
       <ErrorText>{err}</ErrorText>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      {canAct ? <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Button title="Approve" onPress={() => act('approved')} loading={busy} small /></View>
         <View style={{ flex: 1 }}><Button title="Reject" onPress={() => act('rejected')} variant="danger" small disabled={busy} /></View>
-      </View>
+      </View> : <Text style={{ color: colors.muted, fontSize: 12 }}>You can view this, but not approve or reject.</Text>}
     </Card>
   );
 }
