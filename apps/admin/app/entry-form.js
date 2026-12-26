@@ -1,5 +1,5 @@
 import DatePick from '../src/DatePick';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import SubScreen from '../src/SubScreen';
@@ -31,6 +31,13 @@ export default function EntryForm() {
   const isParty = kind === 'restaurant' || kind === 'collect' || kind === 'payout';
   const isRider = kind === 'collect' || kind === 'payout';
   const isMoney = kind === 'expense' || kind === 'income';
+  // Shop and rider payments are booked through the Accounts flow (money account, entry number, shop/rider rules), so both paths give the same books.
+  useEffect(() => {
+    if (!isParty) return;
+    const type = kind === 'restaurant' ? 'paid_restaurant' : kind === 'collect' ? 'rider_cash' : 'paid_rider';
+    const amt = kind === 'restaurant' ? p.owe : kind === 'collect' ? p.cash : p.due;
+    router.replace({ pathname: '/acc-new', params: { type, ...(p.id ? (kind === 'restaurant' ? { restaurant: String(p.id) } : { rider: String(p.id) }) : {}), ...(amt && Number(amt) > 0 ? { amount: String(amt) } : {}) } });
+  }, []);
   const [party, setParty] = useState(p.id ? { id: String(p.id), name: String(p.name || '') } : null);
   const edit = (() => { try { return p.edit ? JSON.parse(String(p.edit)) : null; } catch { return null; } })();
   const [amount, setAmount] = useState(edit ? String(edit.amount) : kind === 'payout' && p.due ? String(p.due) : kind === 'collect' && p.cash ? String(p.cash) : '');

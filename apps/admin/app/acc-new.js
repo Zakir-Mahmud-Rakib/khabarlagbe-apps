@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import SubScreen from '../src/SubScreen';
 import { api } from '../src/api';
 import { useAuth } from '../src/store';
@@ -24,11 +24,12 @@ const CATS = { expense: ['Rent', 'Salary', 'Hosting', 'Marketing', 'Transport', 
 
 export default function AccNew() {
   const router = useRouter();
+  const pre = useLocalSearchParams();
   const user = useAuth((s) => s.user);
   const [accounts, setAccounts] = useState(null);
   const [parties, setParties] = useState({ restaurants: [], riders: [], drivers: [] });
-  const [type, setType] = useState('expense');
-  const [f, setF] = useState({ amount: '', date: today(), note: '', category: '', paidTo: '', account: '', trxId: '', restaurant: '', rider: '', driver: '', fixParty: 'restaurant', fixSign: '+' });
+  const [type, setType] = useState(TYPES.some((t) => t[0] === pre.type) ? String(pre.type) : 'expense');
+  const [f, setF] = useState({ amount: pre.amount ? String(pre.amount) : '', date: today(), note: '', category: '', paidTo: '', account: '', trxId: '', restaurant: pre.restaurant ? String(pre.restaurant) : '', rider: pre.rider ? String(pre.rider) : '', driver: '', fixParty: 'restaurant', fixSign: '+' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);

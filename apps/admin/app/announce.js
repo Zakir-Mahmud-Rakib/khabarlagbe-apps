@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -19,6 +20,8 @@ export default function Announce() {
   const [error, setError] = useState('');
   const go = async () => {
     setBusy(true); setError('');
+    const ok = await new Promise((res) => Alert.alert('Send announcement?', `Goes to ${to.replace('_', ' ')} now. This cannot be undone.`, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: 'Send', onPress: () => res(true) }]));
+    if (!ok) { setBusy(false); return; }
     try { const r = await api.post('/admin/support/announce', { to, title, text, notify }); router.replace('/messages'); }
     catch (e) { setError(e.message); setBusy(false); }
   };

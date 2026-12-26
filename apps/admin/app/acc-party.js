@@ -66,13 +66,23 @@ export default function AccParty() {
   }, [id, from, to, type, tick]);
   const reload = () => setTick((x) => x + 1);
   const add = lvl(ps, 'acc_entry', 'add');
-  const commission = () => {
-    if (!Alert.prompt) return Alert.alert('Commission', 'Change the commission % from the Restaurants screen.');
-    Alert.prompt('Commission %', `For ${d.party.name}. Leave empty for the default.`, async (v) => { try { await api.patch(`/admin/accounts/restaurants/${id}/commission`, { commissionPct: v === '' ? null : Number(v) }); reload(); } catch (e) { Alert.alert('Could not save', e.message); } }, 'plain-text', String(d.party.commissionPct ?? ''));
-  };
+  const [comm, setComm] = useState(null);
+  const commission = () => setComm(String(d.party.commissionPct ?? ''));
+  const saveComm = async () => { try { await api.patch(`/admin/accounts/restaurants/${id}/commission`, { commissionPct: comm.trim() === '' ? null : Number(comm) }); setComm(null); reload(); } catch (e) { Alert.alert('Could not save', e.message); } };
   const title = d?.party?.name || name || 'Ledger';
   return (
     <SubScreen title={title}>
+      <Modal visible={comm !== null} transparent animationType="fade" onRequestClose={() => setComm(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 18 }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Commission %</Text>
+            <Text style={{ color: colors.muted, marginBottom: 12 }}>For {d?.party?.name}. Leave empty for the default.</Text>
+            <Input value={comm || ''} onChangeText={(v) => setComm(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" />
+            <Button title="Save" onPress={saveComm} />
+            <Button variant="outline" title="Cancel" onPress={() => setComm(null)} style={{ marginTop: 8 }} />
+          </View>
+        </View>
+      </Modal>
       <Range from={from} to={to} setFrom={setFrom} setTo={setTo} />
       {kind === 'drivers' && d?.byType ? <Chips items={[['', 'All types'], ...d.byType.map((t) => [t.type, t.type])]} value={type} onChange={setType} /> : null}
       <ErrorText>{err}</ErrorText>

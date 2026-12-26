@@ -9,8 +9,8 @@ import { colors } from '../src/theme';
 
 const ago = (d) => {
   const x = new Date(d); const now = new Date();
-  if (x.toDateString() === now.toDateString()) return x.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  return x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  if (x.toDateString() === now.toDateString()) return x.toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });
+  return x.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short' });
 };
 
 export default function Messages() {
