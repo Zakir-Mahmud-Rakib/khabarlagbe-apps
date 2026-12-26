@@ -35,8 +35,8 @@ export default function Login() {
       <AuthField label="Password" icon="lock-closed-outline" password value={password} onChangeText={setPassword} placeholder="Your password" />
       <AuthError>{error}</AuthError>
       <AuthButton title="Log in" onPress={submit} loading={loading} />
-      {rider ? null : <AuthLink title="New shop? Create an account" onPress={() => router.push('/register')} />}
       <AuthLink title="Forgot password?" onPress={() => router.push('/forgot')} />
+      <AuthLink title={rider ? 'New rider? Create an account' : 'New shop? Create an account'} onPress={() => router.push('/register')} />
     </AuthScreen>
   );
 }
