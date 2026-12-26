@@ -45,7 +45,7 @@ export default function Register() {
     try {
       const { token, user } = await api.post('/auth/register', { otp: code.trim(), name: f.name.trim(), phone: f.phone.trim(), password: f.password, role: 'driver' });
       await setAuth(token, user);
-      router.replace('/documents'); // next: vehicle and documents
+      router.replace('/vehicle'); // next: choose the vehicle (locked), then documents
     } catch (e) {
       setError(e.message);
     } finally {
@@ -60,9 +60,9 @@ export default function Register() {
   const bar = (
     <View style={{ marginBottom: 16 }}>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-        {[1, 2].map((n) => <View key={n} style={{ flex: 1, height: 8, borderRadius: 99, backgroundColor: n <= step ? colors.primary : colors.primarySoft }} />)}
+        {[1, 2, 3, 4].map((n) => <View key={n} style={{ flex: 1, height: 8, borderRadius: 99, backgroundColor: n <= step ? colors.primary : colors.primarySoft }} />)}
       </View>
-      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>{lang === 'bn' ? `ধাপ ${step === 1 ? '১' : '২'}/২` : `Step ${step} of 2`}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>{t('stepOf', { a: step, b: 4 })}</Text>
     </View>
   );
   return (
