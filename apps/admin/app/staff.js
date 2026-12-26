@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
@@ -15,7 +15,7 @@ const GROUPS = [
   ['MONEY: OTHER', [['ads', 'Ads'], ['offers', 'Offers'], ['payments', 'Payments']]],
   ['MANAGE', [['users', 'Users'], ['messages', 'Messages'], ['website', 'Website'], ['modes', 'App sections']]],
 ];
-const ACTION = { 'perm.change': 'Permissions changed', 'staff.add': 'Staff added', 'entry.add': 'Entry added', 'entry.reverse': 'Entry reversed', 'account.add': 'Money account added', 'account.edit': 'Money account edited' };
+const ACTION = { 'perm.change': 'Permissions changed', 'staff.add': 'Staff added', 'entry.add': 'Entry added', 'entry.reverse': 'Entry reversed', 'account.add': 'Money account added', 'account.edit': 'Money account edited', 'journal.manual': 'Manual journal entry', 'journal.reverse': 'Journal entry reversed', 'chart.add': 'Account added to the chart', 'ledger.repair': 'Past orders imported', 'staff.edit': 'Staff changed' };
 
 function Seg({ value, onChange }) {
   return (
@@ -99,7 +99,10 @@ function Form({ item, presets, accounts, defaults, onDone }) {
 
 export default function Staff() {
   const { data, error, refreshing, refresh, reload } = useLoad('/admin/staff');
-  const logq = useLoad('/admin/staff/log?limit=40');
+  const [q, setQ] = useState('');
+  const [qq, setQq] = useState('');
+  useEffect(() => { const t = setTimeout(() => setQq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
+  const logq = useLoad('/admin/staff/log?limit=60' + (qq ? '&q=' + encodeURIComponent(qq) : ''));
   const [edit, setEdit] = useState(null);
   const [err, setErr] = useState('');
   const toggle = async (u) => { try { await api.patch(`/admin/staff/${u._id}`, { isActive: !u.isActive }); reload(); logq.reload(); } catch (e) { setErr(e.message); } };
@@ -128,7 +131,15 @@ export default function Staff() {
             </Card>
           ))}
           <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text, marginVertical: 8 }}>Activity log</Text>
-          {(logq.data?.log || []).map((l) => <Card key={l._id} style={{ padding: 12 }}><Text style={{ fontWeight: '700', color: colors.text }}>{ACTION[l.action] || l.action}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{dmhm(l.at)} · {l.by?.name} · {l.target}</Text></Card>)}
+          <Input placeholder="Search entry number (E-2000), name, shop, rider…" value={q} onChangeText={setQ} autoCapitalize="characters" />
+          {(logq.data?.log || []).map((l) => (
+            <Card key={l._id} style={{ padding: 12 }}>
+              <Text style={{ fontWeight: '700', color: colors.text }}>{ACTION[l.action] || l.action}{l.target ? `  ·  ${l.target}` : ''}</Text>
+              {l.summary ? <Text style={{ color: colors.text, fontSize: 13, marginTop: 2 }}>{l.summary}</Text> : null}
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{dmhm(l.at)} · by {l.by?.name}{l.by?.role ? ` (${l.by.role})` : ''}</Text>
+            </Card>
+          ))}
+          {logq.data && !(logq.data.log || []).length ? <Empty icon="🔎" text={qq ? 'No entry matches this search' : 'Nothing yet'} /> : null}
         </>
       )}
     </SubScreen>
