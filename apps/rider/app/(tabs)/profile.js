@@ -8,9 +8,11 @@ import { useJobs } from '../../src/jobs';
 import { colors, radius } from '../../src/theme';
 import { Button, Input } from '../../src/ui';
 import { startRing, stopRing } from '../../src/sound';
-import { Chips, DocCard, StatusPill, snapAndUpload } from '../../src/kit';
+import { DocCard, StatusPill, snapAndUpload } from '../../src/kit';
+import { docKeysFor, DOC_TITLES } from '../../src/me';
+import PhotoViewer from '../../src/PhotoViewer';
 
-const cardStyle = { backgroundColor: '#fff', borderRadius: radius.md, marginBottom: 12, shadowColor: '#A05010', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+const cardStyle = { backgroundColor: '#fff', borderRadius: radius.md, marginBottom: 12, shadowColor: '#0E2F38', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
 
 function Row({ icon, label, sub, onPress, open, danger, last, right }) {
   const c = danger ? colors.danger : colors.primary;
@@ -38,6 +40,7 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [panel, setPanel] = useState('');
+  const [zoom, setZoom] = useState(false);
 
   useEffect(() => {
     api.get('/auth/me').then((d) => {
@@ -46,7 +49,8 @@ export default function Profile() {
         name: u.name || '', email: u.email || '', avatar: u.avatar || '',
         vehicleType: r.vehicleType || '', plate: r.plate || '', homeAddress: r.homeAddress || '',
         emergencyPhone: r.emergencyPhone || '', payout: r.payout || '',
-        kyc: { nidFront: '', nidBack: '', selfie: '', license: '', licenseBack: '', bikePapers: '', bikePapersBack: '', ...(r.kyc || {}) },
+        guarantorName: r.guarantorName || '', guarantorPhone: r.guarantorPhone || '',
+        kyc: { nidFront: '', nidBack: '', selfie: '', license: '', licenseBack: '', bikePapers: '', bikePapersBack: '', guarantorNidFront: '', guarantorNidBack: '', ...(r.kyc || {}) },
       });
     }).catch(() => {});
   }, []);
@@ -64,14 +68,14 @@ export default function Profile() {
 
   const save = async (submitKyc) => {
     if (!f.name.trim()) return Alert.alert('Name is required');
-    if (submitKyc && !(f.kyc.nidFront && f.kyc.nidBack)) return Alert.alert('Add both sides of your National ID first');
+    if (submitKyc && !docKeysFor(f.vehicleType).every((k) => f.kyc[k])) return Alert.alert('Add every required document first');
     setBusy(true);
     try {
       const d = await api.put('/auth/me', {
         name: f.name.trim(), email: f.email.trim(), avatar: f.avatar,
         rider: {
-          vehicleType: f.vehicleType, plate: f.plate, homeAddress: f.homeAddress, emergencyPhone: f.emergencyPhone, payout: f.payout,
-          kyc: { nidFront: f.kyc.nidFront, nidBack: f.kyc.nidBack, selfie: f.kyc.selfie, license: f.kyc.license, licenseBack: f.kyc.licenseBack, bikePapers: f.kyc.bikePapers, bikePapersBack: f.kyc.bikePapersBack, submit: !!submitKyc },
+          plate: f.plate, guarantorName: f.guarantorName, guarantorPhone: f.guarantorPhone, homeAddress: f.homeAddress, emergencyPhone: f.emergencyPhone, payout: f.payout,
+          kyc: { nidFront: f.kyc.nidFront, nidBack: f.kyc.nidBack, selfie: f.kyc.selfie, license: f.kyc.license, licenseBack: f.kyc.licenseBack, bikePapers: f.kyc.bikePapers, bikePapersBack: f.kyc.bikePapersBack, guarantorNidFront: f.kyc.guarantorNidFront, guarantorNidBack: f.kyc.guarantorNidBack, submit: !!submitKyc },
         },
       });
       const k = d.user.rider?.kyc || {};
@@ -100,9 +104,10 @@ export default function Profile() {
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page }}><ActivityIndicator color={colors.primary} /></View>;
   const status = f.kyc.status || 'none';
   const locked = status === 'pending' || status === 'approved';
-  const DOCS = ['nidFront', 'nidBack', 'selfie', 'license', 'licenseBack', 'bikePapers', 'bikePapersBack'];
+  const DOCS = docKeysFor(f.vehicleType);
+  const cycle = f.vehicleType === 'bicycle';
   const docs = DOCS.filter((k) => f.kyc[k]).length;
-  const canAdd = locked && DOCS.some((k) => !f.kyc[k]);
+  const canAdd = status === 'approved' && DOCS.some((k) => !f.kyc[k]);
   const SaveBtn = <Button title="Save changes" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} />;
 
   return (
@@ -110,7 +115,7 @@ export default function Profile() {
       <Text style={{ fontSize: 26, fontWeight: '800', marginBottom: 14, color: colors.text }}>Profile</Text>
 
       <View style={[cardStyle, { alignItems: 'center', paddingVertical: 20 }]}>
-        <Pressable onPress={changePhoto} style={{ width: 96, height: 96 }}>
+        <Pressable onPress={() => (f.avatar ? setZoom(true) : changePhoto())} style={{ width: 96, height: 96 }}>
           {f.avatar ? (
             <Image source={{ uri: f.avatar }} style={{ width: 96, height: 96, borderRadius: 48 }} />
           ) : (
@@ -118,28 +123,29 @@ export default function Profile() {
               <Text style={{ fontSize: 40, fontWeight: '800', color: colors.text }}>{(f.name || '?')[0].toUpperCase()}</Text>
             </View>
           )}
-          <View style={{ position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            {photoBusy ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera" size={14} color="#fff" />}
-          </View>
+          <Pressable onPress={changePhoto} style={{ position: 'absolute', right: -2, bottom: -2, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accent, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            {photoBusy ? <ActivityIndicator color={colors.primary} size="small" /> : <Ionicons name="camera" size={15} color={colors.primary} />}
+          </Pressable>
         </Pressable>
+        <PhotoViewer uri={f.avatar} title="Your photo" visible={zoom} onClose={() => setZoom(false)} />
         <Text style={{ fontSize: 19, fontWeight: '800', marginTop: 10, color: colors.text }}>{f.name}</Text>
         <Text style={{ color: colors.muted, marginBottom: 8 }}>{user?.phone}</Text>
         <StatusPill status={status} />
       </View>
 
       {status !== 'approved' ? (
-        <View style={[cardStyle, { padding: 14, backgroundColor: '#FFF7EE', borderWidth: 1.5, borderColor: '#F0C9A0' }]}>
+        <View style={[cardStyle, { padding: 14, backgroundColor: '#FFF3D6', borderWidth: 1.5, borderColor: '#F2D48A' }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={{ fontWeight: '800', color: colors.text }}>Verify your account</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of 7 documents added</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{docs} of {DOCS.length} documents added</Text>
             </View>
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, marginTop: 12 }}>
-            <View style={{ width: `${Math.max(4, (docs / 5) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+            <View style={{ width: `${Math.max(4, (docs / DOCS.length) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
           </View>
           {status === 'rejected' && f.kyc.note ? <Text style={{ color: colors.danger, marginTop: 8 }}>Rejected: {f.kyc.note}</Text> : null}
           <Pressable onPress={() => setPanel('kyc')} style={{ marginTop: 12, height: 42, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
@@ -160,27 +166,19 @@ export default function Profile() {
           </View>
         ) : null}
 
-        <Row icon="bicycle-outline" label="Vehicle" sub={f.vehicleType ? `${f.vehicleType}${f.plate ? ' · ' + f.plate : ''}` : 'Not added'} open={panel === 'veh'} onPress={() => toggle('veh')} />
-        {panel === 'veh' ? (
-          <View style={{ padding: 14, paddingTop: 6 }}>
-            <Chips items={[['motorbike', 'Motorbike'], ['bicycle', 'Bicycle'], ['scooter', 'Scooter']]} value={f.vehicleType} onChange={(v) => set('vehicleType', v)} />
-            <Input label="Plate number" value={f.plate} onChangeText={(v) => set('plate', v)} autoCapitalize="characters" />
-            {SaveBtn}
-          </View>
-        ) : null}
-
-        <Row icon="document-text-outline" label="Documents (KYC)" sub="NID, selfie, license, bike papers" open={panel === 'kyc'} onPress={() => toggle('kyc')} />
+        <Row icon="lock-closed-outline" label={cycle ? 'Cycle' : f.vehicleType ? 'Bike' : 'Vehicle'} sub={f.vehicleType ? `Locked at sign-up. To change it, contact admin.${f.plate ? ' · ' + f.plate : ''}` : 'Not chosen yet'} onPress={f.vehicleType ? undefined : () => router.push('/setup')} />
+        <Row icon="document-text-outline" label="Documents (KYC)" sub={cycle ? 'Your NID and guarantor NID' : 'NID, selfie, licence, bike papers'} open={panel === 'kyc'} onPress={() => toggle('kyc')} />
         {panel === 'kyc' ? (
           <View style={{ padding: 14, paddingTop: 0 }}>
             <Text style={{ color: colors.muted, marginBottom: 12, lineHeight: 20 }}>Upload clear photos. Only you and our team can see them. Once uploaded, a document stays on file and cannot be removed.</Text>
-            <DocCard title="National ID – front" hint="Required" value={f.kyc.nidFront} onChange={(v) => setKyc('nidFront', v)} locked={locked} />
-            <DocCard title="National ID – back" hint="Required" value={f.kyc.nidBack} onChange={(v) => setKyc('nidBack', v)} locked={locked} />
-            <DocCard title="Selfie holding your ID" value={f.kyc.selfie} onChange={(v) => setKyc('selfie', v)} locked={locked} />
-            <DocCard title="Driving license – front" value={f.kyc.license} onChange={(v) => setKyc('license', v)} locked={locked} />
-            <DocCard title="Driving license – back" value={f.kyc.licenseBack} onChange={(v) => setKyc('licenseBack', v)} locked={locked} />
-            <DocCard title="Bike registration papers – front" value={f.kyc.bikePapers} onChange={(v) => setKyc('bikePapers', v)} locked={locked} />
-            <DocCard title="Bike registration papers – back" value={f.kyc.bikePapersBack} onChange={(v) => setKyc('bikePapersBack', v)} locked={locked} />
-            {!locked ? <Button title="Submit for review" onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} /> : null}
+            {cycle ? (
+              <>
+                <Input label="Guarantor name" value={f.guarantorName} onChangeText={(v) => set('guarantorName', v)} editable={!locked} />
+                <Input label="Guarantor phone" value={f.guarantorPhone} onChangeText={(v) => set('guarantorPhone', v)} keyboardType="phone-pad" editable={!locked} />
+              </>
+            ) : null}
+            {DOCS.map((k) => <DocCard key={k} title={DOC_TITLES[k]} hint="Required" value={f.kyc[k]} onChange={(v) => setKyc(k, v)} locked={locked} />)}
+            {!locked ? <Button title="Submit for approval" onPress={() => save(true)} loading={busy} style={{ marginBottom: 14 }} /> : null}
             {canAdd ? <Button title="Save new documents" onPress={() => save(false)} loading={busy} style={{ marginBottom: 14 }} /> : null}
           </View>
         ) : null}
