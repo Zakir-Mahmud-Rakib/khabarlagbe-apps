@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../src/api';
 import { colors, taka } from '../../src/theme';
@@ -17,6 +18,18 @@ export default function Earnings() {
     try { setD(await api.get('/driver/earnings')); setError(''); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  const [paying, setPaying] = useState(false);
+  const payOnline = async () => {
+    setPaying(true);
+    try {
+      const r = await api.post('/payments/due/eps/init', {});
+      await WebBrowser.openAuthSessionAsync(r.redirectUrl, 'kldriver://payment-result');
+      const st = await api.get('/payments/due/status/' + r.merchantTransactionId);
+      Alert.alert(st.status === 'success' ? 'পেমেন্ট সম্পন্ন' : st.status === 'initiated' ? 'পেমেন্ট যাচাই হচ্ছে' : 'পেমেন্ট সম্পন্ন হয়নি', st.status === 'success' ? `${taka(st.amount)} জমা হয়েছে। বাকি কমিশন ${taka(st.due)}।` : st.status === 'initiated' ? 'এখনো নিশ্চিত হয়নি। কিছুক্ষণ পর নিচে টেনে রিফ্রেশ করুন।' : 'কোনো টাকা কাটা হয়নি। আবার চেষ্টা করুন।');
+    } catch (e) { Alert.alert('পেমেন্ট শুরু করা যায়নি', e.message); }
+    setPaying(false);
+    load();
+  };
 
   const Tile = ({ label, value, sub, bg, fg }) => (
     <View style={{ width: '48%', backgroundColor: bg, borderRadius: 16, padding: 14 }}>
@@ -48,6 +61,7 @@ export default function Earnings() {
               </View>
               <Pressable onPress={() => router.push('/support')} style={{ backgroundColor: colors.brand, borderRadius: 12, paddingHorizontal: 16, height: 44, justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{t('chatAdmin')}</Text></Pressable>
             </View>
+            {d.commissionOwed >= 10 ? <Pressable disabled={paying} onPress={payOnline} style={{ marginTop: 12, backgroundColor: colors.brand, borderRadius: 12, height: 46, alignItems: 'center', justifyContent: 'center', opacity: paying ? 0.6 : 1 }}><Text style={{ color: '#fff', fontWeight: '800' }}>{paying ? '…' : `অনলাইনে ${nd(taka(d.commissionOwed))} পরিশোধ করুন (EPS)`}</Text></Pressable> : null}
             <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>{t('commissionNote')}</Text>
           </View>
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 10 }}>{t('recentRides')}</Text>
