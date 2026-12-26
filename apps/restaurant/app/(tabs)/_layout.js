@@ -13,7 +13,6 @@ export default function TabsLayout() {
   // Learn the shop type on start and keep trying until the server answers.
   useEffect(() => {
     const st = useShop.getState();
-    st.clear();
     let on = true;
     const go = async () => { if (!(await st.load()) && on) timer = setTimeout(go, 4000); };
     let timer = setTimeout(go, 0);

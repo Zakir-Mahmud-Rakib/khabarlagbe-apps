@@ -150,10 +150,10 @@ export default function RestaurantTab() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {/* banner */}
-      <Pressable onPress={() => pickImg('cover', {})} style={{ height: 150, backgroundColor: '#E8C9A5', justifyContent: 'flex-end', alignItems: 'flex-end', padding: 12 }}>
+      <Pressable onPress={() => pickImg('cover', {})} style={{ height: 150, backgroundColor: colors.banner, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 12 }}>
         {r.cover ? <Image source={{ uri: r.cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : null}
         <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 18, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
-          {imgBusy === 'cover' ? <ActivityIndicator color={colors.primary} /> : (<><Ionicons name="camera" size={14} color="#8A4300" /><Text style={{ fontWeight: '700', color: '#8A4300', fontSize: 13, marginLeft: 6 }}>Change banner</Text></>)}
+          {imgBusy === 'cover' ? <ActivityIndicator color={colors.primary} /> : (<><Ionicons name="camera" size={14} color={colors.deep} /><Text style={{ fontWeight: '700', color: colors.deep, fontSize: 13, marginLeft: 6 }}>Change banner</Text></>)}
         </View>
       </Pressable>
 
@@ -184,7 +184,7 @@ export default function RestaurantTab() {
 
         {/* verification */}
         {status !== 'approved' ? (
-          <View style={[cardStyle, { padding: 14, backgroundColor: '#FFF7EE', borderWidth: 1.5, borderColor: '#F0C9A0' }]}>
+          <View style={[cardStyle, { padding: 14, backgroundColor: colors.tint, borderWidth: 1.5, borderColor: colors.tintBorder }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
