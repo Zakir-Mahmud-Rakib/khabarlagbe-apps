@@ -1,16 +1,28 @@
 import { create } from 'zustand';
+import * as SecureStore from 'expo-secure-store';
 import { api } from './api';
 import { getSocket } from './socket';
 
 // The rider's orders (mine) and the job board (available = ready orders nobody has claimed yet).
 export const useJobs = create((set, get) => ({
   online: false,
+  hydrated: false, // the saved Online switch has been read back from the phone
   mine: null,
   available: [],
   declined: {},
   error: '',
+  // The Online switch is remembered on the phone, so closing or restarting the app does not drop the rider offline.
+  hydrate: async () => {
+    if (get().hydrated) return;
+    let v = false;
+    try { v = (await SecureStore.getItemAsync('riderOnline')) === '1'; } catch {}
+    set({ online: v, hydrated: true });
+    getSocket()?.emit('rider:online', v);
+    get().load();
+  },
   setOnline: (v) => {
-    set({ online: v });
+    SecureStore.setItemAsync('riderOnline', v ? '1' : '0').catch(() => {});
+    set({ online: v, hydrated: true });
     getSocket()?.emit('rider:online', v);
     get().load();
   },

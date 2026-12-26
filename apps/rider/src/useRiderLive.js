@@ -14,11 +14,13 @@ export default function useRiderLive() {
 
   useEffect(() => {
     if (!token) return;
+    useJobs.getState().hydrate();
     load();
     const s = getSocket();
     const onBoard = () => load();
     const onConnect = () => {
-      s?.emit('rider:online', useJobs.getState().online);
+      // do not tell the server 'offline' before the saved switch has been read
+      if (useJobs.getState().hydrated) s?.emit('rider:online', useJobs.getState().online);
       load();
     };
     s?.on('order:ready', onBoard);
