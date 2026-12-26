@@ -200,10 +200,12 @@ export default function RestaurantScreen() {
     if (cur && cur !== active) setActive(cur);
   };
 
+  // Tapping anywhere on a dish works like its + button (opens the sheet when it has options).
   const Row = ({ f, cat }) => (
-    <View
+    <Pressable
+      onPress={() => onPlus(f)}
       onLayout={cat ? (e) => (pos.current.foods[f._id] = { cat, y: e.nativeEvent.layout.y }) : undefined}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: focusFood === f._id ? colors.primarySoft : 'transparent' }}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: focusFood === f._id || pressed ? colors.primarySoft : 'transparent' })}
     >
       {f.image ? (
         <Image source={{ uri: f.image }} style={{ width: 96, height: 96, borderRadius: radius.sm + 4, backgroundColor: colors.primarySoft }} />
@@ -222,7 +224,7 @@ export default function RestaurantScreen() {
           <PlusBtn onPress={() => onPlus(f)} />
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 
   return (
@@ -325,7 +327,7 @@ export default function RestaurantScreen() {
                   </View>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                     {popular.map((f) => (
-                      <View key={f._id} style={{ width: cardW, marginBottom: 18 }}>
+                      <Pressable key={f._id} onPress={() => onPlus(f)} style={{ width: cardW, marginBottom: 18 }}>
                         <View>
                           {f.image ? (
                             <Image source={{ uri: f.image }} style={{ width: cardW, height: cardW * 0.95, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
@@ -340,7 +342,7 @@ export default function RestaurantScreen() {
                         </View>
                         <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginTop: 8 }} numberOfLines={1}>{f.name}</Text>
                         <Price f={f} size={15} />
-                      </View>
+                      </Pressable>
                     ))}
                   </View>
                 </View>
