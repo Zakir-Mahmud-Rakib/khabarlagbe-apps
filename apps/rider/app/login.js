@@ -36,7 +36,7 @@ export default function Login() {
       <AuthError>{error}</AuthError>
       <AuthButton title="Log in" onPress={submit} loading={loading} />
       {rider ? null : <AuthLink title="New shop? Create an account" onPress={() => router.push('/register')} />}
-      <AuthNote>{rider ? 'Forgot your password? Ask Khabar Lagbe support to reset it.' : 'Forgot your password? Ask Khabar Lagbe support to reset it for you.'}</AuthNote>
+      <AuthLink title="Forgot password?" onPress={() => router.push('/forgot')} />
     </AuthScreen>
   );
 }
