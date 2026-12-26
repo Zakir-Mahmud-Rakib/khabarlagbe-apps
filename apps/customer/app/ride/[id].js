@@ -24,27 +24,29 @@ export default function RideScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [skew, setSkew] = useState(0); // phone clock minus server clock, measured when the ride was loaded
   const [driverPos, setDriverPos] = useState(null);
   const [stars, setStars] = useState(0);
 
   const load = useCallback(async () => {
-    try { const d = await api.get(`/rides/${id}`); setRide(d.ride); setError(''); } catch (e) { setError(e.message); }
+    try { const d = await api.get(`/rides/${id}`); setRide(d.ride); setSkew(d.ride.serverNow ? Date.now() - d.ride.serverNow : 0); setError(''); } catch (e) { setError(e.message); }
   }, [id]);
 
   useEffect(() => {
     load();
     const s = getSocket();
-    s?.emit('ride:watch', { rideId: id });
+    const watch = () => s?.emit('ride:watch', id);
+    watch();
+    s?.on('connect', watch);
     const on = () => load();
     const pos = (p) => p && setDriverPos({ lat: p.lat, lng: p.lng });
     s?.on('ride:update', on); s?.on('driver:location', pos);
     const poll = setInterval(load, 6000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { s?.off('ride:update', on); s?.off('driver:location', pos); clearInterval(poll); clearInterval(tick); };
+    return () => { s?.off('connect', watch); s?.off('ride:update', on); s?.off('driver:location', pos); clearInterval(poll); clearInterval(tick); };
   }, [id]);
 
   const run = async (key, fn) => { setBusy(key); try { await fn(); await load(); } catch (e) { Alert.alert(t('Could not complete'), e.message); } finally { setBusy(''); } };
-  const skew = ride ? Date.now() - ride.serverNow : 0; // phone clock vs server clock
   const left = ride ? new Date(ride.expiresAt).getTime() - (now - skew) : 0;
 
   if (!ride) return <View style={{ flex: 1, backgroundColor: colors.page, padding: 20, paddingTop: 70 }}><ErrorText>{error}</ErrorText><Text style={{ color: colors.muted }}>{t('Loading…')}</Text></View>;
