@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from './api';
@@ -12,6 +13,18 @@ export default function Earnings({ role }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [paying, setPaying] = useState(false);
+  const payOnline = async () => {
+    setPaying(true);
+    try {
+      const r = await api.post('/payments/due/eps/init', {});
+      await WebBrowser.openAuthSessionAsync(r.redirectUrl, 'klrider://payment-result');
+      const st = await api.get('/payments/due/status/' + r.merchantTransactionId);
+      Alert.alert(st.status === 'success' ? 'Payment received' : st.status === 'initiated' ? 'Payment pending' : 'Payment not completed', st.status === 'success' ? `${taka(st.amount)} paid. Your cash due is now ${taka(st.due)}.` : st.status === 'initiated' ? 'We could not confirm it yet. Pull down to refresh in a minute.' : 'No money was taken. You can try again.');
+    } catch (e) { Alert.alert('Could not start payment', e.message); }
+    setPaying(false);
+    load();
+  };
   const load = useCallback(async () => {
     setBusy(true);
     try {
@@ -49,6 +62,7 @@ export default function Earnings({ role }) {
                 <Text style={{ color: '#fff', opacity: 0.9 }}>Cash to hand in today</Text>
                 <Text style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 4 }}>{taka(Math.max(0, d.cashOwed))}</Text>
                 <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12, marginTop: 6 }}>Hand it to the office every day. Your tips stay with you.</Text>
+                {d.cashOwed >= 10 ? <Pressable disabled={paying} onPress={payOnline} style={{ marginTop: 14, backgroundColor: '#fff', borderRadius: 14, height: 48, alignItems: 'center', justifyContent: 'center', opacity: paying ? 0.6 : 1 }}><Text style={{ color: colors.brand, fontWeight: '800', fontSize: 15 }}>{paying ? 'Opening payment…' : `Pay ${taka(d.cashOwed)} online (EPS)`}</Text></Pressable> : null}
               </View>
               <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, marginBottom: 12, borderWidth: 1.5, borderColor: '#BFE5CF' }}>
                 <Text style={{ color: colors.muted }}>Your earnings, paid once a month</Text>
