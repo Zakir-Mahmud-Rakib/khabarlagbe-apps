@@ -342,4 +342,9 @@ export default {
   '{n} medicines': '{n}টি ওষুধ', 'Best price': 'সেরা দাম',
   'Request': 'অনুরোধ', 'Pharmacy': 'ফার্মেসি', 'Order': 'অর্ডার',
   'Show less': 'কম দেখুন', 'Show {n} more': 'আরও {n}টি দেখুন',
+  'What are you craving?': 'কী খেতে ইচ্ছে?',
+  'Categories': 'ক্যাটাগরি',
+  'See all': 'সব দেখুন',
+  'Clear': 'মুছুন',
+  '{n} sub-categories': '{n}টি সাবক্যাটাগরি',
 };
