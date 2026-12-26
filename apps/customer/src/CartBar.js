@@ -9,6 +9,7 @@ export default function CartBar({ bottom = 12 }) {
   const router = useRouter();
   const count = useCart((s) => s.items.reduce((n, x) => n + x.quantity, 0));
   const total = useCart((s) => s.items.reduce((n, x) => n + x.unitPrice * x.quantity, 0));
+  const closed = useCart((s) => s.restaurant && s.restaurant.isOpen === false);
   if (!count) return null;
   return (
     <Pressable
@@ -36,7 +37,7 @@ export default function CartBar({ bottom = 12 }) {
         <Text style={{ color: '#fff', fontWeight: '700', marginLeft: 8 }}>{count} item{count > 1 ? 's' : ''}</Text>
       </View>
       <View style={{ height: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: '#fff', justifyContent: 'center' }}>
-        <Text style={{ color: colors.primary, fontWeight: '800' }}>View cart · {taka(total)}</Text>
+        <Text style={{ color: colors.primary, fontWeight: '800' }}>{closed ? 'Schedule order' : 'View cart'} · {taka(total)}</Text>
       </View>
     </Pressable>
   );

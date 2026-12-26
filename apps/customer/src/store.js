@@ -43,7 +43,7 @@ export const useCart = create((set, get) => ({
     const i = items.findIndex((x) => x.key === key);
     if (i >= 0) items[i] = { ...items[i], quantity: items[i].quantity + quantity };
     else items.push({ key, foodId: food._id, name: food.name, image: food.image, unitPrice, quantity, options, unitType: food.unitType, unitQty: food.unitQty, allowFraction: food.allowFraction, stock: food.stock });
-    set({ restaurant: { _id: restaurant._id, name: restaurant.name, kind: restaurant.kind }, items });
+    set({ restaurant: { _id: restaurant._id, name: restaurant.name, kind: restaurant.kind, isOpen: restaurant.isOpen !== false, hours: restaurant.hours || [] }, items });
   },
   setQty: (key, quantity) =>
     set((s) => {
