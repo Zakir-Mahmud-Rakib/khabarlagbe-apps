@@ -181,7 +181,6 @@ export default function RestaurantScreen() {
   };
 
   const onPlus = (food) => {
-    if (!r.isOpen) return Alert.alert('Closed', 'This restaurant is closed right now.');
     if (outOfStock(food)) return Alert.alert('Out of stock', `${food.name} is not available right now.`);
     if (food.addonGroups?.length || isFractional(food)) setSheet(food);
     else doAdd(food);
@@ -266,8 +265,9 @@ export default function RestaurantScreen() {
           </View>
           {r.description ? <Text style={{ color: colors.muted, marginTop: 12 }} numberOfLines={3}>{r.description}</Text> : null}
           {!r.isOpen && (
-            <View style={{ backgroundColor: '#FDECEC', padding: 10, borderRadius: radius.sm, marginTop: 12 }}>
-              <Text style={{ color: colors.danger, fontWeight: '700' }}>Closed right now. You can browse the menu.</Text>
+            <View style={{ backgroundColor: '#FFF3D6', borderWidth: 1, borderColor: '#F1DD9B', padding: 10, borderRadius: radius.sm, marginTop: 12 }}>
+              <Text style={{ color: '#8A5A00', fontWeight: '800' }}>Closed right now</Text>
+              <Text style={{ color: '#8A5A00', marginTop: 2, fontSize: 12 }}>You can still order for later. Add items, then pick a delivery time at checkout.</Text>
             </View>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, height: 48, borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.field, paddingHorizontal: 16 }}>
