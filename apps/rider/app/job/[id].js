@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,13 @@ import { useJobs } from '../../src/jobs';
 
 const mapsTo = (c) => c && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=driving`);
 const call = (p) => p && Linking.openURL(`tel:${p}`);
+
+// A broken map must never blank the whole job screen.
+class SafeMap extends React.Component {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true }; }
+  render() { return this.state.bad ? null : this.props.children; }
+}
 
 function Action({ icon, label, onPress, badge }) {
   return (
@@ -59,6 +66,7 @@ export default function Job() {
 
   if (!order) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.muted }}>Loading the job…</Text></View>;
 
+  const items = Array.isArray(order.items) ? order.items : [];
   const resto = !order.restaurant?.kind || order.restaurant.kind === 'restaurant';
   const shopWord = resto ? 'restaurant' : order.restaurant.kind === 'pharmacy' ? 'pharmacy' : 'shop';
   const cooking = order.status === 'preparing';
@@ -97,7 +105,7 @@ export default function Job() {
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 6 }}><Step on label="Pickup" /><Step on={!pickup} label="Deliver" /></View>
         <Text style={{ fontSize: 26, fontWeight: '800', marginTop: 16 }}>{pickup ? `Go to ${order.restaurant?.name}` : delivered ? 'Delivered' : `Deliver to ${order.customer?.name || 'customer'}`}</Text>
-        <Text style={{ color: colors.muted, marginTop: 4 }}>{pickup ? order.restaurant?.address : order.deliveryAddress?.line}</Text>
+        <Text style={{ color: colors.muted, marginTop: 4 }}>{String((pickup ? order.restaurant?.address : order.deliveryAddress?.line) || '')}</Text>
         {order.distanceKm ? <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}><Pill text={`Trip ${order.distanceKm} km`} /><Pill text={`You earn ${taka((order.deliveryFee || 0) + (order.tip || 0))}`} color="#2F7D16" bg="#F1F9EC" /></View> : null}
         {!!order.note && !pickup && <Card style={{ marginTop: 12, backgroundColor: '#fff' }}><Text><Text style={{ fontWeight: '800' }}>Note: </Text>{order.note}</Text></Card>}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
@@ -110,7 +118,7 @@ export default function Job() {
           </View>
         )}
 
-        <JobMap rc={rc} cc={cc} pickup={pickup} shopWord={shopWord} />
+        <SafeMap><JobMap rc={rc} cc={cc} pickup={pickup} shopWord={shopWord} /></SafeMap>
 
         {cooking && (
           <Card style={{ marginTop: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: '#FAD3A8' }}>
@@ -130,8 +138,8 @@ export default function Job() {
         )}
 
         <Card style={{ marginTop: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontWeight: '800' }}>Order #{order.orderNo}</Text><Text style={{ color: colors.muted, fontWeight: '700' }}>{order.items.length} item{order.items.length > 1 ? 's' : ''}</Text></View>
-          <View style={{ marginTop: 6 }}>{order.items.map((it, i) => <Text key={i} style={{ color: colors.muted, lineHeight: 22 }}>{it.quantity} × {it.name}</Text>)}</View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontWeight: '800' }}>Order #{order.orderNo}</Text><Text style={{ color: colors.muted, fontWeight: '700' }}>{items.length} item{items.length > 1 ? 's' : ''}</Text></View>
+          <View style={{ marginTop: 6 }}>{items.map((it, i) => <Text key={i} style={{ color: colors.muted, lineHeight: 22 }}>{String(it?.quantity ?? '')} × {String(it?.name ?? '')}</Text>)}</View>
         </Card>
         <ErrorText>{error}</ErrorText>
       </ScrollView>
