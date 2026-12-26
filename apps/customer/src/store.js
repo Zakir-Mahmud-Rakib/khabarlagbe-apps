@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { API } from './config';
+import { maxQty } from './units';
 
 export const useAuth = create((set) => ({
   token: null,
@@ -23,6 +24,9 @@ export const useAuth = create((set) => ({
   logout: async () => {
     await SecureStore.deleteItemAsync('token');
     await SecureStore.deleteItemAsync('user');
+    // the next person on this phone must not see this user's place or cart
+    try { await SecureStore.deleteItemAsync('browse_loc'); } catch {}
+    try { useLoc.setState({ loc: null }); useCart.getState().clear(); } catch {}
     set({ token: null, user: null });
   },
 }));
@@ -41,9 +45,11 @@ export const useCart = create((set, get) => ({
     const key = keyOf(food._id, options);
     let items = cur.restaurant && cur.restaurant._id !== restaurant._id ? [] : [...cur.items];
     const i = items.findIndex((x) => x.key === key);
-    if (i >= 0) items[i] = { ...items[i], quantity: items[i].quantity + quantity };
-    else items.push({ key, foodId: food._id, name: food.name, image: food.image, unitPrice, quantity, options, unitType: food.unitType, unitQty: food.unitQty, allowFraction: food.allowFraction, stock: food.stock });
-    set({ restaurant: { _id: restaurant._id, name: restaurant.name, kind: restaurant.kind, isOpen: restaurant.isOpen !== false, hours: restaurant.hours || [] }, items });
+    // never more than the shop has in stock (the server checks again when the order is placed)
+    const cap = (n) => Math.min(maxQty(food), n);
+    if (i >= 0) items[i] = { ...items[i], quantity: cap(items[i].quantity + quantity), stock: food.stock };
+    else items.push({ key, foodId: food._id, name: food.name, image: food.image, unitPrice, quantity: cap(quantity), options, unitType: food.unitType, unitQty: food.unitQty, allowFraction: food.allowFraction, stock: food.stock });
+    set({ restaurant: { _id: restaurant._id, name: restaurant.name, kind: restaurant.kind, isOpen: restaurant.isOpen !== false, hours: restaurant.hours || [], minOrder: restaurant.minOrder || 0 }, items });
   },
   setQty: (key, quantity) =>
     set((s) => {

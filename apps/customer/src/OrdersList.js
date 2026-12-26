@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from './api';
 import { STATUS_COLOR, STATUS_LABEL, STEPS, isActive } from './status';
-import { useAuth, useMode } from './store';
+import { useAuth, useCart, useMode } from './store';
 import Guest from './Guest';
 import { colors, radius, shadow, taka } from './theme';
 
@@ -50,6 +50,48 @@ const TITLE = { food: 'Food orders', grocery: 'Grocery orders', medicine: 'Medic
 // all = every order together (opened from Profile), otherwise only the current mode's orders
 export default function OrdersList({ all: showAll = false }) {
   const router = useRouter();
+  const [reordering, setReordering] = useState(null);
+
+  // Put the same items back in the cart (at today's prices), then open the cart. Items that are gone are skipped and named.
+  const reorder = async (o) => {
+    if (reordering) return;
+    setReordering(o._id);
+    try {
+      const { restaurant: r, menu } = await api.get(`/restaurants/${o.restaurant._id}`);
+      const foods = Object.values(menu || {}).flat();
+      const missing = [];
+      const lines = [];
+      for (const it of o.items || []) {
+        const f = foods.find((x) => String(x._id) === String(it.food));
+        if (!f || (f.stock != null && f.stock <= 0)) { missing.push(it.name); continue; }
+        const opts = [];
+        let ok = true;
+        for (const op of it.options || []) {
+          const g = (f.addonGroups || []).find((x) => x.title === op.group);
+          const found = g && g.options.find((x) => x.name === op.name);
+          if (found) opts.push({ group: g.title, name: found.name, price: found.price });
+          else ok = false;
+        }
+        if (!ok) { missing.push(it.name); continue; }
+        lines.push([f, opts, it.quantity]);
+      }
+      if (!lines.length) return Alert.alert('Cannot reorder', 'None of these items are available right now.');
+      const go = () => {
+        useCart.getState().clear();
+        lines.forEach(([f, opts, q]) => useCart.getState().add(r, f, opts, q));
+        if (missing.length) Alert.alert('Some items skipped', `Not available now: ${missing.join(', ')}`, [{ text: 'OK', onPress: () => router.push('/cart') }]);
+        else router.push('/cart');
+      };
+      const cart = useCart.getState();
+      if (cart.items.length && cart.restaurant && cart.restaurant._id !== r._id) {
+        Alert.alert('Start a new cart?', 'Your cart has items from another shop. Clear it and add this order?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Clear & add', style: 'destructive', onPress: go }]);
+      } else go();
+    } catch (e) {
+      Alert.alert('Cannot reorder', e.message);
+    } finally {
+      setReordering(null);
+    }
+  };
   const mode = useMode((s) => s.mode);
   const token = useAuth((s) => s.token);
   const [orders, setOrders] = useState(null);
@@ -164,9 +206,9 @@ export default function OrdersList({ all: showAll = false }) {
                         </Pressable>
                       ) : null}
                       {o.restaurant?._id ? (
-                        <Pressable onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: o.restaurant._id } })} style={{ flex: 1, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+                        <Pressable onPress={() => reorder(o)} disabled={reordering === o._id} style={{ flex: 1, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
                           <Ionicons name="repeat" size={16} color={colors.primary} />
-                          <Text style={{ color: colors.primary, fontWeight: '800', marginLeft: 6 }}>Reorder</Text>
+                          <Text style={{ color: colors.primary, fontWeight: '800', marginLeft: 6 }}>{reordering === o._id ? 'Please wait…' : 'Reorder'}</Text>
                         </Pressable>
                       ) : null}
                     </>

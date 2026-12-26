@@ -24,7 +24,7 @@ export default function MedicineHome() {
     if (!token) { setList([]); return; }
     api.get('/rx/my').then((d) => setList(d.requests)).catch(() => setList([]));
   }, [token]));
-  const need = (fn) => () => (token ? fn() : router.push('/(auth)/login'));
+  const need = (fn, next = '/medicine/new') => () => (token ? fn() : router.push({ pathname: '/(auth)/login', params: { next } }));
   const upload = need(() => { useMed.getState().clear(); router.push('/medicine/new'); });
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
@@ -64,7 +64,7 @@ export default function MedicineHome() {
           <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="medkit-outline" size={19} color={M.accent} /></View>
           <Text style={{ flex: 1, marginLeft: 10, fontSize: 12.5, fontWeight: '800', color: colors.text }}>{t('Search by name')}</Text>
         </Pressable>
-        <Pressable onPress={need(() => router.push('/order-history'))} style={[card, { flex: 1, padding: 12, flexDirection: 'row', alignItems: 'center' }]}>
+        <Pressable onPress={need(() => router.push('/order-history'), '/order-history')} style={[card, { flex: 1, padding: 12, flexDirection: 'row', alignItems: 'center' }]}>
           <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="repeat" size={19} color={M.accent} /></View>
           <Text style={{ flex: 1, marginLeft: 10, fontSize: 12.5, fontWeight: '800', color: colors.text }}>{t('Order again')}</Text>
         </Pressable>
