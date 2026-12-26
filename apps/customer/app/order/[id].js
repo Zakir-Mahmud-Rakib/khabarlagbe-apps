@@ -57,6 +57,7 @@ export default function OrderScreen() {
     try {
       const { order } = await api.get(`/orders/${id}`);
       setOrder(order);
+      setError('');
       const rp = toLatLng(order.rider?.rider?.location);
       if (rp && (rp.lat || rp.lng)) setRiderPos((p) => p || rp);
     } catch (e) {
@@ -67,6 +68,13 @@ export default function OrderScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // refresh now and then while the order is active, so a dropped connection recovers by itself
+  useEffect(() => {
+    if (!order || !isActive(order.status)) return;
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, [load, order?.status]);
 
   // Live updates
   useEffect(() => {
@@ -95,7 +103,14 @@ export default function OrderScreen() {
     };
   }, [id, load]);
 
-  if (error) return <Text style={{ padding: 40, textAlign: 'center', color: colors.danger }}>{error}</Text>;
+  if (error && !order) {
+    return (
+      <View style={{ padding: 40, alignItems: 'center', marginTop: 60 }}>
+        <Text style={{ textAlign: 'center', color: colors.danger, marginBottom: 16 }}>{error}</Text>
+        <Button title="Try again" onPress={() => { setError(''); load(); }} />
+      </View>
+    );
+  }
   if (!order) return <ActivityIndicator color={colors.primary} style={{ marginTop: 100 }} />;
 
   const dest = toLatLng(order.deliveryAddress.location);
@@ -154,6 +169,8 @@ export default function OrderScreen() {
   }[order.status];
   const elapsed = Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000);
   const remaining = order.etaMinutes ? order.etaMinutes - elapsed : null;
+  const schedAt = order.scheduledFor ? new Date(order.scheduledFor) : null;
+  const schedTxt = schedAt ? `${schedAt.toDateString() === new Date().toDateString() ? 'Today' : schedAt.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${schedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
   const placedAt = new Date(order.createdAt);
   const placedTxt = `Placed ${placedAt.toDateString() === new Date().toDateString() ? 'today' : placedAt.toLocaleDateString()}, ${placedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   const card = { backgroundColor: '#fff', borderWidth: 0.5, borderColor: colors.border, borderRadius: 20 };
@@ -209,7 +226,12 @@ export default function OrderScreen() {
                 <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{HEAD[0]}</Text>
                 <Text style={{ color: colors.muted, fontSize: 13 }}>{HEAD[1]}</Text>
               </View>
-              {active && remaining != null ? (
+              {active && schedAt && schedAt.getTime() > Date.now() ? (
+                <View style={{ alignItems: 'flex-end', maxWidth: 110 }}>
+                  <Text style={{ fontSize: 11, color: colors.muted }}>Scheduled for</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: colors.brand, textAlign: 'right' }}>{schedTxt}</Text>
+                </View>
+              ) : active && remaining != null ? (
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ fontSize: 18, fontWeight: '800', color: colors.brand }}>{remaining >= 1 ? `~${remaining}` : 'Soon'}</Text>
                   {remaining >= 1 ? <Text style={{ fontSize: 11, color: colors.muted }}>min</Text> : null}
@@ -341,6 +363,8 @@ export default function OrderScreen() {
           <Line a="Delivery" b={taka(order.deliveryFee)} />
           {order.platformFee > 0 && <Line a="Platform fee" b={taka(order.platformFee)} />}
           {order.tip > 0 && <Line a="Rider tip" b={taka(order.tip)} />}
+          {order.discount > 0 && <Line a={order.coupon?.code ? `Coupon ${order.coupon.code}` : 'Discount'} b={`-${taka(order.discount)}`} />}
+          {order.walletUsed > 0 && <Line a="Wallet" b={`-${taka(order.walletUsed)}`} />}
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 6 }} />
           <Line a="Total" b={taka(order.total)} bold />
           <View style={{ marginTop: 12, backgroundColor: colors.primarySoft, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
