@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../src/store';
@@ -33,5 +34,20 @@ export default function Root() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
     </>
+  );
+}
+
+// If a screen crashes, show the reason instead of a blank white page.
+export function ErrorBoundary({ error, retry }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff', padding: 24, paddingTop: 64 }}>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: '#1F1A17' }}>Something went wrong</Text>
+      <ScrollView style={{ marginVertical: 16 }}>
+        <Text selectable style={{ color: '#6B625B' }}>{String(error?.message || error)}</Text>
+      </ScrollView>
+      <Pressable onPress={retry} style={{ height: 52, borderRadius: 14, backgroundColor: '#BF5600', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }
