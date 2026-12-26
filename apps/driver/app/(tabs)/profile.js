@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../src/store';
@@ -8,6 +8,7 @@ import { colors } from '../../src/theme';
 import { StatusPill, snapAndUpload } from '../../src/kit';
 import { api } from '../../src/api';
 import PhotoViewer from '../../src/PhotoViewer';
+import PasswordPrompt from '../../src/PasswordPrompt';
 import { nd, useLang, useT } from '../../src/i18n';
 
 
@@ -51,6 +52,12 @@ export default function Account() {
   const docKeys = profile?.docKeys || ['nidFront', 'nidBack', 'selfie', 'license', 'vehiclePapers'];
   const doneN = docKeys.filter((k) => kyc[k]).length;
   const out = () => { setOnline(false).catch(() => {}); logout(); };
+  const [delOpen, setDelOpen] = useState(false);
+  const runDelete = async (pw) => {
+    setDelOpen(false);
+    try { await api.post('/auth/me/delete', { password: pw }); setOnline(false).catch(() => {}); logout(); }
+    catch (e) { Alert.alert('Could not delete', e.message); }
+  };
   const typeName = d.vehicleType?.nameBn || d.vehicleType?.name || '';
 
   return (
@@ -103,7 +110,10 @@ export default function Account() {
           </View>
         </View>
         <Row icon="chatbubble-ellipses" bg="#2B7BE0" title={t('chatAdmin')} onPress={() => router.push('/support')} />
+        <Row icon="shield-checkmark" bg="#4F6470" title="Privacy policy" onPress={() => Linking.openURL('https://khabarlagbe.com/privacy')} />
         <Row icon="log-out" bg={colors.danger} title={t('logout')} onPress={out} danger />
+        <Row icon="trash" bg="#7A1F2B" title="Delete account" sub="Permanently erases your account" onPress={() => setDelOpen(true)} danger />
+        <PasswordPrompt visible={delOpen} title="Delete account" message="This permanently deletes your driver account. Enter your password to confirm." onCancel={() => setDelOpen(false)} onSubmit={runDelete} />
       </View>
     </ScrollView>
   );
