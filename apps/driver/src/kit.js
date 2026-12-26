@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from './theme';
 import { choosePhoto, uploadPhoto, authSource } from './upload';
 import { tr } from './i18n';
+import PhotoViewer from './PhotoViewer';
 
 export const Section = ({ title }) => (
   <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 8, marginBottom: 10 }}>{title}</Text>
@@ -12,7 +13,7 @@ export const Section = ({ title }) => (
 export function StatusPill({ status }) {
   const m = {
     approved: [tr('approved'), '#0E5A33', '#DDF5E8'],
-    pending: [tr('pendingS'), '#12305A', '#E3F1F6'],
+    pending: [tr('pendingS'), '#0E2F38', '#E3F1F6'],
     rejected: [tr('rejectedS'), '#C93A3F', '#FDECEC'],
     none: [tr('notSubmitted'), '#6B4B00', '#FFF1D6'],
   }[status || 'none'];
@@ -62,8 +63,13 @@ export async function snapAndUpload({ priv = false, square = false, width = 1200
 // One KYC document as a coloured tile. Once uploaded it can never be removed; locked = submitted or approved.
 export function DocTile({ title, value, onChange, locked, bg, fg, border }) {
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState(false);
   const done = !!value;
   const pick = async () => {
+    if (done) { setView(true); return; } // tap a sent photo to see it full screen
+    await replace();
+  };
+  const replace = async () => {
     if (done && locked) return;
     try {
       const url = await snapAndUpload({ priv: true, onBusy: setBusy });
@@ -73,10 +79,11 @@ export function DocTile({ title, value, onChange, locked, bg, fg, border }) {
     }
   };
   return (
-    <Pressable onPress={pick} accessibilityLabel={title} style={{ width: '48%', height: 112, borderRadius: 20, backgroundColor: done ? '#DDF5E8' : bg, borderWidth: 1.5, borderStyle: done ? 'solid' : 'dashed', borderColor: done ? '#DDF5E8' : border, alignItems: 'center', justifyContent: 'center', padding: 8 }}>
+    <Pressable onPress={pick} onLongPress={done && !locked ? replace : undefined} accessibilityLabel={title} style={{ width: '48%', height: 112, borderRadius: 20, backgroundColor: done ? '#DDF5E8' : bg, borderWidth: 1.5, borderStyle: done ? 'solid' : 'dashed', borderColor: done ? '#DDF5E8' : border, alignItems: 'center', justifyContent: 'center', padding: 8 }}>
       {busy ? <ActivityIndicator color={fg} /> : <Ionicons name={done ? (locked ? 'lock-closed' : 'checkmark-circle') : 'camera-outline'} size={30} color={done ? '#0E5A33' : fg} />}
       <Text style={{ color: done ? '#0E5A33' : fg, fontWeight: '700', fontSize: 13, marginTop: 6, textAlign: 'center' }}>{title}</Text>
       <Text style={{ color: done ? '#0E5A33' : fg, fontSize: 12, marginTop: 2 }}>{done ? tr('submittedTile') : tr('snapTile')}</Text>
+      <PhotoViewer uri={value} title={title} visible={view} onClose={() => setView(false)} />
     </Pressable>
   );
 }

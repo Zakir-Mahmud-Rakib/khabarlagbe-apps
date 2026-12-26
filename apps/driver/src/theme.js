@@ -1,20 +1,20 @@
 // Ride design (same blue-teal as the customer Ride tab). Warm cards on a cream page. Deep orange (primary) for buttons and orange text so white text stays readable;
 // the bright logo orange (accent) is for icons and highlights only.
 export const colors = {
-  primary: '#1F6F8B',
-  primaryDark: '#12305A',
-  accent: '#1F7A8C',
-  primarySoft: '#E3F1F6',
+  primary: '#0E2F38',
+  primaryDark: '#0A222A',
+  accent: '#F2B33D',
+  primarySoft: '#E3EEF1',
   text: '#1F1A17',
   muted: '#6B625B',
-  border: '#EFE7DF',
+  border: '#E7E0D1',
   bg: '#FFFFFF',
   card: '#FFFFFF',
-  page: '#FAF6F1',
+  page: '#F7F4ED',
   success: '#2DB36B',
   danger: '#C93A3F',
-  brand: '#B31942', // maroon from the logo
-  field: '#F4EEE8',
+  brand: '#B3261E', // maroon from the logo
+  field: '#EFEADC',
 };
 
 export const radius = { sm: 12, md: 20, lg: 24 };
@@ -30,4 +30,4 @@ export const shadow = {
 
 export const taka = (n) => `৳${Math.round(n || 0)}`;
 
-export const grad = ['#12305A', '#1F7A8C'];
+export const grad = ['#0E2F38', '#13414D'];

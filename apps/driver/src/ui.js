@@ -14,7 +14,7 @@ export function Button({ title, onPress, loading, disabled, variant = 'solid', s
         small && { height: 44, borderRadius: radius.sm },
         outline && s.btnOutline,
         danger && { backgroundColor: '#fff', borderWidth: 2, borderColor: colors.danger },
-        !outline && !danger && { backgroundColor: off ? '#9FC3D1' : colors.primary },
+        !outline && !danger && { backgroundColor: off ? '#8FA5AB' : colors.primary },
         pressed && { opacity: 0.85 },
         style,
       ]}

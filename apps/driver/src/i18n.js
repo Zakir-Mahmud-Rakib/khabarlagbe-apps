@@ -69,6 +69,13 @@ const D = {
     addPhoto: 'ছবি যোগ করুন', whereIsPhoto: 'ছবিটি কোথা থেকে নেবেন?', takePhoto: 'ছবি তুলুন', gallery: 'গ্যালারি', cancel: 'বাতিল', uploadFail: 'আপলোড হয়নি',
     supportTitle: 'খাবার লাগবে অ্যাডমিন', supportSub: 'সাধারণত কয়েক মিনিটে উত্তর দেয়',
     s1: 'পেমেন্টের প্রশ্ন', s2: 'কমিশন জমা', s3: 'অ্যাপে সমস্যা', s4: 'অ্যাকাউন্ট বা কাগজ',
+    // v2 design
+    stepOf: 'ধাপ {a}/{b}', chooseVehicle: 'কোন গাড়ি চালাবেন?', vehicleWarn: 'ভালো করে বেছে নিন। এটা একবারই ঠিক হয়, পরে অ্যাপ থেকে বদলানো যায় না। শুধু অ্যাডমিন বদলাতে পারে।', confirmVehicle: '{x} নিশ্চিত করে এগিয়ে যান',
+    ruleNid: 'এই গাড়িতে গাড়ির কাগজ বা গ্যারান্টার লাগবে না। শুধু আপনার NID কার্ড, সামনে ও পেছনে।', ruleFull: 'এই গাড়িতে NID, আপনার ছবি, ড্রাইভিং লাইসেন্স ও গাড়ির কাগজ লাগবে।',
+    submitApproval: 'অনুমোদনের জন্য পাঠান', afterSubmit: 'পাঠানোর পর অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত আপনি অফলাইন থাকবেন।', yourDocs: 'আপনার কাগজপত্র',
+    goBtn: 'GO', youOffline: 'আপনি অফলাইন', tapGo: 'রাইড রিকোয়েস্ট পেতে GO চাপুন', youOnline: 'আপনি অনলাইন', goOffline: 'অফলাইন হই', goLocked: 'এখনো অনলাইন হওয়া যাবে না', goLockedSub: 'অ্যাডমিন কাগজ অনুমোদন করলে GO চালু হবে',
+    kycCard: 'কাগজপত্র সম্পন্ন করুন', sentOf: '{a}/{b} জমা', stillNeeded: 'বাকি আছে: {x}', uploadDocs: 'কাগজ আপলোড করুন', docsWaiting: 'কাগজ পাঠানো হয়েছে। অনুমোদনের অপেক্ষা।', docsWaitingSub: 'অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত আপনি অফলাইন থাকবেন। অনুমোদন হলে এখানে ও নোটিফিকেশনে জানাব।',
+    vehicleLockedTitle: 'গাড়ির ধরন', vehicleLockedSub: 'রেজিস্ট্রেশনের সময় ঠিক হয়েছে। বদলাতে অ্যাডমিনকে বলুন।', lockedChip: 'লক', yourPhoto: 'আপনার ছবি', photoHint: 'যাত্রী রাইড নেওয়ার সময় আপনার ছবি দেখবে। ক্যামেরায় চাপ দিয়ে ছবি তুলুন বা বাছুন।', plateNeeded: 'গাড়ির নম্বর প্লেট', continueBtn: 'এগিয়ে যান',
   },
   en: {
     online: 'Online', offline: 'Offline',
@@ -110,6 +117,13 @@ const D = {
     addPhoto: 'Add photo', whereIsPhoto: 'Where is the photo?', takePhoto: 'Take photo', gallery: 'Gallery', cancel: 'Cancel', uploadFail: 'Could not upload',
     supportTitle: 'Khabar Lagbe Admin', supportSub: 'Usually replies in a few minutes',
     s1: 'Payment question', s2: 'Commission hand-in', s3: 'App problem', s4: 'Account or documents',
+    // v2 design
+    stepOf: 'Step {a} of {b}', chooseVehicle: 'Which vehicle will you drive?', vehicleWarn: 'Choose carefully. This is set once and cannot be changed in the app. Only Khabar Lagbe admin can change it.', confirmVehicle: 'Confirm {x} and continue',
+    ruleNid: 'This vehicle needs no vehicle papers and no guarantor. Only your NID card, front and back.', ruleFull: 'This vehicle needs your NID, photo, driving licence and vehicle papers.',
+    submitApproval: 'Submit for approval', afterSubmit: 'After you submit, you stay offline until admin approves.', yourDocs: 'Your documents',
+    goBtn: 'GO', youOffline: 'You are offline', tapGo: 'Tap GO to start getting ride requests', youOnline: 'You are online', goOffline: 'Go offline', goLocked: 'You cannot go online yet', goLockedSub: 'GO unlocks after admin approves your documents',
+    kycCard: 'Complete your documents', sentOf: '{a} of {b} sent', stillNeeded: 'Still needed: {x}', uploadDocs: 'Upload documents', docsWaiting: 'Documents sent. Waiting for approval.', docsWaitingSub: 'You are offline until admin approves your documents. We will tell you here and by notification.',
+    vehicleLockedTitle: 'Vehicle type', vehicleLockedSub: 'Set at sign-up. To change it, contact admin.', lockedChip: 'Locked', yourPhoto: 'Your photo', photoHint: 'Passengers see your photo when you accept their ride. Tap the camera to take or choose one.', plateNeeded: 'Plate number', continueBtn: 'Continue',
   },
 };
 
