@@ -79,7 +79,21 @@ function RequestCard({ r, settings, onBid, onWithdraw }) {
   );
 }
 
-const DOC_KEYS = ['nidFront', 'nidBack', 'selfie', 'license', 'vehiclePapers'];
+function GoDial({ online, approved, busy, onPress, t }) {
+  const bg = !approved ? '#C9C3B3' : online ? '#2E8B57' : colors.accent;
+  const fg = !approved ? '#6B665A' : online ? '#fff' : colors.primary;
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+      <View style={{ width: 176, height: 176, borderRadius: 88, backgroundColor: approved ? (online ? '#CFEBDC' : '#FBE7B8') : '#E7E2D4', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable disabled={busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={online ? t('goOffline') : t('goBtn')} style={{ width: 140, height: 140, borderRadius: 70, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+          {!approved ? <Ionicons name="lock-closed" size={44} color={fg} /> : <Text style={{ fontSize: online ? 22 : 40, fontWeight: '800', color: fg }}>{online ? t('online') : t('goBtn')}</Text>}
+        </Pressable>
+      </View>
+      <Text style={{ fontWeight: '800', fontSize: 18, color: colors.text, marginTop: 14 }}>{!approved ? t('goLocked') : online ? t('youOnline') : t('youOffline')}</Text>
+      <Text style={{ color: colors.muted, marginTop: 4, textAlign: 'center', paddingHorizontal: 24 }}>{!approved ? t('goLockedSub') : online ? t('waiting') : t('tapGo')}</Text>
+    </View>
+  );
+}
 
 export default function Home() {
   const t = useT();
@@ -88,7 +102,13 @@ export default function Home() {
   const [code, setCode] = useState('');
   const [earn, setEarn] = useState(null);
   const kyc = profile?.driver?.kyc?.status || 'none';
-  const docsN = DOC_KEYS.filter((k) => profile?.driver?.kyc?.[k]).length;
+  const docKeys = profile?.docKeys || ['nidFront', 'nidBack', 'selfie', 'license', 'vehiclePapers'];
+  const docsN = docKeys.filter((k) => profile?.driver?.kyc?.[k]).length;
+  const [goBusy, setGoBusy] = useState(false);
+  const toggle = async () => {
+    setGoBusy(true);
+    try { await setOnline(!online); } catch (e) { Alert.alert(t('couldNotUpdate'), e.message); } finally { setGoBusy(false); }
+  };
 
   useFocusEffect(useCallback(() => {
     api.get('/driver/earnings').then(setEarn).catch(() => {});
@@ -106,14 +126,15 @@ export default function Home() {
             <Ionicons name={kyc === 'pending' ? 'time' : 'document-text'} size={22} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', color: colors.text }}>{kyc === 'pending' ? t('inReview') : kyc === 'rejected' ? t('rejected') : t('finishProfile')}</Text>
-            <Text style={{ color: colors.muted, fontSize: 12 }}>{kyc === 'pending' ? t('inReviewSub') : kyc === 'rejected' && profile?.driver?.kyc?.note ? profile.driver.kyc.note : t('docsDone', { n: docsN })}</Text>
+            <Text style={{ fontWeight: '800', color: colors.text }}>{kyc === 'pending' ? t('docsWaiting') : kyc === 'rejected' ? t('rejected') : t('finishProfile')}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{kyc === 'pending' ? t('docsWaitingSub') : kyc === 'rejected' && profile?.driver?.kyc?.note ? profile.driver.kyc.note : t('sentOf', { a: docsN, b: docKeys.length })}</Text>
           </View>
           {kyc !== 'pending' ? <Text style={{ color: colors.primary, fontWeight: '800' }}>{kyc === 'rejected' ? t('fixDocs') : t('submitDocs')} ›</Text> : null}
         </Pressable>
       ) : null}
 
       <ErrorText>{online ? error : ''}</ErrorText>
+      {!active ? <GoDial online={online} approved={kyc === 'approved'} busy={goBusy} onPress={toggle} t={t} /> : null}
 
       {active ? (
         <Card>
@@ -153,16 +174,9 @@ export default function Home() {
             </Pressable>
           ) : null}
         </Card>
-      ) : !online ? (
-        <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 18, alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}><Ionicons name="car-sport" size={30} color={colors.primary} /></View>
-          <Text style={{ color: colors.muted, textAlign: 'center' }}>{kyc === 'approved' ? t('goOnlineHint') : t('needApproval')}</Text>
-        </View>
-      ) : requests.length === 0 ? (
-        <View style={{ backgroundColor: '#DDF5E8', borderRadius: 16, padding: 16, marginBottom: 12 }}>
-          <Text style={{ color: '#0E5A33', fontWeight: '800', textAlign: 'center' }}>{t('waiting')}</Text>
-          <Text style={{ color: '#0E5A33', textAlign: 'center', fontSize: 12, marginTop: 4 }}>{t('noRequests')}</Text>
-        </View>
+      ) : !online ? null
+      : requests.length === 0 ? (
+        <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12, marginBottom: 12 }}>{t('noRequests')}</Text>
       ) : (
         requests.map((r) => <RequestCard key={r._id} r={r} settings={settings} onBid={bid} onWithdraw={withdraw} />)
       )}
