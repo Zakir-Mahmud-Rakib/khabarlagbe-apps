@@ -11,6 +11,7 @@ import Guest from '../../src/Guest';
 import LangSwitch from '../../src/LangSwitch';
 import { useT } from '../../src/i18n';
 import { colors, gradient, radius, shadow } from '../../src/theme';
+import PasswordPrompt from '../../src/PasswordPrompt';
 import { useKind } from '../../src/kind';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -85,7 +86,7 @@ export default function Profile() {
   const changePassword = async () => {
     setError('');
     setMsg('');
-    if (next.length < 8) return setError(t('New password must be at least 8 characters'));
+    if (next.length < 6) return setError(t('New password must be at least 6 characters'));
     setBusy(true);
     try {
       await api.put('/auth/password', { currentPassword: cur, newPassword: next });
@@ -99,13 +100,13 @@ export default function Profile() {
     }
   };
 
-  const deleteAccount = () =>
-    Alert.prompt
-      ? Alert.prompt(t('Delete account'), t('This permanently erases your personal data. Enter your password to confirm.'), async (pw) => {
-          try { await api.post('/auth/me/delete', { password: pw, confirm: pw }); clearCart(); unregisterPush().finally(logout); }
-          catch (e) { Alert.alert(t('Could not delete'), e.message); }
-        }, 'secure-text')
-      : Linking.openURL('https://khabarlagbe.com/delete-account');
+  const [delOpen, setDelOpen] = useState(false);
+  const deleteAccount = () => setDelOpen(true);
+  const runDelete = async (pw) => {
+    setDelOpen(false);
+    try { await api.post('/auth/me/delete', { password: pw, confirm: pw }); clearCart(); unregisterPush().finally(logout); }
+    catch (e) { Alert.alert(t('Could not delete'), e.message); }
+  };
 
   const doLogout = () =>
     Alert.alert(t('Log out?'), '', [
@@ -118,6 +119,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <PasswordPrompt visible={delOpen} title={t('Delete account')} message={t('This permanently erases your personal data. Enter your password to confirm.')} onCancel={() => setDelOpen(false)} onSubmit={runDelete} />
       <LinearGradient colors={[...gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: 56, height: 170, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 20, textAlign: 'center' }}>{t('Profile')}</Text>
       </LinearGradient>
