@@ -1,3 +1,4 @@
+import { ensureLocationNotice } from './locationNotice';
 import { useEffect } from 'react';
 import * as Location from 'expo-location';
 import { getSocket } from './socket';
@@ -43,7 +44,10 @@ export default function useRiderLive() {
     const send = async () => {
       try {
         let p = await Location.getForegroundPermissionsAsync();
-        if (p.status !== 'granted') p = await Location.requestForegroundPermissionsAsync();
+        if (p.status !== 'granted') {
+          if (!(await ensureLocationNotice('Khabar Lagbe Rider uses your location while the app is open and you are online, to send you nearby orders and to show the shop and customer your live position during a delivery. It is not collected when you are offline.'))) return;
+          p = await Location.requestForegroundPermissionsAsync();
+        }
         if (p.status !== 'granted' || stop) return;
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         getSocket()?.emit('rider:location', { lat: pos.coords.latitude, lng: pos.coords.longitude, orderId: job?._id });
