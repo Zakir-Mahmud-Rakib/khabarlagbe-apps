@@ -1,4 +1,5 @@
 import { ensureLocationNotice } from './locationNotice';
+import { startBgLocation, stopBgLocation } from './bgLocation';
 import { create } from 'zustand';
 import * as Location from 'expo-location';
 import { api } from './api';
@@ -93,12 +94,17 @@ export function useDriveLive(token) {
   }, [token]);
 
   React.useEffect(() => {
+    if (!token || !online) stopBgLocation();
+  }, [token, online]);
+
+  React.useEffect(() => {
     if (!token || !online) return;
     let stop = false;
     const send = async () => {
       try {
         const perm = await Location.getForegroundPermissionsAsync();
         if (perm.status !== 'granted' || stop) return;
+        startBgLocation(active?._id); // keeps sending when the app is in the background
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         const { latitude: lat, longitude: lng } = pos.coords;
         getSocket()?.emit('driver:location', { lat, lng, rideId: active?._id });
