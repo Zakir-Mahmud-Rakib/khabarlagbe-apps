@@ -5,12 +5,13 @@ import SubScreen from '../src/SubScreen';
 import { api } from '../src/api';
 import MapPin from '../src/MapPin';
 import { Button, Chips, ErrorText, Input } from '../src/ui';
+import CatSelect from '../src/CatSelect';
 import { colors } from '../src/theme';
 
 // Same as "New restaurant" in the web panel: owner login, type and commission, shop details and the map location.
 export default function RestaurantNew() {
   const router = useRouter();
-  const [f, setF] = useState({ ownerName: '', phone: '', password: '', name: '', address: '', cuisines: '', kind: 'restaurant', commissionPct: '', markupPct: '' });
+  const [f, setF] = useState({ ownerName: '', phone: '', password: '', name: '', address: '', cuisines: [], kind: 'restaurant', commissionPct: '', markupPct: '' });
   const [pos, setPos] = useState({ lat: 23.7461, lng: 90.3742 });
   const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +44,7 @@ export default function RestaurantNew() {
       await api.post('/admin/restaurants', {
         owner: { name: f.ownerName.trim(), phone: f.phone.trim(), password: f.password },
         restaurant: {
-          name: f.name.trim(), address: f.address.trim(), cuisines: f.cuisines.split(',').map((x) => x.trim()).filter(Boolean),
+          name: f.name.trim(), address: f.address.trim(), cuisines: f.cuisines,
           location: { type: 'Point', coordinates: [pos.lng, pos.lat] }, kind: f.kind,
           ...(f.commissionPct !== '' ? { commissionPct: Number(f.commissionPct) } : {}),
           ...(f.kind === 'grocery' && f.markupPct !== '' ? { markupPct: Number(f.markupPct) } : {}),
@@ -60,13 +61,13 @@ export default function RestaurantNew() {
       <Input label="Owner phone (login)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Input label="Password (6+ characters)" value={f.password} onChangeText={set('password')} autoCapitalize="none" />
       <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 8 }}>Type and commission</Text>
-      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery store'], ['pharmacy', 'Pharmacy']]} value={f.kind} onChange={set('kind')} />
+      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery store'], ['pharmacy', 'Pharmacy']]} value={f.kind} onChange={(v) => setF((x) => ({ ...x, kind: v, cuisines: [] }))} />
       <Input label="Commission % (empty = default)" value={f.commissionPct} onChangeText={set('commissionPct')} keyboardType="decimal-pad" />
       {f.kind === 'grocery' ? <Input label="Hidden markup %" value={f.markupPct} onChangeText={set('markupPct')} keyboardType="decimal-pad" /> : null}
       <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 8 }}>Shop details</Text>
       <Input label="Name" value={f.name} onChangeText={set('name')} />
       <Input label="Address (filled from the map pin, you can edit)" value={f.address} onChangeText={(v) => { typed.current = true; set('address')(v); }} />
-      <Input label="Cuisines (separate with commas)" value={f.cuisines} onChangeText={set('cuisines')} />
+      <CatSelect label="Category" scope="shop" kind={f.kind} multi value={f.cuisines} onChange={set('cuisines')} placeholder="Choose category" hint="Pick from the list. The admin adds new ones in the web panel, Categories." />
       <Text style={{ color: colors.muted, marginBottom: 6 }}>Shop location: move the map, the pin stays in the middle</Text>
       <MapPin value={pos} onChange={(p) => { setPos({ lat: p.lat, lng: p.lng }); setMoved(true); fillAddress(p); }} height={260} />
       <View style={{ height: 14 }} />

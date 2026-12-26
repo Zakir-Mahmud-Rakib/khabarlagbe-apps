@@ -6,6 +6,7 @@ import useLoad from '../src/useLoad';
 import { api } from '../src/api';
 import { Button, Card, Chips, Empty, ErrorText, Input } from '../src/ui';
 import { colors } from '../src/theme';
+import CatSelect from '../src/CatSelect';
 
 function Pricing({ r, onDone }) {
   const [f, setF] = useState({ kind: r.kind || 'restaurant', commissionPct: r.commissionPct != null ? String(r.commissionPct) : '', markupPct: r.markupPct != null ? String(r.markupPct) : '' });
@@ -61,7 +62,7 @@ function OwnerPassword({ r }) {
 }
 
 function Details({ r, onDone }) {
-  const [f, setF] = useState({ name: r.name || '', ownerName: r.owner?.name || '', phone: r.phone || '', address: r.address || '', cuisines: (r.cuisines || []).join(', '), openingTime: r.openingTime || '', closingTime: r.closingTime || '' });
+  const [f, setF] = useState({ name: r.name || '', ownerName: r.owner?.name || '', phone: r.phone || '', address: r.address || '', cuisines: r.cuisines || [], openingTime: r.openingTime || '', closingTime: r.closingTime || '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (v) => setF({ ...f, [k]: v });
@@ -82,7 +83,7 @@ function Details({ r, onDone }) {
       <Input label="Owner name" value={f.ownerName} onChangeText={set('ownerName')} />
       <Input label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Input label="Address" value={f.address} onChangeText={set('address')} />
-      <Input label="Cuisines / categories (comma separated)" value={f.cuisines} onChangeText={set('cuisines')} />
+      <CatSelect label="Category" scope="shop" kind={r.kind || 'restaurant'} multi value={f.cuisines} onChange={set('cuisines')} placeholder="Choose category" />
       <Input label="Opening time (HH:MM)" value={f.openingTime} onChangeText={set('openingTime')} />
       <Input label="Closing time (HH:MM)" value={f.closingTime} onChangeText={set('closingTime')} />
       <ErrorText>{err}</ErrorText>
