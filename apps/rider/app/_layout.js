@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../src/store';
 import { closeSocket } from '../src/socket';
-import { registerPush, setupNotifications, unregisterPush } from '../src/push';
+import { onNotificationTap, registerPush, setupNotifications, unregisterPush } from '../src/push';
 
 setupNotifications();
 
@@ -16,6 +16,9 @@ export default function Root() {
   useEffect(() => {
     load();
   }, []);
+
+  // tapping a notification opens that delivery
+  useEffect(() => (token ? onNotificationTap((id) => router.push(`/job/${id}`)) : undefined), [token]);
 
   useEffect(() => {
     if (!ready) return;
