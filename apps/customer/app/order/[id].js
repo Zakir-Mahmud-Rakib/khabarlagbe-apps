@@ -31,6 +31,7 @@ export default function OrderScreen() {
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [showAll, setShowAll] = useState(false);
 
   const loadUnread = useCallback(async () => {
     try {
@@ -285,6 +286,38 @@ export default function OrderScreen() {
               <Text style={{ color: colors.muted, fontSize: 11 }}>{order.items.length} {order.items.length === 1 ? 'item' : 'items'}</Text>
             </View>
           </View>
+          {order.restaurant?.kind === 'pharmacy' ? (
+            <>
+              {(showAll ? order.items : order.items.slice(0, 2)).map((i, k) => {
+                const bits = String(i.instruction || '').split('·').map((x) => x.trim()).filter(Boolean);
+                return (
+                  <View key={k} style={{ flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="medkit-outline" size={18} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1, marginHorizontal: 10 }}>
+                      <Text style={{ color: colors.text, fontSize: 14, fontWeight: '800' }}>{i.name}</Text>
+                      <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 1 }}>Qty {i.quantity}{i.unitLabel ? ` × ${i.unitLabel}` : ''}</Text>
+                      {bits.length ? (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 5 }}>
+                          {bits.map((b, n) => (
+                            <Text key={n} style={{ fontSize: 10.5, fontWeight: '700', color: n === 0 ? colors.primary : colors.muted, backgroundColor: n === 0 ? colors.primarySoft : '#F0F0F5', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3, marginRight: 5, marginBottom: 4, overflow: 'hidden' }}>{b.replace(/^How to take:\s*/i, '')}</Text>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={{ fontWeight: '800', color: colors.text }}>{taka(i.unitPrice * i.quantity)}</Text>
+                  </View>
+                );
+              })}
+              {order.items.length > 2 ? (
+                <Pressable onPress={() => setShowAll((v) => !v)} style={{ alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12.5 }}>{showAll ? 'Show less' : `Show ${order.items.length - 2} more`}</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : (
+            <>
           {order.items.map((i, k) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
               <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#F5C4B3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
@@ -301,6 +334,8 @@ export default function OrderScreen() {
               <Text style={{ fontWeight: '800', color: colors.text }}>{taka(i.unitPrice * i.quantity)}</Text>
             </View>
           ))}
+            </>
+          )}
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
           <Line a="Subtotal" b={taka(order.subtotal)} />
           <Line a="Delivery" b={taka(order.deliveryFee)} />
