@@ -28,4 +28,9 @@ export const shadow = {
   elevation: 3,
 };
 
-export const taka = (n) => `৳${Math.round(n || 0)}`;
+// Whole taka when there are no paise, otherwise two decimals (commission can be 12.5 etc.).
+export const taka = (n) => {
+  const v = Number(n) || 0;
+  const w = Math.abs(v - Math.round(v)) < 0.005;
+  return `৳${w ? Math.round(v) : v.toFixed(2)}`;
+};
