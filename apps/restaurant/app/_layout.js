@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../src/store';
 import { closeSocket } from '../src/socket';
 import { useShop } from '../src/shop';
-import { registerPush, setupNotifications, unregisterPush } from '../src/push';
+import { onNotificationTap, registerPush, setupNotifications, unregisterPush } from '../src/push';
 
 setupNotifications();
 
@@ -18,6 +18,9 @@ export default function Root() {
     useShop.getState().hydrate();
     load();
   }, []);
+
+  // tapping a notification brings the shop to its waiting orders
+  useEffect(() => (token ? onNotificationTap(() => router.push('/')) : undefined), [token]);
 
   useEffect(() => {
     if (!ready) return;
