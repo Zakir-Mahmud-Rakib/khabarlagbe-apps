@@ -12,7 +12,7 @@ import { lvl, usePerms } from '../../src/perms';
 
 const RED = '#B3282D';
 const GREEN = '#0A6B37';
-const TABS = [['overview', 'Overview'], ['restaurants', 'Restaurants'], ['riders', 'Riders'], ['expenses', 'Expenses'], ['ledger', 'Recent']];
+const TABS = [['overview', 'Overview'], ['restaurants', 'Shops'], ['riders', 'Riders'], ['expenses', 'Expenses'], ['ledger', 'Recent']];
 const dhaka = () => new Date(Date.now() + 6 * 3600 * 1000);
 
 function IconLine({ icon, tint, bg, label, value }) {
@@ -73,13 +73,13 @@ function Overview({ sum, rest }) {
       </View>
       <Card>
         <Text style={{ fontWeight: '800', fontSize: 16, marginBottom: 6, color: colors.text }}>Who owes whom</Text>
-        <IconLine icon="storefront" tint={colors.primary} bg={colors.primarySoft} label="We owe restaurants" value={taka(s.payableToRestaurants)} />
+        <IconLine icon="storefront" tint={colors.primary} bg={colors.primarySoft} label="We owe shops" value={taka(s.payableToRestaurants)} />
         <IconLine icon="cash" tint={colors.brand} bg="#FBEAF0" label="Cash held by riders" value={taka(s.riderCashDue)} />
         <IconLine icon="bicycle" tint="#0F6E56" bg="#E1F5EE" label="We owe riders (monthly)" value={taka(s.payableToRiders)} />
       </Card>
       {rs.length > 0 && (
         <Card>
-          <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Restaurants to pay</Text>
+          <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Shops to pay</Text>
           {rs.map((r) => <Bar key={r._id} label={r.name} value={r.balance} max={mx} />)}
         </Card>
       )}

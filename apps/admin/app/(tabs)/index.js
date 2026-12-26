@@ -103,7 +103,7 @@ export default function Home() {
           </Card>
 
           <Card>
-            <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Completion by restaurant</Text>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>Completion by shop</Text>
             {!rests.length && <Text style={{ color: colors.muted, marginTop: 8 }}>No orders in the last 7 days.</Text>}
             {rests.map((r) => {
               const d = r.total ? Math.round((r.completed / r.total) * 100) : 0;
