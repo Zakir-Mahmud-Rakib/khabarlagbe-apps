@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
@@ -24,15 +24,16 @@ const ICONS = [['burger', 'fast-food'], ['biryani', 'restaurant'], ['rice', 'res
 const GROCERY_ICONS = [['rice', 'nutrition'], ['chal', 'nutrition'], ['veg', 'leaf'], ['sobji', 'leaf'], ['milk', 'water'], ['egg', 'egg'], ['dim', 'egg'], ['fish', 'fish'], ['meat', 'restaurant'], ['mach', 'fish'], ['oil', 'water'], ['spice', 'flame'], ['snack', 'ice-cream'], ['grocer', 'basket'], ['fruit', 'nutrition']];
 const iconFor = (n) => (ICONS.concat(GROCERY_ICONS).find(([k]) => n.toLowerCase().includes(k)) || [0, 'restaurant'])[1];
 
-function CategoryTile({ name, i, on, onPress, accent }) {
+function CategoryTile({ name, meta, i, on, onPress, accent, bn }) {
   const t = useT();
   const [bg, fg] = TILES[i % TILES.length];
+  const label = !name ? t('All') : bn && meta?.nameBn ? meta.nameBn : name;
   return (
-    <Pressable onPress={onPress} style={{ alignItems: 'center', marginRight: 16, width: 64 }}>
-      <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: accent }}>
-        <Ionicons name={name ? iconFor(name) : 'apps'} size={28} color={fg} />
+    <Pressable onPress={onPress} style={{ alignItems: 'center', width: '25%', marginBottom: 14 }}>
+      <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: meta?.icon ? colors.primarySoft : bg, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: accent }}>
+        {meta?.icon ? <Text style={{ fontSize: 28 }}>{meta.icon}</Text> : <Ionicons name={name ? iconFor(name) : 'apps'} size={28} color={fg} />}
       </View>
-      <Text style={{ marginTop: 6, fontSize: 12, fontWeight: on ? '800' : '700', color: on ? accent : colors.text }} numberOfLines={1}>{name || t('All')}</Text>
+      <Text style={{ marginTop: 6, fontSize: 12, fontWeight: on ? '800' : '700', color: on ? accent : colors.text, textAlign: 'center' }} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }
@@ -144,6 +145,10 @@ export default function Home() {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [cuisine, setCuisine] = useState('');
+  const [sub, setSub] = useState('');
+  const [catMeta, setCatMeta] = useState([]);
+  const [allCats, setAllCats] = useState(false);
+  const [subSheet, setSubSheet] = useState(null);
   const [sort, setSort] = useState('nearest');
   const [openNow, setOpenNow] = useState(false);
   const mode = useMode((s) => s.mode); // 'food' | 'grocery' | 'ride'
@@ -183,6 +188,7 @@ export default function Home() {
       const params = new URLSearchParams({ lat: loc.lat, lng: loc.lng, radiusKm: 50 });
       if (q.trim()) params.set('q', q.trim());
       if (cuisine) params.set('cuisine', cuisine);
+      if (cuisine && sub && grocery) params.set('sub', sub);
       if (sort !== 'nearest') params.set('sort', sort);
       if (openNow) params.set('openNow', '1');
       if (grocery) params.set('kind', 'grocery');
@@ -191,7 +197,22 @@ export default function Home() {
       setError(e.message);
       setData((p) => p || { banners: [], restaurants: [], foods: [] });
     }
-  }, [loc?.lat, loc?.lng, q, cuisine, sort, openNow, mode]);
+  }, [loc?.lat, loc?.lng, q, cuisine, sub, sort, openNow, mode]);
+
+  // admin-managed category list: icons, Bangla names, order, sub-categories
+  useEffect(() => {
+    if (ride || medicine) return;
+    api.get(`/categories?scope=${grocery ? 'product' : 'shop'}&kind=${grocery ? 'grocery' : 'restaurant'}`).then((d) => setCatMeta(d.categories || [])).catch(() => {});
+    setAllCats(false);
+  }, [mode]);
+  const metaOf = (n) => catMeta.find((c) => c.name.toLowerCase() === String(n).toLowerCase());
+  const pickCat = (name) => {
+    if (cuisine === name) { setCuisine(''); setSub(''); return; }
+    const m = metaOf(name);
+    setSub('');
+    if (grocery && m?.subs?.length) setSubSheet(m);
+    setCuisine(name);
+  };
 
   const openRide = (vt) => router.push(vt ? { pathname: '/ride', params: { vt: String(vt) } } : '/ride');
 
@@ -231,7 +252,7 @@ export default function Home() {
         </View>
         {avail.length > 1 ? <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 18, padding: 4, marginBottom: 12 }}>
           {[['food', 'Food', 'fast-food'], ['grocery', 'Grocery', 'basket'], ['ride', 'Ride', 'car-sport'], ['medicine', 'Medicine', 'medkit']].filter(([k]) => avail.includes(k)).map(([k, label, ic]) => (
-            <Pressable key={k} onPress={() => { if (k === mode) return; setMode(k); setCuisine(''); setQ(''); setOpenNow(false); setSort('nearest'); setData(null); }} style={{ flex: 1, height: 38, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }}>
+            <Pressable key={k} onPress={() => { if (k === mode) return; setMode(k); setCuisine(''); setSub(''); setQ(''); setOpenNow(false); setSort('nearest'); setData(null); }} style={{ flex: 1, height: 38, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }}>
               <Ionicons name={ic} size={16} color={mode === k ? M.accent : '#fff'} />
               <Text style={{ marginLeft: 6, fontWeight: '800', color: mode === k ? M.accent : '#fff' }}>{t(label)}</Text>
             </Pressable>
@@ -270,19 +291,32 @@ export default function Home() {
       ) : null}
       {data && (data.banners.length ? <Banners banners={data.banners} /> : !q && !cuisine ? <HeroCard grocery={grocery} name={user?.name?.trim().split(' ')[0]} onPress={() => router.push('/offers')} /> : null)}
 
-      {data && (data.cuisines?.length > 0 || cuisine) ? (
-        <FlatList
-          data={[{ name: '' }, ...data.cuisines]}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(c) => c.name || 'all'}
-          style={{ marginTop: 20 }}
-          contentContainerStyle={{ paddingHorizontal: 16 }}
-          renderItem={({ item, index }) => (
-            <CategoryTile accent={M.accent} name={item.name} i={index} on={cuisine === item.name} onPress={() => setCuisine(cuisine === item.name ? '' : item.name)} />
-          )}
-        />
-      ) : null}
+      {data && (data.cuisines?.length > 0 || cuisine) ? (() => {
+        const list = [...data.cuisines].sort((x, y) => {
+          const ix = catMeta.findIndex((c) => c.name.toLowerCase() === x.name.toLowerCase());
+          const iy = catMeta.findIndex((c) => c.name.toLowerCase() === y.name.toLowerCase());
+          return (ix < 0 ? 999 : ix) - (iy < 0 ? 999 : iy);
+        });
+        const shownList = allCats ? list : list.slice(0, 8);
+        return (
+          <View style={{ marginTop: 20, paddingHorizontal: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 4, marginBottom: 12 }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{grocery ? t('Categories') : t('What are you craving?')}</Text>
+              {cuisine ? (
+                <Pressable onPress={() => { setCuisine(''); setSub(''); }}><Text style={{ color: M.accent, fontWeight: '800' }}>{t('Clear')} ✕</Text></Pressable>
+              ) : list.length > 8 ? (
+                <Pressable onPress={() => setAllCats(!allCats)}><Text style={{ color: M.accent, fontWeight: '800' }}>{allCats ? t('Show less') : t('See all')} ›</Text></Pressable>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {(cuisine && !list.find((c) => c.name === cuisine) ? [{ name: cuisine }, ...shownList] : shownList).map((item, index) => (
+                <CategoryTile key={item.name} accent={M.accent} name={item.name} meta={metaOf(item.name)} bn={lang === 'bn'} i={index} on={cuisine === item.name} onPress={() => pickCat(item.name)} />
+              ))}
+            </View>
+            {grocery && cuisine && sub ? <Text style={{ marginHorizontal: 4, color: colors.muted, fontWeight: '700' }}>{cuisine} › {sub}</Text> : null}
+          </View>
+        );
+      })() : null}
 
       {data?.foods.length > 0 && (
         <View style={{ marginTop: 18, paddingTop: 14, paddingBottom: 12, backgroundColor: grocery ? M.soft : '#FFE9D2', borderRadius: 28 }}>
@@ -416,6 +450,26 @@ export default function Home() {
           }
         />
       )}
+      <Modal visible={!!subSheet} transparent animationType="slide" onRequestClose={() => setSubSheet(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setSubSheet(null)}>
+          <Pressable style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, paddingBottom: 28 }} onPress={() => {}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>{subSheet?.icon || '🛒'}</Text></View>
+              <View>
+                <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{lang === 'bn' && subSheet?.nameBn ? subSheet.nameBn : subSheet?.name}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{t('{n} sub-categories', { n: subSheet?.subs?.length || 0 })}</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[{ name: '', nameBn: '' }, ...(subSheet?.subs || [])].map((x) => (
+                <Pressable key={x.name || 'all'} onPress={() => { setSub(x.name); setSubSheet(null); }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 99, borderWidth: 1, borderColor: M.accent, backgroundColor: sub === x.name ? M.accent : '#fff' }}>
+                  <Text style={{ fontWeight: '700', color: sub === x.name ? '#fff' : M.accent }}>{x.name ? (lang === 'bn' && x.nameBn ? x.nameBn : x.name) : t('All')}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
       <LocationSheet visible={sheet} onClose={() => setSheet(false)} loc={loc} useGpsNow={useGpsNow} />
     </View>
   );
