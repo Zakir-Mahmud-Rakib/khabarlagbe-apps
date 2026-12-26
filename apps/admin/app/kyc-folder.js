@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
 import { useAuth } from '../src/store';
 import { API_URL } from '../src/config';
 import { Card, Chips, Empty, ErrorText, Input, Pill } from '../src/ui';
 import { colors } from '../src/theme';
+import KycPhotos from '../src/KycPhotos';
 
-const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence front'], ['licenseBack', 'Licence back'], ['bikePapers', 'Bike papers'], ['bikePapersBack', 'Bike papers back']];
+const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['guarantorNidFront', 'Guarantor NID front'], ['guarantorNidBack', 'Guarantor NID back'], ['selfie', 'Selfie'], ['license', 'Licence front'], ['licenseBack', 'Licence back'], ['bikePapers', 'Bike papers front'], ['bikePapersBack', 'Bike papers back']];
 const DRIVER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence'], ['vehiclePapers', 'Vehicle papers']];
 const REST_DOCS = [['tradeLicense', 'Trade licence'], ['nid', 'Owner NID'], ['tin', 'TIN']];
 
@@ -44,17 +45,7 @@ export default function KycFolder() {
               <Pill text={x.kyc?.status === 'none' || !x.kyc?.status ? 'draft' : x.kyc.status} />
             </Pressable>
             {on ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-                {files.map(([k, l]) => {
-                  const u = x.kyc[k];
-                  return (
-                    <View key={k} style={{ marginRight: 10, width: 150 }}>
-                      <Image source={{ uri: u.startsWith('http') ? u : API_URL + u, headers: { Authorization: `Bearer ${token}` } }} style={{ width: 150, height: 110, borderRadius: 12, backgroundColor: colors.field }} resizeMode="cover" />
-                      <Text style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>{l}</Text>
-                    </View>
-                  );
-                })}
-              </ScrollView>
+              <KycPhotos files={files.map(([k, l]) => [k, l, x.kyc[k]])} thumb={150} />
             ) : null}
           </Card>
         );

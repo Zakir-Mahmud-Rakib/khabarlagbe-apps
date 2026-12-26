@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { Image, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import SubScreen from '../src/SubScreen';
 import useLoad from '../src/useLoad';
 import { api } from '../src/api';
 import { useAuth } from '../src/store';
 import { API_URL } from '../src/config';
+import { Alert } from 'react-native';
 import { Button, Card, Empty, ErrorText } from '../src/ui';
 import { colors } from '../src/theme';
+import KycPhotos from '../src/KycPhotos';
 
-const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'License front'], ['licenseBack', 'License back'], ['bikePapers', 'Bike papers front'], ['bikePapersBack', 'Bike papers back']];
+const RIDER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['guarantorNidFront', 'Guarantor NID front'], ['guarantorNidBack', 'Guarantor NID back'], ['selfie', 'Selfie'], ['license', 'Licence front'], ['licenseBack', 'Licence back'], ['bikePapers', 'Bike papers front'], ['bikePapersBack', 'Bike papers back']];
 const DRIVER_DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence'], ['vehiclePapers', 'Vehicle papers']];
 const REST_DOCS = [['tradeLicense', 'Trade license'], ['nid', 'Owner NID'], ['tin', 'TIN']];
 
-function Entry({ type, id, name, phone, kyc, docs, done }) {
+function Entry({ type, id, name, phone, kyc, docs, extra, vt, done }) {
   const token = useAuth((s) => s.token);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,18 +35,11 @@ function Entry({ type, id, name, phone, kyc, docs, done }) {
     <Card>
       <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{name}</Text>
       <Text style={{ color: colors.muted, fontSize: 12 }}>{phone} · {type} · {kyc?.status}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>
-        {docs.filter(([k]) => kyc?.[k]).map(([k, l]) => {
-          const u = kyc[k];
-          const uri = u.startsWith('http') ? u : API_URL + u;
-          return (
-            <View key={k} style={{ marginRight: 10, width: 130 }}>
-              <Image source={{ uri, headers: { Authorization: `Bearer ${token}` } }} style={{ width: 130, height: 100, borderRadius: 12, backgroundColor: colors.field }} resizeMode="cover" />
-              <Text style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>{l}</Text>
-            </View>
-          );
-        })}
-      </ScrollView>
+      {extra ? <Text style={{ color: colors.text, marginTop: 6, fontWeight: '600' }}>{extra}</Text> : null}
+      {type === 'rider' ? (
+        <Text onPress={() => Alert.alert('Change delivery type', `Make ${name} a ${vt === 'bicycle' ? 'Bike' : 'Cycle'} rider? They go offline and must send documents again.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Change', onPress: async () => { try { await api.post(`/admin/riders/${id}/vehicle`, { vehicleType: vt === 'bicycle' ? 'motorbike' : 'bicycle' }); done(); } catch (e) { Alert.alert('Could not change', e.message); } } }])} style={{ color: colors.primary, fontWeight: '800', marginTop: 6 }}>Change to {vt === 'bicycle' ? 'Bike' : 'Cycle'} (admin only)</Text>
+      ) : null}
+      <KycPhotos files={docs.filter(([k]) => kyc?.[k]).map(([k, l]) => [k, l, kyc[k]])} />
       <TextInput value={note} onChangeText={setNote} placeholder="Reason (needed to reject)" placeholderTextColor={colors.muted} style={{ height: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, marginBottom: 10, color: colors.text }} />
       <ErrorText>{err}</ErrorText>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -64,8 +59,8 @@ export default function Kyc() {
       {!data && !error && <Empty icon="⏳" text="Loading…" />}
       {none && <Empty icon="✅" text="Nothing waiting for review" />}
       {data?.restaurants.map((r) => <Entry key={r._id} type="restaurant" id={r._id} name={r.name} phone={r.phone} kyc={r.kyc} docs={REST_DOCS} done={reload} />)}
-      {data?.drivers?.map((u) => <Entry key={u._id} type="driver" id={u._id} name={u.name} phone={u.phone} kyc={u.driver?.kyc} docs={DRIVER_DOCS} done={reload} />)}
-      {data?.riders.map((u) => <Entry key={u._id} type="rider" id={u._id} name={u.name} phone={u.phone} kyc={u.rider?.kyc} docs={RIDER_DOCS} done={reload} />)}
+      {data?.drivers?.map((u) => <Entry key={u._id} type="driver" id={u._id} name={u.name} phone={u.phone} kyc={u.driver?.kyc} docs={DRIVER_DOCS} extra={u.driver?.vehicleType?.name ? `Vehicle: ${u.driver.vehicleType.name}${u.driver.plate ? ' · ' + u.driver.plate : ''}` : ''} done={reload} />)}
+      {data?.riders.map((u) => <Entry key={u._id} type="rider" id={u._id} name={u.name} phone={u.phone} kyc={u.rider?.kyc} docs={u.rider?.vehicleType === 'bicycle' ? RIDER_DOCS.filter(([k]) => ['nidFront', 'nidBack', 'guarantorNidFront', 'guarantorNidBack'].includes(k)) : RIDER_DOCS.filter(([k]) => !k.startsWith('guarantor'))} vt={u.rider?.vehicleType} extra={`${u.rider?.vehicleType === 'bicycle' ? 'Cycle rider' : 'Bike rider'}${u.rider?.guarantorName ? ` · guarantor ${u.rider.guarantorName} ${u.rider.guarantorPhone || ''}` : ''}`} done={reload} />)}
     </SubScreen>
   );
 }

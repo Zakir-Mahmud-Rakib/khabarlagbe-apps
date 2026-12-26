@@ -8,6 +8,7 @@ import { useAuth } from '../src/store';
 import { API_URL } from '../src/config';
 import { Button, Card, Empty, ErrorText, Input, Pill, Segment, when } from '../src/ui';
 import { colors } from '../src/theme';
+import KycPhotos from '../src/KycPhotos';
 
 const taka = (n) => `৳${Math.round(n || 0)}`;
 const DOCS = [['nidFront', 'NID front'], ['nidBack', 'NID back'], ['selfie', 'Selfie'], ['license', 'Licence'], ['vehiclePapers', 'Vehicle papers']];
@@ -54,6 +55,22 @@ function RideList() {
   );
 }
 
+function ChangeVehicle({ d, done }) {
+  const [open, setOpen] = useState(false);
+  const types = useLoad(open ? '/admin/rides/types' : '/admin/rides/settings');
+  const list = open ? types.data?.types || [] : [];
+  const pick = (v) => Alert.alert(`Change to ${v.name}?`, 'The driver goes offline and must send documents again for the new vehicle.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Change', onPress: async () => { try { await api.post(`/admin/rides/drivers/${d._id}/vehicle`, { vehicleTypeId: v._id }); setOpen(false); done(); } catch (e) { Alert.alert('Could not change', e.message); } } },
+  ]);
+  return (
+    <View style={{ marginTop: 8 }}>
+      <Pressable onPress={() => setOpen(!open)}><Text style={{ color: colors.primary, fontWeight: '800' }}>{open ? 'Close' : 'Change vehicle (admin only)'}</Text></Pressable>
+      {open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{list.map((v) => <Pressable key={v._id} onPress={() => pick(v)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.field }}><Text style={{ fontWeight: '700', color: colors.text }}>{v.name}</Text></Pressable>)}</View> : null}
+    </View>
+  );
+}
+
 function DriverCard({ d, done }) {
   const token = useAuth((s) => s.token);
   const [note, setNote] = useState('');
@@ -70,19 +87,10 @@ function DriverCard({ d, done }) {
       <Text style={{ color: colors.muted, fontSize: 12 }}>{d.phone} · {d.driver?.vehicleType?.name || 'no vehicle'} · {d.driver?.plate || ''} · KYC {k.status}</Text>
       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{d.driver?.ratingCount ? `★ ${Number(d.driver.rating).toFixed(1)} (${d.driver.ratingCount})` : 'No ratings'} · owes {taka(d.owes)}{d.driver?.isOnline ? ' · online' : ''}</Text>
       <ProfileActions u={d} base={`/admin/rides/drivers/${d._id}`} onDone={done} />
+      <ChangeVehicle d={d} done={done} />
       {k.status === 'pending' || k.status === 'rejected' ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 12 }}>
-            {DOCS.filter(([x]) => k[x]).map(([x, l]) => {
-              const u = k[x];
-              return (
-                <View key={x} style={{ marginRight: 10, width: 130 }}>
-                  <Image source={{ uri: u.startsWith('http') ? u : API_URL + u, headers: { Authorization: `Bearer ${token}` } }} style={{ width: 130, height: 100, borderRadius: 12, backgroundColor: colors.field }} resizeMode="cover" />
-                  <Text style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>{l}</Text>
-                </View>
-              );
-            })}
-          </ScrollView>
+          <KycPhotos files={DOCS.filter(([x]) => k[x]).map(([x, l]) => [x, l, k[x]])} />
           <TextInput value={note} onChangeText={setNote} placeholder="Reason (needed to reject)" placeholderTextColor={colors.muted} style={{ height: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, marginBottom: 10, color: colors.text }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Button title="Approve" small onPress={() => act('approve')} loading={busy} /></View>
@@ -161,6 +169,11 @@ function TypeEditor({ item, onDone }) {
       <Input label="Seats shown to customers (optional, e.g. 12-14)" value={f.seatsText || ''} onChangeText={set('seatsText')} />
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Text style={{ flex: 1, fontWeight: '700', color: colors.text }}>Show seat count to customers</Text><Switch value={f.showSeats !== false} onValueChange={set('showSeats')} /></View>
       {[['seats', 'Seats'], ['baseFare', 'Starting fare ৳'], ['perKm', 'Per km ৳'], ['perMin', 'Per minute ৳'], ['minFare', 'Minimum fare ৳'], ['commissionPct', 'Commission %']].map(([k, l]) => <Input key={k} label={l} value={String(f[k])} onChangeText={set(k)} keyboardType="decimal-pad" />)}
+      <Text style={{ fontSize: 13, color: colors.muted, fontWeight: '600', marginBottom: 6 }}>Documents the driver must send</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+        {[['', 'Automatic'], ['nid', 'NID only'], ['full', 'NID, selfie, licence, papers']].map(([k, l]) => <Pressable key={k} onPress={() => set('docs')(k)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: (f.docs || '') === k ? colors.primary : '#fff', borderWidth: 1, borderColor: colors.border }}><Text style={{ fontWeight: '700', color: (f.docs || '') === k ? '#fff' : colors.text }}>{l}</Text></Pressable>)}
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>Automatic: auto-rickshaw and easy-bike need only NID, every other vehicle needs everything.</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Text style={{ flex: 1, fontWeight: '700', color: colors.text }}>Active</Text><Switch value={!!f.isActive} onValueChange={set('isActive')} /></View>
       <ErrorText>{err}</ErrorText>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -194,6 +207,24 @@ function Types() {
   );
 }
 
+function RiderRules() {
+  const { data, error } = useLoad('/admin/rider-rules');
+  const [s, setS] = useState(null);
+  const [msg, setMsg] = useState('');
+  const cur = s || data?.rules;
+  if (!cur) return <ErrorText>{error}</ErrorText>;
+  const save = async () => { try { const d = await api.put('/admin/rider-rules', cur); setS(d.rules); setMsg('Saved'); } catch (e) { setMsg(e.message); } };
+  return (
+    <Card>
+      <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text, marginBottom: 4 }}>Food delivery riders</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>Cycle riders see only short orders. A rider may carry more than one order when drop-offs or shops are close.</Text>
+      {[['cycleKm', 'Cycle rider limit (km, both legs)'], ['maxOrders', 'Most orders a rider carries at once'], ['nearKm', 'Orders count as near when within (km)']].map(([k, l]) => <Input key={k} label={l} value={String(cur[k])} onChangeText={(v) => setS({ ...cur, [k]: v.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" />)}
+      {msg ? <Text style={{ color: colors.muted, marginBottom: 8 }}>{msg}</Text> : null}
+      <Button title="Save rider rules" onPress={save} />
+    </Card>
+  );
+}
+
 function Rules() {
   const { data, error } = useLoad('/admin/rides/settings');
   const [s, setS] = useState(null);
@@ -222,6 +253,7 @@ export default function Rides() {
       {tab === 'drivers' && <Drivers />}
       {tab === 'types' && <Types />}
       {tab === 'rules' && <Rules />}
+      {tab === 'rules' && <RiderRules />}
     </SubScreen>
   );
 }
