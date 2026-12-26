@@ -97,7 +97,7 @@ export default function AdNew() {
 
       <Text style={{ fontWeight: '800', color: colors.text, marginBottom: 6 }}>Who is this ad for?</Text>
       <Card>
-        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>Restaurant or shop (optional)</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>Shop (optional)</Text>
         <Pressable onPress={() => setPick((v) => !v)} style={{ height: 48, borderRadius: 14, backgroundColor: colors.field, justifyContent: 'center', paddingHorizontal: 14 }}>
           <Text style={{ color: rest ? colors.text : colors.muted, fontWeight: '700' }}>{rest ? rest.name : 'None (company ad)'}</Text>
         </Pressable>
@@ -109,7 +109,7 @@ export default function AdNew() {
           </View>
         ) : null}
         <View style={{ height: 12 }} />
-        <Input label="Company name (for ads without a restaurant)" value={f.advertiser} onChangeText={set('advertiser')} placeholder="Grameenphone" />
+        <Input label="Company name (for ads without a shop)" value={f.advertiser} onChangeText={set('advertiser')} placeholder="Grameenphone" />
         <Input label="Link when tapped (optional)" value={f.link} onChangeText={set('link')} autoCapitalize="none" placeholder="https://" />
       </Card>
 

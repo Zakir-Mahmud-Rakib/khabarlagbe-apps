@@ -7,7 +7,7 @@ import { api } from '../src/api';
 import { Button, ErrorText } from '../src/ui';
 import { colors } from '../src/theme';
 
-const TO = [['riders', 'All riders'], ['online_riders', 'Online riders'], ['restaurants', 'All restaurants']];
+const TO = [['riders', 'All riders'], ['online_riders', 'Online riders'], ['restaurants', 'All shops']];
 const box = { borderRadius: 20, borderWidth: 2, borderColor: colors.border, backgroundColor: '#fff', paddingHorizontal: 16, fontSize: 16, color: colors.text };
 
 export default function Announce() {

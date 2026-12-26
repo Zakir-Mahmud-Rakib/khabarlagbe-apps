@@ -54,7 +54,7 @@ export default function Categories() {
   return (
     <SubScreen title="Categories" refreshing={q.refreshing} onRefresh={q.refresh}>
       <Chips items={[['shop', 'Shop categories'], ['product', 'Product categories']]} value={scope} onChange={setScope} />
-      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery']]} value={kind} onChange={setKind} />
+      <Chips items={[['restaurant', 'Restaurant'], ['grocery', 'Grocery'], ['pharmacy', 'Pharmacy']]} value={kind} onChange={setKind} />
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
         <Button small title="+ New category" onPress={() => setEdit({})} style={{ flex: 1 }} />
         <Button small variant="outline" title="Import default list" onPress={imp} style={{ flex: 1 }} />

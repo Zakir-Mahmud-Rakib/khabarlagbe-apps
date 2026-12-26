@@ -9,6 +9,23 @@ import { colors, taka } from '../src/theme';
 import { AccountPick, Label, Range, Stat, Stats, dmhm, dmy, monthStart, shareText, today } from '../src/acc';
 import { canPrint, lvl, usePerms } from '../src/perms';
 
+// One readable text line per statement row, whatever the party kind.
+function stmtLines(kind, d) {
+  const n = (v) => `৳${Math.round(Math.abs(Number(v) || 0)).toLocaleString('en-US')}`;
+  if (kind === 'drivers') {
+    return [
+      `Rides ${d.summary?.rides ?? 0} | Fare ${n(d.summary?.fare)} | Commission ${n(d.summary?.commission)} | Paid ${n(d.summary?.paid)} | Due ${n(d.due)}`,
+      ...(d.lines || []).map((l) => (l.kind === 'ride'
+        ? `${dmhm(l.date)} Ride ${l.rideNo || ''} fare ${n(l.fare)} commission ${n(l.commission)} balance ${n(l.balance)}`
+        : `${dmhm(l.date)} Payment (${l.type}) ${n(l.paid)} balance ${n(l.balance)}`)),
+    ];
+  }
+  if (kind === 'customers') {
+    return (d.lines || []).map((l) => `${dmhm(l.date)} #${l.orderNo} ${l.shop || ''} total ${n(l.total)} ${l.payment || ''}`);
+  }
+  return (d.entries || []).map((e) => `${dmhm(e.createdAt || e.date)} ${e.type || ''} ${e.amount < 0 ? '-' : ''}${n(e.amount)} balance ${n(e.balance)}`);
+}
+
 function Quick({ spec, accounts, onClose, onSaved }) {
   const [amount, setAmount] = useState(spec.amount ? String(spec.amount) : '');
   const [account, setAccount] = useState('');
@@ -154,7 +171,7 @@ export default function AccParty() {
           ))}
         </>
       )}
-      {d && canPrint(ps) ? <Pressable onPress={() => shareText(`${title} statement`, [`${dmy(from)} to ${dmy(to)}`, ...(d.entries || d.lines || []).map((e) => `${dmhm(e.createdAt || e.date)} ${e.type || ''} ${e.amount ?? e.total ?? ''} ${e.balance ?? ''}`)])} style={{ alignSelf: 'center', padding: 12 }}><Text style={{ color: colors.primary, fontWeight: '800' }}>Share or print statement</Text></Pressable> : null}
+      {d && canPrint(ps) ? <Pressable onPress={() => shareText(`${title} statement`, [`${dmy(from)} to ${dmy(to)}`, ...stmtLines(kind, d)])} style={{ alignSelf: 'center', padding: 12 }}><Text style={{ color: colors.primary, fontWeight: '800' }}>Share or print statement</Text></Pressable> : null}
       {quick && <Quick spec={quick} accounts={accounts} onClose={() => setQuick(null)} onSaved={() => { setQuick(null); reload(); }} />}
     </SubScreen>
   );

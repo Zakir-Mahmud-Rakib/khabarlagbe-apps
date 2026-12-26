@@ -38,7 +38,7 @@ export default function AccOverview() {
           {lvl(ps, 'acc_daily', 'view') ? <><H sub="Last 7 days">Daily receive and payment</H><DailyBlock embedded /></> : null}
           <Card>
             <H sub="What we owe, and what others owe us">Liabilities and balances</H>
-            <KV label="We owe restaurants and shops" sub={`${L.shopsCount} shops`} value={taka(L.weOweShops)} />
+            <KV label="We owe shops" sub={`${L.shopsCount} shops`} value={taka(L.weOweShops)} />
             <KV label="We owe riders" sub="Fees and incentives not yet paid" value={taka(L.weOweRiders)} />
             <KV label="Cash held by riders" sub="Collected, not handed in" value={taka(L.riderCash)} />
             <KV label="Commission due from drivers" sub={`${L.driversCount} drivers`} value={taka(L.driverDue)} />
