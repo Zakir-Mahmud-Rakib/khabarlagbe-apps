@@ -46,8 +46,8 @@ export default function PharmacyLedger() {
               ))}
             </View>
             <View style={{ backgroundColor: P.primary, borderRadius: 18, padding: 16, marginBottom: 14 }}>
-              <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12 }}>প্ল্যাটফর্মের কাছে এখন পাবেন</Text>
-              <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800', marginVertical: 2 }}>{tk(Math.max(0, d.balance))}</Text>
+              <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12 }}>{d.balance < 0 ? 'প্ল্যাটফর্মকে এখন দিতে হবে' : 'প্ল্যাটফর্মের কাছে এখন পাবেন'}</Text>
+              <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800', marginVertical: 2 }}>{tk(Math.abs(d.balance))}</Text>
               <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12 }}>এই সময়ে পেয়েছেন {tk(paid)} · পরবর্তী পেআউট: মাস শেষে</Text>
             </View>
             {rows.length === 0 ? <PCard><Text style={{ color: P.muted, textAlign: 'center', padding: 10 }}>এই সময়ে কোনো লেনদেন নেই</Text></PCard> : null}
