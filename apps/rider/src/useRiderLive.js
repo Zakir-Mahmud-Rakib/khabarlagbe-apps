@@ -1,4 +1,5 @@
 import { ensureLocationNotice } from './locationNotice';
+import { startBgLocation, stopBgLocation } from './bgLocation';
 import { useEffect } from 'react';
 import * as Location from 'expo-location';
 import { getSocket } from './socket';
@@ -38,6 +39,11 @@ export default function useRiderLive() {
     };
   }, [token]);
 
+  // offline or logged out: stop the background service and its notification
+  useEffect(() => {
+    if (!token || !online) stopBgLocation();
+  }, [token, online]);
+
   useEffect(() => {
     if (!token || !online) return;
     let stop = false;
@@ -49,6 +55,7 @@ export default function useRiderLive() {
           p = await Location.requestForegroundPermissionsAsync();
         }
         if (p.status !== 'granted' || stop) return;
+        startBgLocation(job?._id); // keeps sending when the app is in the background
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         getSocket()?.emit('rider:location', { lat: pos.coords.latitude, lng: pos.coords.longitude, orderId: job?._id });
       } catch {}
