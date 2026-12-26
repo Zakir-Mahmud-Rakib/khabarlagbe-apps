@@ -75,7 +75,7 @@ function RestaurantCard({ r, onPress }) {
           <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text, flex: 1 }} numberOfLines={1}>
             {r.name}
           </Text>
-          {!r.isOpen && <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>{t('CLOSED')}</Text>}
+          {!r.isOpen && <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>{t('CLOSED')} <Text style={{ color: '#8A5A00' }}>· {t('Order for later')}</Text></Text>}
         </View>
         <Text style={{ color: colors.muted, marginTop: 3 }} numberOfLines={1}>
           {(r.cuisines || []).join(' · ') || r.address}
