@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../src/api';
@@ -81,7 +81,7 @@ export default function MedicineRequest() {
           </Text>
           {r.status === 'accepted' && chosen ? (
             <View style={{ marginTop: 14, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, padding: 10, flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={19} color={M.accent} /></View>
+              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{chosen.pharmacy.logo ? <Image source={{ uri: chosen.pharmacy.logo }} style={{ width: 36, height: 36 }} /> : <Ionicons name="storefront" size={19} color={M.accent} />}</View>
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{chosen.pharmacy.name}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 }}>{t('{n} medicines', { n: chosen.items.length })} · {t('Cash on delivery')}</Text>
@@ -164,7 +164,7 @@ export default function MedicineRequest() {
                 <View key={b._id} style={{ backgroundColor: '#fff', borderRadius: 12, borderWidth: b.total === lowest ? 2 : 1, borderColor: b.total === lowest ? M.accent : '#E7E3EE', padding: 14, marginBottom: 12 }}>
                   {b.total === lowest && bids.length > 1 ? <Text style={{ position: 'absolute', top: -10, left: 14, backgroundColor: M.accent, color: '#fff', fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' }}>{t('Lowest price')}</Text> : null}
                   <Pressable onPress={() => setOpen(expanded ? null : b._id)} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={22} color={M.accent} /></View>
+                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: M.soft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{b.pharmacy.logo ? <Image source={{ uri: b.pharmacy.logo }} style={{ width: 44, height: 44 }} /> : <Ionicons name="storefront" size={22} color={M.accent} />}</View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <Text style={{ fontWeight: '700', color: colors.text }}>{b.pharmacy.name}</Text>
                       <Text style={{ fontSize: 12, color: colors.muted }}>{b.pharmacy.rating ? `★ ${Number(b.pharmacy.rating).toFixed(1)} · ` : ''}{b.pharmacy.distanceKm != null ? `${b.pharmacy.distanceKm} km · ` : ''}{t('Delivery')} {b.etaMinutes} {t('min')}</Text>
