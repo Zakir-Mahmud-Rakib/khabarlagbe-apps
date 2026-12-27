@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View, Pressable } from 'react-native';
+import { Image, RefreshControl, ScrollView, Text, View, Pressable } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
@@ -37,7 +37,7 @@ export default function PharmacyAccount() {
     <ScrollView style={{ flex: 1, backgroundColor: P.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 100 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
       <Text style={{ fontSize: 24, fontWeight: '800', color: P.ink, marginBottom: 12 }}>অ্যাকাউন্ট</Text>
       <PCard style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: P.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{(shop?.name || 'ফ').trim().charAt(0)}</Text></View>
+        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: P.primary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{shop?.logo ? <Image source={{ uri: shop.logo }} style={{ width: 52, height: 52 }} /> : <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{(shop?.name || 'ফ').trim().charAt(0)}</Text>}</View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '800', fontSize: 17, color: P.ink }}>{shop?.name || ' '}</Text>
           {shop?.address ? <Text style={{ color: P.muted, fontSize: 12 }} numberOfLines={1}>{shop.address}</Text> : null}

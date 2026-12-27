@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Switch, Text, View, Pressable } from 'react-native';
+import { Image, RefreshControl, ScrollView, Switch, Text, View, Pressable } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
@@ -47,8 +47,13 @@ export default function PharmacyHome() {
   const today = (orders || []).filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString()).length;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.page }} contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 100 }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
-      <Text style={{ color: P.muted, fontSize: 12, fontWeight: '700' }}>ফার্মেসি অ্যাপ</Text>
-      <Text style={{ fontSize: 26, fontWeight: '800', color: P.ink }}>{shop?.name || ' '}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {shop?.logo ? <Image source={{ uri: shop.logo }} style={{ width: 52, height: 52, borderRadius: 14, marginRight: 12, backgroundColor: P.soft }} /> : null}
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: P.muted, fontSize: 12, fontWeight: '700' }}>ফার্মেসি অ্যাপ</Text>
+          <Text style={{ fontSize: 26, fontWeight: '800', color: P.ink }} numberOfLines={1}>{shop?.name || ' '}</Text>
+        </View>
+      </View>
       {shop?.address ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={P.muted} /><Text style={{ color: P.muted, fontSize: 12 }} numberOfLines={1}>{shop.address}</Text></View> : null}
       <View style={{ marginTop: 14, backgroundColor: shop?.isOpen ? P.greenBg : P.soft, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center' }}>
         <Ionicons name={shop?.isOpen ? 'checkmark-circle' : 'moon'} size={22} color={shop?.isOpen ? P.green : P.muted} />
