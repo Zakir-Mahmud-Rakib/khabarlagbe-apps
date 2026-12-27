@@ -62,7 +62,7 @@ export default function OrdersList({ all: showAll = false }) {
       const missing = [];
       const lines = [];
       for (const it of o.items || []) {
-        const f = foods.find((x) => String(x._id) === String(it.food));
+        const f = foods.find((x) => String(x._id) === String(it.food)) || foods.find((x) => String(x.name || '').trim().toLowerCase() === String(it.name || '').trim().toLowerCase());
         if (!f || (f.stock != null && f.stock <= 0)) { missing.push(it.name); continue; }
         const opts = [];
         let ok = true;
@@ -75,7 +75,13 @@ export default function OrdersList({ all: showAll = false }) {
         if (!ok) { missing.push(it.name); continue; }
         lines.push([f, opts, it.quantity]);
       }
-      if (!lines.length) return Alert.alert('Cannot reorder', 'None of these items are available right now.');
+      if (!lines.length) {
+        // a medicine order was priced by the pharmacy for that request only, so it cannot be copied: start a new request
+        if (o.restaurant?.kind === 'pharmacy' || r.kind === 'pharmacy') {
+          return Alert.alert('Medicine order', 'Medicine prices and stock are set by the pharmacy for each request, so this cannot be repeated directly. Send a new request instead.', [{ text: 'Cancel', style: 'cancel' }, { text: 'New request', onPress: () => router.push('/medicine/new') }]);
+        }
+        return Alert.alert('Cannot reorder', `${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''} ${missing.length > 1 ? 'are' : 'is'} not available right now (removed by the shop, out of stock, or its options changed).`);
+      }
       const go = () => {
         useCart.getState().clear();
         lines.forEach(([f, opts, q]) => useCart.getState().add(r, f, opts, q));
@@ -187,10 +193,11 @@ export default function OrdersList({ all: showAll = false }) {
                 </Text>
                 {live ? <Tracker status={o.status} /> : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>#{o.orderNo} · {niceDate(o.createdAt)}</Text>
-                  {o.scheduledFor ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Scheduled: {new Date(o.scheduledFor).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text> : null}
+                  <Text style={{ color: colors.muted, fontSize: 12, flexShrink: 1, marginRight: 8 }}>#{o.orderNo} · {niceDate(o.createdAt)}</Text>
+
                   <Text style={{ fontWeight: '800', color: colors.text }}>{taka(o.total)}</Text>
                 </View>
+{o.scheduledFor ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800', marginTop: 6 }}>Scheduled: {new Date(o.scheduledFor).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}</Text> : null}
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                   {live ? (
                     <Pressable onPress={() => router.push(`/order/${o._id}`)} style={{ flex: 1, height: 42, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
